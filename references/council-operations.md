@@ -99,6 +99,7 @@
 - `target` (0–10)، `floorOffset` (الأرضية = target − floorOffset؛ افتراضي 1.5)، `maxRounds` (6)، `pauseAfterLosses` (2)، `noiseFloor` (1.0).
 - `targetRule`: في `dual` — `both-panels` (الافتراضي: الهدف والأرضية لازم يتحققوا في اللجنتين) أو `combined` (على المتوسط المجمّع).
 - `requireBehaviorPass`: لو `true` الهدف ما يتحققش غير بـ `behavior-pass.json` حالته `pass` للجولة المحفوظة. الافتراضي: `true` في `climb`، و`false` في `review` (لأن وضع المراجعة تقييم بدون تعديل؛ تقدر تفعّله صراحةً لو عايز تشترط Behavior pass كمان).
+- `checkpoint`: `"ask"` (الافتراضي) = بعد كل جولة الإيجنت يبعت ملخص مختصر + توصية «نكمّل ولا نقف؟» ويستنّى رد المستخدم؛ `"auto"` = يكمّل أوتوماتيك مع طباعة التوصية (نفس السلوك لو المستخدم قال «لفّ لحد ما توصل»). في الحالتين قواعد الوقف الإجباري والسقف شغالة.
 - `seats[].active: false` يعطّل كرسي من غير ما تحذفه. `connector`: `subagent` | `manual` | `mcp`.
 - `image` seat يملك الـ10 مؤشرات تلقائياً. `skill` seat لازم يحدد `skills` و `owns` (المجموع لازم يغطي الـ10). `compare` بيتطبق على image seats بس.
 - `protected`: قرارات محسومة للحكام ما يعيدوش فتحها. `overrides`: استثناءات من الخصم.
@@ -112,6 +113,7 @@
 | `inventory <dir> [--root <projectRoot>]` | يشغّل `scripts/inventory.mjs` على المشروع (ستاك/راوتس/مكونات/توكنز/سكربتات/أسطح مقترحة) ويكتب `inventory.json` — بيتنسخ تلقائياً لحزم حكام المهارات في `prepare` باسم `project-inventory.json` |
 | `prepare <dir> <round> --evidence <dir>` | يجهّز الجولة: نسخ محايد للأدلة + hashes + **حزمة مستقلة لكل حاكم** `judging/<token>/seats/<seat>/` (نسخة صور + brief + rubric + task + `out/`)؛ كراسي المهارات بس بتاخد `measured/` و`project-inventory.json`؛ image seats بـ `compare` بس بتاخد `compare/` بترتيب A/B عشوائي مستقل. لـ `00b` مش محتاج `--evidence`: بياخد أدلة `00` بالحرف **وكمان `measured` بتاع 00**. الناتج: `scoreTasks[]` (`seat, kind, task, output, packageDir`) و`compareTasks[]` (`seat, task, output, key`) |
 | `measure <dir> <round> --kind a11y\|behavior --file <json> [--source "…"] [--summary "…"]` | يرفق دليل مقاس آلي (أي JSON object — شوف `evidence-tools.md`) للجولة: يغلّفه في envelope `oumara-ui-rating/measured@1` ويحفظه في `round-XX/measured/<kind>.json` و**ينسخه لحزم كراسي المهارات بس** (`seats/<seat>/measured/`). **اتصل `prepare` قبلها وشغّل الحكام بعدها.** ممنوع على `00b` (بيتنسخ تلقائياً من 00) |
+| `progress <dir> <round>` | قراءة فقط: بيقول مين خلص من الحكام (رد صالح) ومين لسه، ونفس الكلام للمقارنة العمياء — عشان التحديث اللحظي المختصر للمستخدم |
 | `ingest <dir> <round>` | يقرأ `out/result.json` بتاع كل حاكم من حزمته، يتحقق من الـ schema، ينسخ الردود لـ `judges/`، يحسب `summary.json` + نتايج المقارنة (كل حاكم بترتيب A/B بتاعه من `round.json`). لو ناقص، `complete:false` و`pending` بتقول مين الناقص |
 | `noise <dir>` | يحسب الضوضاء من `00` و`00b`: `noise = max(noiseFloor, أكبر فرق مطلق بين التقييمين)` ويحفظها في state/noise.json ويخلي `keptRound = 00` |
 | `diff <dir> <round> [--kept 00]` | يحسب الفرق لكل seat/مؤشر مقابل آخر نسخة محفوظة (بيتعاد تلقائياً في decide) |

@@ -175,6 +175,8 @@ function normalizeConfig(raw) {
   c.noiseFloor = typeof c.noiseFloor === 'number' ? c.noiseFloor : 1.0;
   // Behavior pass is mandatory in climbs; optional in review mode unless explicitly set.
   c.requireBehaviorPass = c.requireBehaviorPass === undefined ? c.runType !== 'review' : c.requireBehaviorPass !== false;
+  // Between rounds: ask the user to continue/stop (default), or auto-continue when the user already said "keep going".
+  c.checkpoint = c.checkpoint === 'auto' ? 'auto' : 'ask';
   c.protected = Array.isArray(c.protected) ? c.protected : [];
   c.overrides = Array.isArray(c.overrides) ? c.overrides : [];
   c.project = c.project || {};
@@ -962,6 +964,49 @@ function cmdIngest(pos) {
 }
 
 // ---------------------------------------------------------------------------
+// progress (read-only) — quick live status of judge replies for one round
+// ---------------------------------------------------------------------------
+function cmdProgress(pos) {
+  const dir = path.resolve(pos[1] || '');
+  const round = pos[2];
+  if (!pos[1] || !validRoundId(round)) fail('استخدم: council.mjs progress <councilDir> <round>');
+  const { config } = loadCouncil(dir);
+  const rd = roundDir(dir, round);
+  const metaPath = pj(rd, 'round.json');
+  if (!exists(metaPath)) fail(`الجولة ${round} مش متجهزة.`);
+  const meta = readJsonLoose(metaPath);
+  const tokenDir = meta.tokenDir && exists(pj(meta.tokenDir, 'out')) ? meta.tokenDir : pj(dir, 'judging', meta.token);
+  const seats = activeSeats(config);
+  const done = [], pending = [];
+  for (const seat of seats) {
+    const pkg = meta.packages && meta.packages[seat.id];
+    const outPath = pkg ? pkg.output : pj(tokenDir, 'out', `${seat.id}.json`);
+    let ok = false;
+    if (exists(outPath)) {
+      try { const parsed = readJsonLoose(outPath); ok = validateScoreResult(parsed, seat).ok; } catch { ok = false; }
+    }
+    if (ok) done.push({ seat: seat.id, label: seat.label, kind: seat.kind });
+    else pending.push({ seat: seat.id, label: seat.label, kind: seat.kind, reason: exists(outPath) ? 'رد غير مكتمل/غير صالح' : 'لسه ما ردّش' });
+  }
+  const cmpDone = [], cmpPending = [];
+  if (meta.packages) {
+    for (const seat of seats.filter((s) => s.kind === 'image' && s.compare)) {
+      const cmp = meta.packages[seat.id] && meta.packages[seat.id].compare;
+      if (!cmp) continue;
+      let ok = false;
+      if (exists(cmp.output)) { try { ok = validateCompareResult(readJsonLoose(cmp.output), seat).ok; } catch { ok = false; } }
+      (ok ? cmpDone : cmpPending).push({ seat: seat.id, label: seat.label });
+    }
+  }
+  console.log(JSON.stringify({
+    ok: true, round, total: seats.length,
+    scores: { done: done.length, total: seats.length, doneSeats: done, pending },
+    compare: { done: cmpDone.length, total: cmpDone.length + cmpPending.length, doneSeats: cmpDone, pending: cmpPending },
+    complete: pending.length === 0,
+  }, null, 2));
+}
+
+// ---------------------------------------------------------------------------
 // noise
 // ---------------------------------------------------------------------------
 function cmdNoise(pos) {
@@ -1544,7 +1589,7 @@ function escapeHtml(s) {
 // main
 // ---------------------------------------------------------------------------
 const COMMANDS = {
-  init: cmdInit, inventory: cmdInventory, prepare: cmdPrepare, measure: cmdMeasure, ingest: cmdIngest, noise: cmdNoise, diff: cmdDiff, decide: cmdDecide,
+  init: cmdInit, inventory: cmdInventory, prepare: cmdPrepare, measure: cmdMeasure, progress: cmdProgress, ingest: cmdIngest, noise: cmdNoise, diff: cmdDiff, decide: cmdDecide,
   behavior: cmdBehavior, dismiss: cmdDismiss, target: cmdTarget, status: cmdStatus, doctor: cmdDoctor, report: cmdReport,
 };
 
@@ -1561,6 +1606,7 @@ function main() {
   prepare <dir> <round> --evidence <dir>             تجهيز حزمة حكام عمياء (00 / 00b / 01 / 01r)
   measure <dir> <round> --kind a11y|behavior --file <json> [--source "…"] [--summary "…"]
                                                       إرفاق أدلة مقاسة آلية بحزمة الحكام (لحكام المهارات)
+  progress <dir> <round>                             قراءة فقط: مين خلص ومين لسه (لتحديث لحظي مختصر للمستخدم)
   ingest <dir> <round>                               تجميع ردود الحكام والتحقق منها
   noise <dir>                                        حساب هامش الضوضاء من 00 و 00b
   diff <dir> <round> [--kept 00]                     فرق الدرجات مقابل آخر نسخة محفوظة

@@ -30,6 +30,7 @@
   "noiseFloor": 1.0,
   "targetRule": "both-panels",
   "requireBehaviorPass": true,
+  "checkpoint": "ask",
   "protected": ["اللوجو واللون الأساسي البرتقالي ممنوع يتغيروا"],
   "overrides": ["أي ملاحظة عن الأداء أو السيو خارج نطاق التقييم"],
   "seats": [
