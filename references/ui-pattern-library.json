@@ -1,6 +1,6 @@
 {
   "schema": "oumara-ui-rating/ui-pattern-library@1",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "updatedAt": "2026-12-16",
   "description": "مكتبة أنماط وعناصر واجهات المستخدم الحديثة (بما فيها أنماط UI SDK من Vercel Labs): الأماكن المتعارف عليها والسلوكيات القياسية للاستخدام في تحليل الصور والكود واقتراح النواقص ضمن جولات OUMARA UI & UX Rating.",
   "howToExtend": "ضيف عنصر جديد في مصفوفة patterns بنفس الحقول: id فريد (kebab-case)، nameAr، nameEn، category موجود، usage، expectedPlacement، expectedBehavior، criticality (must|standard|optional)، indicators (من مؤشرات الروبرك)، commonMistakes، verification. ثم شغّل scripts/pattern-library-doc.mjs لتحديث references/ui-pattern-library.md وتحقّق عبر selftest.",
@@ -68,6 +68,186 @@
     {
       "title": "GitHub — vercel-labs/ui",
       "url": "https://github.com/vercel-labs/ui"
+    },
+    {
+      "title": "UI SDK Sink (gallery)",
+      "url": "https://ui-sdk.dev/sink"
+    },
+    {
+      "title": "awesome-ui-sdk.dev — 73 UI SDK resources",
+      "url": "https://awesome-ui-sdk.dev"
+    },
+    {
+      "title": "React Aria Components — documentation index (llms.txt)",
+      "url": "https://react-aria.adobe.com/llms.txt"
+    },
+    {
+      "title": "React Aria — Working with AI (Agent Skill + MCP)",
+      "url": "https://react-aria.adobe.com/ai"
+    },
+    {
+      "title": "React Aria Examples (Kanban, Photo Library, CRUD Table, Emoji Picker…)",
+      "url": "https://react-aria.adobe.com/examples"
+    },
+    {
+      "title": "Base UI — documentation index (llms.txt)",
+      "url": "https://base-ui.com/llms.txt"
+    },
+    {
+      "title": "Ark UI — documentation index (llms.txt)",
+      "url": "https://ark-ui.com/llms.txt"
+    },
+    {
+      "title": "Ark UI — MCP Server",
+      "url": "https://ark-ui.com/react/docs/ai/mcp-server"
+    },
+    {
+      "title": "Zag.js — state machines (llms.txt)",
+      "url": "https://zagjs.com/llms.txt"
+    },
+    {
+      "title": "Ariakit — Examples (59+ recipes)",
+      "url": "https://ariakit.org/examples"
+    },
+    {
+      "title": "Radix Primitives — Introduction",
+      "url": "https://www.radix-ui.com/primitives/docs/overview/introduction"
+    },
+    {
+      "title": "Headless UI — Components",
+      "url": "https://headlessui.com"
+    },
+    {
+      "title": "Reka UI — Agents & WebMCP guide",
+      "url": "https://reka-ui.com/docs/guides/agents.md"
+    },
+    {
+      "title": "Bits UI — Using with UI SDK (composeAgents, data-agent-* marks)",
+      "url": "https://bits-ui.com/docs/agents/ui-sdk/llms.txt"
+    },
+    {
+      "title": "Kobalte — Core overview",
+      "url": "https://kobalte.dev/docs/core/overview/introduction"
+    },
+    {
+      "title": "Corvu — Documentation",
+      "url": "https://corvu.dev/docs/"
+    },
+    {
+      "title": "TanStack Table",
+      "url": "https://tanstack.com/table"
+    },
+    {
+      "title": "TanStack Virtual",
+      "url": "https://tanstack.com/virtual"
+    },
+    {
+      "title": "Floating UI — React interactions",
+      "url": "https://floating-ui.com/docs/react"
+    },
+    {
+      "title": "Web Awesome — Components browser",
+      "url": "https://webawesome.com/docs/components"
+    },
+    {
+      "title": "shadcn/ui — Changelog (Base UI default, React Aria, UI SDK base, AI Elements)",
+      "url": "https://ui.shadcn.com/docs/changelog"
+    },
+    {
+      "title": "shadcn/ui — AI Elements (21 agentic UI patterns)",
+      "url": "https://ui.shadcn.com/docs/ai-elements"
+    },
+    {
+      "title": "shadcn/ui — Registry directory",
+      "url": "https://ui.shadcn.com/docs/registry/registry-index"
+    },
+    {
+      "title": "ReUI — Operational UI components and examples",
+      "url": "https://reui.io"
+    },
+    {
+      "title": "Shadcn Space",
+      "url": "https://shadcnspace.com"
+    },
+    {
+      "title": "coss UI (Cal.com)",
+      "url": "https://coss.com/ui"
+    },
+    {
+      "title": "Nasaq — Arabic/English RTL components",
+      "url": "https://nasaqui.com"
+    },
+    {
+      "title": "Kokonut UI",
+      "url": "https://kokonutui.com"
+    },
+    {
+      "title": "Magic UI",
+      "url": "https://magicui.design"
+    },
+    {
+      "title": "Cult UI",
+      "url": "https://www.cult-ui.com"
+    },
+    {
+      "title": "Kibo UI",
+      "url": "https://www.kibo-ui.com"
+    },
+    {
+      "title": "UISet — full UI SDK kit",
+      "url": "https://uiset.dev"
+    },
+    {
+      "title": "Keyframery — components, blocks and AI pieces",
+      "url": "https://keyframery.com"
+    },
+    {
+      "title": "Kino UI — charts, tables and blocks",
+      "url": "https://kinoui.com/docs"
+    },
+    {
+      "title": "Panelo UI — dashboard blocks (free)",
+      "url": "https://www.paneloui.com/components"
+    },
+    {
+      "title": "agent-ui (Kind UI) — AI/agent interface components",
+      "url": "https://kindui.dev"
+    },
+    {
+      "title": "SPEC-01 Hardware — UI SDK hardware-style kit",
+      "url": "https://spec-01.vercel.app"
+    },
+    {
+      "title": "Lenso UI",
+      "url": "https://lenso-ui.com"
+    },
+    {
+      "title": "HextaUI",
+      "url": "https://hextaui.com"
+    },
+    {
+      "title": "Sadu UI — Arabic UI SDK components (no LICENSE file; avoid commercial use)",
+      "url": "https://sadu-ui.pages.dev"
+    },
+    {
+      "title": "The Component Gallery — 60 components × 95 design systems × 2,671 examples",
+      "url": "https://component.gallery"
+    },
+    {
+      "title": "UI-Patterns.com — UX patterns and screenshots",
+      "url": "https://ui-patterns.com"
+    },
+    {
+      "title": "ui-feed.dev — 89 UI SDK designs with Copy Prompt",
+      "url": "https://ui-feed.dev"
+    },
+    {
+      "title": "Keyframery — Using UI SDK with shadcn CLI",
+      "url": "https://keyframery.com/blog/ui-sdk-with-shadcn"
+    },
+    {
+      "title": "patterns.dev — unverified (transport error on 2026-12-16)",
+      "url": "https://www.patterns.dev"
     }
   ],
   "categories": [
@@ -329,6 +509,86 @@
       "nameAr": "أنماط UI SDK (Vercel) — سلوكيات جاهزة للوكلاء",
       "nameEn": "Vercel UI SDK patterns — agent-ready behaviors",
       "description": "أنماط سلوكية مقتبسة من UI SDK من Vercel Labs (إطلاق 12 نوفمبر 2026): مجموعة سلوكيات قابلة للتركيب (تركيز متنقل، Popup، اختيار، سحب، تحجيم، Virtualizer، Viewport) + 55 مكوّن بلا ستايل + جسر وكلاء (createAgent/WebMCP) + عقود تنسيق data-slot وسمات الحالة. اتضافت كأنماط قياسية/اختيارية لأنها لسه Beta، والأساسيات السلوكية منها (إغلاق الطبقات، إرجاع التركيز، Roving focus) متعارف عليها وأصبحت إلزامية.",
+      "defaultIndicators": [
+        "behavior",
+        "affordance",
+        "a11y"
+      ]
+    },
+    {
+      "id": "ai-agent-ui",
+      "nameAr": "واجهات الذكاء الاصطناعي والوكلاء",
+      "nameEn": "AI & agent interfaces",
+      "description": "أنماط وعناصر واجهات المحادثة والوكلاء (shadcn AI Elements، agent-ui من Kind UI، Keyframery AI pieces، ووكلاء UI SDK/Reka/Bits): خطة الوكيل وخطواته، استدعاء الأدوات والموافقة عليها، التفكير والبث، المصادر والاقتباسات، شجرة الملفات والطرفية والفروق ونتائج الاختبارات، إدارة السياق والموديل، وحدود الأمان للوكلاء.",
+      "defaultIndicators": [
+        "behavior",
+        "affordance",
+        "a11y",
+        "consistency"
+      ]
+    },
+    {
+      "id": "interaction-behaviors",
+      "nameAr": "سلوكيات التفاعل الأساسية",
+      "nameEn": "Interaction behaviors",
+      "description": "سلوكيات مشتركة عبر المكوّنات (React Aria، Base UI، Ark UI، Ariakit، Floating UI، Reka/Bits): أحداث الضغط والهوفر، تنقل المجموعات، تموضع الطبقات وانقلابها، تداخل الطبقات، قفل التمرير، الاختصارات، النسخ، السحب والإفلات ببديل كيبورد، الطبقات المخفية القابلة للبحث، والروابط المرتبطة بالحالة.",
+      "defaultIndicators": [
+        "behavior",
+        "affordance",
+        "a11y"
+      ]
+    },
+    {
+      "id": "data-tables",
+      "nameAr": "جداول البيانات والشبكات",
+      "nameEn": "Data tables & grids",
+      "description": "سلوكيات الجداول الاحترافية (TanStack Table، ReUI، UISet data-grid، Web Awesome Data Grid، React Aria Table): تغيير عرض/ترتيب/تثبيت/إخفاء الأعمدة، الفرز المتعدد، تحديد الصفوف والإجراءات الجماعية، الصفوف القابلة للتوسيع/الشجرية، التعديل الداخلي، الفلاتر المتعددة، طرق العرض المحفوظة، الترقيم من السيرفر، الجداول الافتراضية، والتصدير.",
+      "defaultIndicators": [
+        "layout",
+        "behavior",
+        "affordance",
+        "a11y"
+      ]
+    },
+    {
+      "id": "data-visualization",
+      "nameAr": "تصور البيانات والمخططات",
+      "nameEn": "Data visualization",
+      "description": "أنواع المخططات واختيارها وسلوكها (Kino، Web Awesome Charts، UISet، Panelo، Chart.js wrappers): funnel/sankey/treemap/sunburst/radar/waffle/stream/scatter، sparkline، legend تفاعلي، brush/zoom، مقارنة بفترة سابقة، تعليقات، جدول بديل للوصول، تنسيق الوحدات، drilldown، حالات التحميل، بطاقات KPI متجهة، heatmap مساهمة، link graph، progress ring، وعدّاد متحرك.",
+      "defaultIndicators": [
+        "layout",
+        "typography",
+        "a11y",
+        "consistency"
+      ]
+    },
+    {
+      "id": "onboarding-guidance",
+      "nameAr": "الإعداد والتوجيه والجولات",
+      "nameEn": "Onboarding & guidance",
+      "description": "أنماط بدء الاستخدام والتوجيه (React Aria Wizard/ProgressList، Ark UI Tour، Empty/Onboarding): جولة تعريفية، قائمة إعداد، خطوات مع تحقق، مساعدة سياقية، لوحة «الجديد»، ووضع بيانات تجريبية.",
+      "defaultIndicators": [
+        "affordance",
+        "behavior",
+        "copy_rtl"
+      ]
+    },
+    {
+      "id": "advanced-elements",
+      "nameAr": "عناصر متقدمة ومتخصصة",
+      "nameEn": "Advanced elements",
+      "description": "عناصر غنية من Web Awesome وArk UI وReact Aria وغيرها: إطار قابل للتكبير، صورة متحركة بأزرار تشغيل، زر نسخ بتأكيد، QR، وقت نسبي حيّ، تنسيق أرقام محلي، لوحة عائمة، لوحة توقيع، مؤقت، شريط زاوية، ماركيز، عارض JSON شجري، استخراج لوحة من صورة، عارض Markdown آمن، تمرير مؤشرات الحواف، ومنتقي إيموجي.",
+      "defaultIndicators": [
+        "affordance",
+        "behavior",
+        "consistency"
+      ]
+    },
+    {
+      "id": "forms-advanced",
+      "nameAr": "نماذج وحقول متقدمة",
+      "nameEn": "Advanced forms & fields",
+      "description": "سلوكيات الحقول والنماذج الأعمق (React Aria، Base UI، Ark UI، Ariakit، HextaUI): ComboBox بخيارات غير متزامنة أو قيمة حرة أو مجموعات أو روابط أو رقائق متعددة، Tags input، Fieldset، Input group، Clear button، منتقي ألوان وصولي، تقويم مزدوج للنطاق، حقل هاتف/قناع، نموذج بالمخطط، حقل رقمي بالسحب، وحقول شرطية.",
       "defaultIndicators": [
         "behavior",
         "affordance",
@@ -8000,6 +8260,3431 @@
       ],
       "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: في أدوات المطور/التشخيص/لوحات المراقبة بعرض عريض مع تمرير؛ السلوك المتوقع: كل عملية شريط على محور زمني مشترك، يمكن فتح العملية لعرض أبناءها، مع تكبير/تمرير وزمن واضح لكل صف",
       "rtlNotes": "استخدم خصائص منطقية (start/end) وside/align منطقية؛ تنقل الأسهم والأيقونات الاتجاهية ينعكس في RTL مع بقاء الأرقام/الأكواد LTR."
+    },
+    {
+      "id": "ai-chain-of-thought",
+      "nameAr": "ملخص خطوات تفكير الوكيل (Chain of Thought)",
+      "nameEn": "Expandable chain of thought",
+      "category": "ai-agent-ui",
+      "usage": "ملخص قابل للتوسيع لخطوات تفكير الوكيل قبل/مع الإجابة",
+      "expectedPlacement": "داخل دور الوكيل بين رأس الرسالة ونص الإجابة",
+      "expectedBehavior": "يظهر كملخص مضغوط (مدة/عدد الخطوات) ويتوسّع لخطوات قابلة للطي بـ aria-expanded، الافتراضي مطوي بعد انتهاء التشغيل ومفتوح/حي أثناء العمل",
+      "criticality": "standard",
+      "indicators": [
+        "behavior",
+        "affordance",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "خطوات خام بلا ملخص/عنوان",
+        "توسيع بلا aria-expanded",
+        "نص تفكير طويل يدفع الإجابة لأسفل الشاشة"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: داخل دور الوكيل بين رأس الرسالة ونص الإجابة؛ السلوك المتوقع: يظهر كملخص مضغوط (مدة/عدد الخطوات) ويتوسّع لخطوات قابلة للطي بـ aria-expanded، الافتراضي مطوي بعد انتهاء التشغيل ومفتوح/حي أثناء العمل",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "ai-reasoning-stream",
+      "nameAr": "بث التفكير أثناء العمل (Reasoning)",
+      "nameEn": "Streaming reasoning block",
+      "category": "ai-agent-ui",
+      "usage": "عرض تفكير الوكيل أثناء وصوله ثم طيّه بعد الانتهاء",
+      "expectedPlacement": "داخل دور الوكيل فوق الإجابة أو أسفلها حسب النمط",
+      "expectedBehavior": "يتحدث تدريجيًا مع مؤشر نشاط، يبقى قابلًا للطي، ولا يسبب قفز تمرير إلا لو المستخدم ملتصق بآخر المحادثة",
+      "criticality": "standard",
+      "indicators": [
+        "behavior",
+        "a11y",
+        "consistency"
+      ],
+      "commonMistakes": [
+        "وميض/قفز مع كل حرف",
+        "نص باهت غير مقروء",
+        "إخفاء التفكير بالكامل أثناء التشغيل بلا مؤشر"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: داخل دور الوكيل فوق الإجابة أو أسفلها حسب النمط؛ السلوك المتوقع: يتحدث تدريجيًا مع مؤشر نشاط، يبقى قابلًا للطي، ولا يسبب قفز تمرير إلا لو المستخدم ملتصق بآخر المحادثة",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "ai-plan-steps",
+      "nameAr": "خطة الوكيل بخطوات وحالة تقدم",
+      "nameEn": "Agent plan steps",
+      "category": "ai-agent-ui",
+      "usage": "عرض خطة الوكيل (خطوات مرتبة) وتقدمها",
+      "expectedPlacement": "أعلى تشغيل المهمة داخل المحادثة أو لوحة المهمة",
+      "expectedBehavior": "قائمة خطوات بحالات pending/running/done/failed، تتحدث لحظيًا مع إعلان لطيف للتغييرات المهمة، ويمكن طيها بعد الانتهاء",
+      "criticality": "standard",
+      "indicators": [
+        "behavior",
+        "affordance",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "قائمة ثابتة لا تعكس التقدم",
+        "خطوة فاشلة تفضل كأنها جارية",
+        "عناصر بلا وصف واضح"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: أعلى تشغيل المهمة داخل المحادثة أو لوحة المهمة؛ السلوك المتوقع: قائمة خطوات بحالات pending/running/done/failed، تتحدث لحظيًا مع إعلان لطيف للتغييرات المهمة، ويمكن طيها بعد الانتهاء",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "ai-task-checklist-live",
+      "nameAr": "قائمة مهام الوكيل الحية (Task)",
+      "nameEn": "Live agent task checklist",
+      "category": "ai-agent-ui",
+      "usage": "الخطوات التي يأخذها الوكيل كما تحدث واحدًا تلو الآخر",
+      "expectedPlacement": "داخل الدور أو داخل Trace / لوحة جانبية",
+      "expectedBehavior": "كل خطوة لها عنوان وحالة (جاري/تم/فشل)، تتوسع لتفاصيل/output، والحالة تتحدث بدون قفز تخطيط",
+      "criticality": "standard",
+      "indicators": [
+        "behavior",
+        "affordance",
+        "consistency"
+      ],
+      "commonMistakes": [
+        "قائمة مهام طويلة غير قابلة للطي",
+        "لا تفرّق بين الخطوة الجارية والمنتهية",
+        "فقدان حالة الخطوة عند إعادة الرسم"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: داخل الدور أو داخل Trace / لوحة جانبية؛ السلوك المتوقع: كل خطوة لها عنوان وحالة (جاري/تم/فشل)، تتوسع لتفاصيل/output، والحالة تتحدث بدون قفز تخطيط",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "ai-queue-todos",
+      "nameAr": "طابور مهام الوكيل (Queue)",
+      "nameEn": "Agent queue / todo list",
+      "category": "ai-agent-ui",
+      "usage": "قائمة مهام الوكيل مقسّمة إلى المتبقي والمنتهي",
+      "expectedPlacement": "لوحة جانبية أو أسفل الخطة/المحادثة",
+      "expectedBehavior": "قسمان واضحان (متبقي/تم)، إمكانية إلغاء أو إعادة ترتيب المتبقي، والمهام المنتهية قابلة للطي",
+      "criticality": "optional",
+      "indicators": [
+        "behavior",
+        "affordance",
+        "layout"
+      ],
+      "commonMistakes": [
+        "قائمة واحدة غير مقسمة",
+        "لا يمكن إلغاء مهمة معلقة",
+        "عناصر مزدحمة بلا مساحات"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: لوحة جانبية أو أسفل الخطة/المحادثة؛ السلوك المتوقع: قسمان واضحان (متبقي/تم)، إمكانية إلغاء أو إعادة ترتيب المتبقي، والمهام المنتهية قابلة للطي",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "ai-tool-call",
+      "nameAr": "استدعاء أداة بإدخال وإخراج (Tool)",
+      "nameEn": "Tool call card",
+      "category": "ai-agent-ui",
+      "usage": "عرض استدعاء أداة: الاسم، المدخلات، الحالة، والمخرجات",
+      "expectedPlacement": "داخل خطوات الدور (Trace) أو كبطاقة مستقلة في المحادثة",
+      "expectedBehavior": "رأس بأيقونة واسم الأداة وحالة (جاري/نجاح/فشل)، تفاصيل قابلة للطي للمدخلات/المخرجات، وروابط للمخرجات الكبيرة بدل عرضها كاملة",
+      "criticality": "standard",
+      "indicators": [
+        "behavior",
+        "affordance",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "عرض JSON خام ضخم مباشرة",
+        "لا تفرّق بين النجاح والفشل",
+        "اسم أداة تقني غامض بلا وصف"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: داخل خطوات الدور (Trace) أو كبطاقة مستقلة في المحادثة؛ السلوك المتوقع: رأس بأيقونة واسم الأداة وحالة (جاري/نجاح/فشل)، تفاصيل قابلة للطي للمدخلات/المخرجات، وروابط للمخرجات الكبيرة بدل عرضها كاملة",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "ai-tool-approval",
+      "nameAr": "الموافقة قبل تشغيل أداة (Human-in-the-loop)",
+      "nameEn": "Tool approval prompt",
+      "category": "ai-agent-ui",
+      "usage": "طلب موافقة المستخدم قبل تنفيذ أداة حساسة أو خطرة",
+      "expectedPlacement": "بطاقة inline داخل المحادثة قبل تنفيذ الأداة (أو حوار للتأكيد القوي)",
+      "expectedBehavior": "شرح واضح لإيه اللي هيحصل + معاينة المعاملات + زرار موافقة ورفض واضحين، وممنوع التنفيذ التلقائي قبل القرار؛ الرفض يرجع نتيجة مفهومة للوكيل",
+      "criticality": "must",
+      "indicators": [
+        "behavior",
+        "affordance",
+        "copy_rtl"
+      ],
+      "commonMistakes": [
+        "تشغيل أداة حساسة بدون موافقة",
+        "موافقة بضغطة واحدة بدون توضيح النتيجة",
+        "زر رفض مخفي أو أصغر من 44px"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: بطاقة inline داخل المحادثة قبل تنفيذ الأداة (أو حوار للتأكيد القوي)؛ السلوك المتوقع: شرح واضح لإيه اللي هيحصل + معاينة المعاملات + زرار موافقة ورفض واضحين، وممنوع التنفيذ التلقائي قبل القرار؛ الرفض يرجع نتيجة مفهومة للوكيل",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "ai-confirmation-card",
+      "nameAr": "بطاقة تأكيد إجراء الوكيل (Confirmation)",
+      "nameEn": "Agent confirmation card",
+      "category": "ai-agent-ui",
+      "usage": "تأكيد أو رفض إجراء قبل ما الوكيل يكمله",
+      "expectedPlacement": "inline بين الرسائل أو أسفل خطوة الخطة",
+      "expectedBehavior": "بطاقة تعرض ملخص الإجراء والنتيجة، مع أزرار موافقة/رفض (وزر إلغاء نصي)، وحالة محفوظة بعد الاختيار (موافق/مرفوض/منتهي الصلاحية)",
+      "criticality": "standard",
+      "indicators": [
+        "behavior",
+        "affordance",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "بطاقة بلا سياق/تفاصيل",
+        "قرار غير محفوظ فيتحول لسؤال مكرر",
+        "زر افتراضي خطر"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: inline بين الرسائل أو أسفل خطوة الخطة؛ السلوك المتوقع: بطاقة تعرض ملخص الإجراء والنتيجة، مع أزرار موافقة/رفض (وزر إلغاء نصي)، وحالة محفوظة بعد الاختيار (موافق/مرفوض/منتهي الصلاحية)",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "ai-checkpoint-rewind",
+      "nameAr": "نقطة رجوع في المحادثة (Checkpoint)",
+      "nameEn": "Conversation checkpoint",
+      "category": "ai-agent-ui",
+      "usage": "حفظ نقطة في المحادثة يمكن الرجوع إليها لاحقًا",
+      "expectedPlacement": "على تايملاين المحادثة/الرسائل بين الأدوار",
+      "expectedBehavior": "علامة واضحة لنقطة الحفظ مع وصف/وقت، والرجوع يطلب تأكيد ويوضح إيه اللي هيترجع (رسائل/حالة/ملفات)، والرسائل اللاحقة تفضل معروضة كتاريخ LTR للتفريع",
+      "criticality": "optional",
+      "indicators": [
+        "behavior",
+        "affordance",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "رجوع بدون تحذير يمسح عمل لاحق",
+        "علامة غامضة بلا وصف",
+        "عدم وضوح هل الفروع محفوظة"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: على تايملاين المحادثة/الرسائل بين الأدوار؛ السلوك المتوقع: علامة واضحة لنقطة الحفظ مع وصف/وقت، والرجوع يطلب تأكيد ويوضح إيه اللي هيترجع (رسائل/حالة/ملفات)، والرسائل اللاحقة تفضل معروضة كتاريخ LTR للتفريع",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "ai-context-meter",
+      "nameAr": "مقياس استهلاك السياق (Context)",
+      "nameEn": "Context window meter",
+      "category": "ai-agent-ui",
+      "usage": "إظهار كم من نافذة سياق الموديل استُهلك",
+      "expectedPlacement": "قرب حقل الإدخال أو منتقي الموديل",
+      "expectedBehavior": "شريط/عدّاد بنسبة مستخدمة/إجمالي مع تلوين تحذيري قرب الحد، وتفصيل عند الهوفر/الفتح (رسائل/ملفات/أدوات)، ورسالة واضحة لو الحدوش",
+      "criticality": "standard",
+      "indicators": [
+        "behavior",
+        "affordance",
+        "consistency"
+      ],
+      "commonMistakes": [
+        "رقم خام بلا إجمالي",
+        "تحذير متأخر بعد تجاوز الحد",
+        "شريط لوني فقط بلا نص/قيمة"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: قرب حقل الإدخال أو منتقي الموديل؛ السلوك المتوقع: شريط/عدّاد بنسبة مستخدمة/إجمالي مع تلوين تحذيري قرب الحد، وتفصيل عند الهوفر/الفتح (رسائل/ملفات/أدوات)، ورسالة واضحة لو الحدوش",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "ai-model-selector",
+      "nameAr": "منتقي الموديل وقوة التفكير",
+      "nameEn": "Model selector",
+      "category": "ai-agent-ui",
+      "usage": "اختيار الموديل الذي يشغّل الوكيل (وقوة التفكير في قائمة مجاورة)",
+      "expectedPlacement": "شريط أدوات المحادثة/حقل الإدخال",
+      "expectedBehavior": "قائمة بأسماء الموديلات وسرعتها/بيعتها، وقائمة مستقلة لجهد التفكير (منخفض/متوسط/عالي) مع شرح مختصر، الاختيار يتحفظ ويتطبق على الرسائل الجاية",
+      "criticality": "standard",
+      "indicators": [
+        "behavior",
+        "affordance",
+        "copy_rtl"
+      ],
+      "commonMistakes": [
+        "أسماء موديلات تقنية بلا شرح",
+        "تغيير الموديل يغيّر الرسائل السابقة بلا إشعار",
+        "قائمتان تفتحان فوق بعض"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: شريط أدوات المحادثة/حقل الإدخال؛ السلوك المتوقع: قائمة بأسماء الموديلات وسرعتها/بيعتها، وقائمة مستقلة لجهد التفكير (منخفض/متوسط/عالي) مع شرح مختصر، الاختيار يتحفظ ويتطبق على الرسائل الجاية",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "ai-reasoning-effort",
+      "nameAr": "اختيار جهد التفكير (Reasoning effort)",
+      "nameEn": "Reasoning effort selector",
+      "category": "ai-agent-ui",
+      "usage": "التحكم في مقدار التفكير/السرعة للموديل",
+      "expectedPlacement": "جنب منتقي الموديل أو داخل حقل الإدخال",
+      "expectedBehavior": "خيارات قليلة (منخفض/متوسط/عالي) مع توضيح المقايضة سرعة/عمق، والاختيار يظهر ملخصًا بجانب الزر",
+      "criticality": "optional",
+      "indicators": [
+        "behavior",
+        "affordance",
+        "copy_rtl"
+      ],
+      "commonMistakes": [
+        "قيمة تقنية غامضة (budget tokens)",
+        "إخفاء الاختيار بعد الإرسال بدون إشارة",
+        "تأثير تأخير بلا مؤشر"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: جنب منتقي الموديل أو داخل حقل الإدخال؛ السلوك المتوقع: خيارات قليلة (منخفض/متوسط/عالي) مع توضيح المقايضة سرعة/عمق، والاختيار يظهر ملخصًا بجانب الزر",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "ai-prompt-input",
+      "nameAr": "حقل إرسال أوامر الوكيل (Prompt Input)",
+      "nameEn": "Prompt input",
+      "category": "ai-agent-ui",
+      "usage": "كتابة رسالة/أمر للوكيل مع مرفقات وزر إرسال",
+      "expectedPlacement": "أسفل المحادثة بعرض المحتوى",
+      "expectedBehavior": "يتوسع تلقائيًا مع النص، Enter يرسل وShift+Enter سطر جديد، زر الإرسال معطّل عند الفراغ ويتحول لإيقاف أثناء البث، المرفقات تظهر كرقائق فوق الحقل",
+      "criticality": "standard",
+      "indicators": [
+        "behavior",
+        "affordance",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "حقل بارتفاع ثابت يخفي النص",
+        "إرسال مزدوج عند الضغط السريع",
+        "زر إرسال بلا تسمية وصولية"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: أسفل المحادثة بعرض المحتوى؛ السلوك المتوقع: يتوسع تلقائيًا مع النص، Enter يرسل وShift+Enter سطر جديد، زر الإرسال معطّل عند الفراغ ويتحول لإيقاف أثناء البث، المرفقات تظهر كرقائق فوق الحقل",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "ai-attachment-chip",
+      "nameAr": "رقاقة مرفق في المحادثة (Attachment)",
+      "nameEn": "Attachment chip",
+      "category": "ai-agent-ui",
+      "usage": "عرض ملف مرفق في الرسالة أو حقل الإدخال",
+      "expectedPlacement": "داخل حقل الإدخال فوق النص أو داخل فقاعة المستخدم",
+      "expectedBehavior": "أيقونة نوع الملف/معاينة مصغرة + اسم مختصر + حجم + زر إزالة 44px، وحالة رفع/فشل واضحة مع إعادة محاولة",
+      "criticality": "standard",
+      "indicators": [
+        "behavior",
+        "affordance",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "اسم ملف طويل يكسر الحقل",
+        "إزالة بدون aria-label",
+        "لا حالة فشل للرفع"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: داخل حقل الإدخال فوق النص أو داخل فقاعة المستخدم؛ السلوك المتوقع: أيقونة نوع الملف/معاينة مصغرة + اسم مختصر + حجم + زر إزالة 44px، وحالة رفع/فشل واضحة مع إعادة محاولة",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "ai-message-scroller",
+      "nameAr": "مثبّت الرسائل أثناء البث (Message Scroller)",
+      "nameEn": "Message scroller",
+      "category": "ai-agent-ui",
+      "usage": "إدارة تمرير المحادثة وتثبيت موضع القراءة أثناء وصول الردود",
+      "expectedPlacement": "على حاوية المحادثة/الخيط",
+      "expectedBehavior": "يثبت آخر رسالة عند الفتح، يتبع الرد الجديد وقت البث فقط لو المستخدم في الأسفل، لا يقفز عند تحميل التاريخ، ويظهر زر «الذهاب لآخر رسالة» عند التمرير لأعلى",
+      "criticality": "standard",
+      "indicators": [
+        "behavior",
+        "layout",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "القفز للأسفل أثناء قراءة المستخدم للتاريخ",
+        "فقدان موضع التمرير عند إضافة رد",
+        "زر الرجوع للأسفل يغطي المحتوى"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: على حاوية المحادثة/الخيط؛ السلوك المتوقع: يثبت آخر رسالة عند الفتح، يتبع الرد الجديد وقت البث فقط لو المستخدم في الأسفل، لا يقفز عند تحميل التاريخ، ويظهر زر «الذهاب لآخر رسالة» عند التمرير لأعلى",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "ai-message-turn",
+      "nameAr": "دور رسالة (شخص/وكيل) مع إجراءات",
+      "nameEn": "Message turn",
+      "category": "ai-agent-ui",
+      "usage": "تمثيل دور واحد في المحادثة (رسالة المستخدم أو رد الوكيل)",
+      "expectedPlacement": "داخل خيط المحادثة",
+      "expectedBehavior": "تمييز بصري واضح بين المستخدم والوكيل (اسم/أيقونة/محاذاة)، إجراءات في التذييل (نسخ/إعادة توليد/تقييم) تظهر عند الهوفر والتركيز وتفضل متاحة للمس، ووقت الرسالة",
+      "criticality": "standard",
+      "indicators": [
+        "behavior",
+        "affordance",
+        "layout"
+      ],
+      "commonMistakes": [
+        "ألوان فقط للتمييز بين المتحدثين",
+        "إجراءات صغيرة/مخفية على اللمس",
+        "نسخ ينسخ تنسيق غريب"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: داخل خيط المحادثة؛ السلوك المتوقع: تمييز بصري واضح بين المستخدم والوكيل (اسم/أيقونة/محاذاة)، إجراءات في التذييل (نسخ/إعادة توليد/تقييم) تظهر عند الهوفر والتركيز وتفضل متاحة للمس، ووقت الرسالة",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "ai-thread-marker",
+      "nameAr": "فاصل/ملاحظة بين الأدوار (Marker)",
+      "nameEn": "Thread marker",
+      "category": "ai-agent-ui",
+      "usage": "علامة صغيرة تفصل أو تصف جزءًا من المحادثة (تاريخ، ملخص، نقطة حفظ)",
+      "expectedPlacement": "بين الأدوار في منتصف عرض الخيط",
+      "expectedBehavior": "خط رفيع + وسم نصي مختصر، لا يبدو كزر إلا لو تفاعلي، ويُقرأ كعنوان/فاصل حسب المعنى",
+      "criticality": "optional",
+      "indicators": [
+        "layout",
+        "typography",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "وسم ضخم يشتت المحادثة",
+        "فاصل ملون بلا معنى",
+        "استخدامه كعنوان دلالي غلط"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: بين الأدوار في منتصف عرض الخيط؛ السلوك المتوقع: خط رفيع + وسم نصي مختصر، لا يبدو كزر إلا لو تفاعلي، ويُقرأ كعنوان/فاصل حسب المعنى",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "ai-sources-list",
+      "nameAr": "قائمة مصادر الرد (Sources)",
+      "nameEn": "Sources list",
+      "category": "ai-agent-ui",
+      "usage": "عرض الروابط التي استخدمها الوكيل في الرد",
+      "expectedPlacement": "أسفل رد الوكيل قبل إجراءات الرسالة",
+      "expectedBehavior": "قائمة مرقّمة بعنوان/نطاق/رابط تفتح في سياق جديد، قابلة للطي لو طويلة، ومتزامنة مع ترقيم الاقتباسات المضمّنة؛ روابط خارجية معلّمة",
+      "criticality": "standard",
+      "indicators": [
+        "copy_rtl",
+        "affordance",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "روابط بلا عنوان/نطاق",
+        "فتح في تاب جديد بلا إشارة",
+        "مصادر غير مرتبطة بالاقتباسات"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: أسفل رد الوكيل قبل إجراءات الرسالة؛ السلوك المتوقع: قائمة مرقّمة بعنوان/نطاق/رابط تفتح في سياق جديد، قابلة للطي لو طويلة، ومتزامنة مع ترقيم الاقتباسات المضمّنة؛ روابط خارجية معلّمة",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "ai-inline-citation",
+      "nameAr": "اقتباس مضمّن يفتح معاينة المصدر",
+      "nameEn": "Inline citation",
+      "category": "ai-agent-ui",
+      "usage": "رقم/علامة مصدر داخل نص الإجابة يفتح تفاصيل المصدر",
+      "expectedPlacement": "داخل فقرة الإجابة ملاصقًا للجملة",
+      "expectedBehavior": "علامة صغيرة 44px تقبل النقر والتركيز بالكيبورد، تفتح بطاقة مصدر عند الهوفر/التركيز وتُغلق بـ Escape، ولا تعطل قراءة النص",
+      "criticality": "standard",
+      "indicators": [
+        "behavior",
+        "affordance",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "علامة صغيرة جدًا",
+        "بطاقة تغطي نص الإجابة",
+        "تعمل بالهوفر فقط بلا كيبورد"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: داخل فقرة الإجابة ملاصقًا للجملة؛ السلوك المتوقع: علامة صغيرة 44px تقبل النقر والتركيز بالكيبورد، تفتح بطاقة مصدر عند الهوفر/التركيز وتُغلق بـ Escape، ولا تعطل قراءة النص",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "ai-file-tree-changed",
+      "nameAr": "شجرة ملفات تغيّرت بواسطة الوكيل (File Tree)",
+      "nameEn": "Changed files tree",
+      "category": "ai-agent-ui",
+      "usage": "عرض الملفات التي أنشأها/عدّلها الوكيل كهيكل مجلدات",
+      "expectedPlacement": "أسفل خطوة التعديل/الفروق أو في لوحة الناتج",
+      "expectedBehavior": "مجلدات قابلة للطي، مؤشرات تغيير (+/-) بجانب الملف، والنقر على ملف يفتح الفرق الخاص به؛ الحالة والتحريك بالكيبورد",
+      "criticality": "standard",
+      "indicators": [
+        "affordance",
+        "behavior",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "قائمة مسارات نصية طويلة",
+        "لا تفرّق بين ملف جديد/معدل/محذوف",
+        "مجلدات مفتوحة كلها افتراضيًا"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: أسفل خطوة التعديل/الفروق أو في لوحة الناتج؛ السلوك المتوقع: مجلدات قابلة للطي، مؤشرات تغيير (+/-) بجانب الملف، والنقر على ملف يفتح الفرق الخاص به؛ الحالة والتحريك بالكيبورد",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "ai-terminal-stream",
+      "nameAr": "طرفية الوكيل مع بث المخرجات",
+      "nameEn": "Agent terminal",
+      "category": "ai-agent-ui",
+      "usage": "عرض أمر ينفّذه الوكيل ومخرجاته أثناء البث",
+      "expectedPlacement": "داخل Trace أو لوحة الناتج",
+      "expectedBehavior": "ترويسة بالأمر مع اتجاه LTR، مخرجات بخط ثابت قابلة للطي/التمرير، مؤشر تشغيل، رمز خروج، وزر نسخ؛ الأسطر الطويلة تلتف أو تمرر دون كسر الصفحة",
+      "criticality": "standard",
+      "indicators": [
+        "behavior",
+        "affordance",
+        "typography"
+      ],
+      "commonMistakes": [
+        "مخرجات ضخمة تدفع الصفحة",
+        "اتجاه مقلوب للأوامر في RTL",
+        "لا يوضح هل الأمر انتهى/فشل"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: داخل Trace أو لوحة الناتج؛ السلوك المتوقع: ترويسة بالأمر مع اتجاه LTR، مخرجات بخط ثابت قابلة للطي/التمرير، مؤشر تشغيل، رمز خروج، وزر نسخ؛ الأسطر الطويلة تلتف أو تمرر دون كسر الصفحة",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "ai-test-results",
+      "nameAr": "نتائج اختبارات الوكيل (Test Results)",
+      "nameEn": "Test results panel",
+      "category": "ai-agent-ui",
+      "usage": "عرض نتيجة تشغيل الاختبارات: مجموعات ونجاح/فشل وتفاصيل",
+      "expectedPlacement": "داخل Trace بعد خطوة تشغيل الاختبارات",
+      "expectedBehavior": "ملخص أكاد (ناجح/فاشل/عدد)، قائمة failures قابلة للتوسيع بسجل الفشل، وتلوين دلالي مع أيقونة/نص لا اللون فقط",
+      "criticality": "standard",
+      "indicators": [
+        "behavior",
+        "affordance",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "عرض خام كامل للمخرجات",
+        "فشل بلا اسم اختبار",
+        "اعتماد اللون فقط"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: داخل Trace بعد خطوة تشغيل الاختبارات؛ السلوك المتوقع: ملخص أكاد (ناجح/فاشل/عدد)، قائمة failures قابلة للتوسيع بسجل الفشل، وتلوين دلالي مع أيقونة/نص لا اللون فقط",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "ai-stack-trace",
+      "nameAr": "أثر خطأ قابل للطي (Stack Trace)",
+      "nameEn": "Collapsible stack trace",
+      "category": "ai-agent-ui",
+      "usage": "عرض إطار خطأ (stack frames) لاستدعاء أداة فاشل",
+      "expectedPlacement": "داخل نتيجة الأداة الفاشلة",
+      "expectedBehavior": "ملخص الخطأ أولًا ثم إطارات قابلة للتوسيع بأسماء ملفات وأرقام أسطر، تمرير داخلي للأكواد الطويلة، وزر نسخ",
+      "criticality": "standard",
+      "indicators": [
+        "behavior",
+        "affordance",
+        "typography"
+      ],
+      "commonMistakes": [
+        "stack ضخم يظهر كله",
+        "أسماء ملفات غير قابلة للفتح",
+        "اتجاه خاطئ في RTL"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: داخل نتيجة الأداة الفاشلة؛ السلوك المتوقع: ملخص الخطأ أولًا ثم إطارات قابلة للتوسيع بأسماء ملفات وأرقام أسطر، تمرير داخلي للأكواد الطويلة، وزر نسخ",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "ai-diff-viewer",
+      "nameAr": "عارض فروق التعديلات (Diff)",
+      "nameEn": "Diff viewer",
+      "category": "ai-agent-ui",
+      "usage": "عرض الفرق بين نسختين من كود/ملف",
+      "expectedPlacement": "داخل مراجعة ملف أو لوحة الناتج",
+      "expectedBehavior": "خطوط مرقمة، ألوان إضافة/حذف مع رموز +/-، إمكانية طي المقاطع غير المتغيرة، تبديل موحد/مقسم، واتجاه LTR مع تمرير أفقي داخلي",
+      "criticality": "standard",
+      "indicators": [
+        "behavior",
+        "affordance",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "ألوان فقط بدون +/-",
+        "قص الأسطر بدل التمرير",
+        "قلب الكود في RTL"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: داخل مراجعة ملف أو لوحة الناتج؛ السلوك المتوقع: خطوط مرقمة، ألوان إضافة/حذف مع رموز +/-، إمكانية طي المقاطع غير المتغيرة، تبديل موحد/مقسم، واتجاه LTR مع تمرير أفقي داخلي",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "ai-code-block-header",
+      "nameAr": "كتلة كود بترويسة وأدوات (Code Block)",
+      "nameEn": "Code block with header",
+      "category": "ai-agent-ui",
+      "usage": "عرض كود/لوج/أمر مع عنوان وتنسيق ونسخ",
+      "expectedPlacement": "وسط الرد أو التوثيق",
+      "expectedBehavior": "ترويسة فيها اسم الملف/اللغة وأزرار نسخ وطي/التفاف، أرقام أسطر اختيارية، خلفية سطح منفصلة، وزر النسخ يعطي تأكيدًا",
+      "criticality": "standard",
+      "indicators": [
+        "consistency",
+        "behavior",
+        "typography"
+      ],
+      "commonMistakes": [
+        "كود بلا زر نسخ",
+        "نص باهت/تباين ضعيف",
+        "تمرير أفقي يكسر الصفحة"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: وسط الرد أو التوثيق؛ السلوك المتوقع: ترويسة فيها اسم الملف/اللغة وأزرار نسخ وطي/التفاف، أرقام أسطر اختيارية، خلفية سطح منفصلة، وزر النسخ يعطي تأكيدًا",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "ai-subagent-run",
+      "nameAr": "تشغيل وكيل فرعي (Subagent)",
+      "nameEn": "Subagent run card",
+      "category": "ai-agent-ui",
+      "usage": "عرض تشغيل وكيل فرعي وخطواته ونتيجته داخل تشغيل أب",
+      "expectedPlacement": "داخل خطوات Trace/الدور",
+      "expectedBehavior": "يبين اسم الوكيل الفرعي وحالته وخطواته المتداخلة ونتيجته النهائية بشكل قابل للطي، دون خلطها بخطوات الوكيل الرئيسي",
+      "criticality": "optional",
+      "indicators": [
+        "behavior",
+        "affordance",
+        "layout"
+      ],
+      "commonMistakes": [
+        "تفاصيل الوكيل الفرعي تدفن النتيجة الرئيسية",
+        "عدم تمييزه عن خطوات الأب",
+        "فشل الوكيل الفرعي بلا ملخص واضح"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: داخل خطوات Trace/الدور؛ السلوك المتوقع: يبين اسم الوكيل الفرعي وحالته وخطواته المتداخلة ونتيجته النهائية بشكل قابل للطي، دون خلطها بخطوات الوكيل الرئيسي",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "ai-trace-timeline",
+      "nameAr": "خط زمني موحد لخطوات الوكيل (Trace)",
+      "nameEn": "Unified agent trace",
+      "category": "ai-agent-ui",
+      "usage": "عرض موحد لكل خطوات الوكيل (تفكير/أدوات/مصادر/خطة/وكيل فرعي) بشكل موحد",
+      "expectedPlacement": "داخل الدور أو لوحة جانبية",
+      "expectedBehavior": "كل خطوة بنفس البنية (أيقونة + عنوان + وصف مختصر + حالة)، حالات running/error/pending مع مؤشر خفيف، وتوسيع الخطوة يعرض تفاصيلها/نتيجتها",
+      "criticality": "standard",
+      "indicators": [
+        "behavior",
+        "affordance",
+        "consistency"
+      ],
+      "commonMistakes": [
+        "كل خطوة بتصميم مختلف",
+        "حالة جارية بلا مؤشر",
+        "خطوات كثيرة مزاحمة بلا طي"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: داخل الدور أو لوحة جانبية؛ السلوك المتوقع: كل خطوة بنفس البنية (أيقونة + عنوان + وصف مختصر + حالة)، حالات running/error/pending مع مؤشر خفيف، وتوسيع الخطوة يعرض تفاصيلها/نتيجتها",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "ai-suggestion-chip",
+      "nameAr": "اقتراح أمر جاهز بضغطة",
+      "nameEn": "Suggestion chip",
+      "category": "ai-agent-ui",
+      "usage": "اقتراحات أوامر قصيرة يمكن إرسالها أو إدراجها بضغطة",
+      "expectedPlacement": "حالة المحادثة الفارغة أو فوق حقل الإدخال",
+      "expectedBehavior": "أزرار/رقائق مختصرة بأوامر مفيدة، الضغط يرسل أو يملأ الحقل حسب السياق، تختفي بعد أول رسالة أو تبقى في قائمة منسدلة",
+      "criticality": "standard",
+      "indicators": [
+        "affordance",
+        "behavior",
+        "copy_rtl"
+      ],
+      "commonMistakes": [
+        "اقتراحات عامة طويلة",
+        "اختفاء الاقتراح بعد أول رسالة بدون بديل",
+        "أزرار صغيرة"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: حالة المحادثة الفارغة أو فوق حقل الإدخال؛ السلوك المتوقع: أزرار/رقائق مختصرة بأوامر مفيدة، الضغط يرسل أو يملأ الحقل حسب السياق، تختفي بعد أول رسالة أو تبقى في قائمة منسدلة",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "ai-questionnaire-clarify",
+      "nameAr": "أسئلة توضيح متعددة الخطوات (Questionnaire)",
+      "nameEn": "Clarification questionnaire",
+      "category": "ai-agent-ui",
+      "usage": "سؤال المستخدم قبل ما الوكيل يكمل خطوة أو مهمة",
+      "expectedPlacement": "داخل المحادثة عند الحاجة لتوضيح",
+      "expectedBehavior": "خطوات 1 من N، اختيار فردي/متعدد أو إجابة حرة، تخطي الأسئلة الاختيارية، زر السابق/التالي/إرسال، والتحقق من المطلوب قبل الإرسال",
+      "criticality": "standard",
+      "indicators": [
+        "behavior",
+        "affordance",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "رص كل الأسئلة مرة واحدة في زحمة",
+        "إجبار على الإجابة بلا خيار تخطي",
+        "فقدان الإجابات عند الرجوع"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: داخل المحادثة عند الحاجة لتوضيح؛ السلوك المتوقع: خطوات 1 من N، اختيار فردي/متعدد أو إجابة حرة، تخطي الأسئلة الاختيارية، زر السابق/التالي/إرسال، والتحقق من المطلوب قبل الإرسال",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "ai-shimmer-running",
+      "nameAr": "لمعان حالة التشغيل (Shimmer)",
+      "nameEn": "Shimmer for running steps",
+      "category": "ai-agent-ui",
+      "usage": "إشارة بصرية خفيفة أن خطوة/نصًا قيد التشغيل",
+      "expectedPlacement": "على عنوان الخطوة أو النص أثناء البث فقط",
+      "expectedBehavior": "لمعان/نبض هادئ مبتعد عن الوميض المزعج، يتوقف فورًا عند الانتهاء أو الفشل، والحركة تعمل حسب تصميم المالك دون قفلها",
+      "criticality": "optional",
+      "indicators": [
+        "behavior",
+        "consistency"
+      ],
+      "commonMistakes": [
+        "وميض سريع مزعج",
+        "استمرار اللمعان بعد انتهاء الخطوة",
+        "استخدامه بدل نص حالة واضح"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: على عنوان الخطوة أو النص أثناء البث فقط؛ السلوك المتوقع: لمعان/نبض هادئ مبتعد عن الوميض المزعج، يتوقف فورًا عند الانتهاء أو الفشل، والحركة تعمل حسب تصميم المالك دون قفلها",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "ai-artifact-panel",
+      "nameAr": "لوحة ناتج/مخزن (Artifact)",
+      "nameEn": "Artifact panel",
+      "category": "ai-agent-ui",
+      "usage": "عرض ناتج الوكيل (مستند/كود/معاينة) جنب المحادثة",
+      "expectedPlacement": "لوحة جانبية على الديسكتوب أو تبويب على الموبايل",
+      "expectedBehavior": "تبويبات معاينة/كود/تاريخ النسخ، إجراءات نسخ/تنزيل/فتح في نافذة، والمحادثة تفضل متاحة للرجوع؛ اللوحة تقدر تطوى",
+      "criticality": "optional",
+      "indicators": [
+        "layout",
+        "behavior",
+        "affordance"
+      ],
+      "commonMistakes": [
+        "لوحة تغطي المحادثة على الموبايل",
+        "فقدان تعديلات المستخدم عند الإغلاق",
+        "أزرار صغيرة"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: لوحة جانبية على الديسكتوب أو تبويب على الموبايل؛ السلوك المتوقع: تبويبات معاينة/كود/تاريخ النسخ، إجراءات نسخ/تنزيل/فتح في نافذة، والمحادثة تفضل متاحة للرجوع؛ اللوحة تقدر تطوى",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "ai-voice-input",
+      "nameAr": "إدخال صوتي للمحادثة (Speech Input)",
+      "nameEn": "Voice input",
+      "category": "ai-agent-ui",
+      "usage": "تحويل الكلام لنص داخل حقل رسالة الوكيل",
+      "expectedPlacement": "زر ميكروفون داخل حقل الإدخال",
+      "expectedBehavior": "يطلب إذن الميكروفون في سياق الاستخدام، حالة تسجيل واضحة (جاري/إيقاف/إلغاء)، يفرغ النص في الحقل ليمكن تعديله، وله بديل كتابة دائم",
+      "criticality": "optional",
+      "indicators": [
+        "behavior",
+        "a11y",
+        "affordance"
+      ],
+      "commonMistakes": [
+        "طلب الإذن فور فتح الصفحة",
+        "بدون مؤشر تسجيل",
+        "لا يمكن إلغاء التسجيل"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: زر ميكروفون داخل حقل الإدخال؛ السلوك المتوقع: يطلب إذن الميكروفون في سياق الاستخدام، حالة تسجيل واضحة (جاري/إيقاف/إلغاء)، يفرغ النص في الحقل ليمكن تعديله، وله بديل كتابة دائم",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "ai-agent-console",
+      "nameAr": "كونسول تشغيل متعدد الوكلاء",
+      "nameEn": "Agent console",
+      "category": "ai-agent-ui",
+      "usage": "لوحة تشغيل/مراقبة لمهام وكلاء متعددة",
+      "expectedPlacement": "مساحة عمل عريضة بثلاث مناطق (قائمة تشغيلات/تفاصيل+Trace/ناتج)",
+      "expectedBehavior": "قائمة تشغيلات بحالة كل واحدة، تحديد واحد يعرض خطواته ومخرجه، إجراءات إيقاف/إعادة، وتحديثات حالة واضحة دون إعادة تحميل",
+      "criticality": "optional",
+      "indicators": [
+        "layout",
+        "behavior",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "ازدحام بلا أولويات",
+        "تحديثات تسبب قفز التمرير",
+        "لا طريقة لإيقاف تشغيل عالق"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: مساحة عمل عريضة بثلاث مناطق (قائمة تشغيلات/تفاصيل+Trace/ناتج)؛ السلوك المتوقع: قائمة تشغيلات بحالة كل واحدة، تحديد واحد يعرض خطواته ومخرجه، إجراءات إيقاف/إعادة، وتحديثات حالة واضحة دون إعادة تحميل",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "ai-export-thread",
+      "nameAr": "تصدير/مشاركة المحادثة",
+      "nameEn": "Export or share thread",
+      "category": "ai-agent-ui",
+      "usage": "تصدير المحادثة أو مشاركة رابط قراءة",
+      "expectedPlacement": "ترويسة المحادثة/قائمة المزيد",
+      "expectedBehavior": "خيارات Markdown/JSON/PDF حسب المتاح، تصدير يحافظ على الأدوار والمرفقات بروابط، والمشاركة تعطي رابطًا قابلًا للتحكم في الوصول مع تأكيد",
+      "criticality": "optional",
+      "indicators": [
+        "behavior",
+        "copy_rtl",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "تصدير يفقد الأدوار/الأكواد",
+        "رابط مشاركة عام بدون تنبيه",
+        "زر تصدير لا يعطي حالة اكتمال"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: ترويسة المحادثة/قائمة المزيد؛ السلوك المتوقع: خيارات Markdown/JSON/PDF حسب المتاح، تصدير يحافظ على الأدوار والمرفقات بروابط، والمشاركة تعطي رابطًا قابلًا للتحكم في الوصول مع تأكيد",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "agent-secret-redaction",
+      "nameAr": "حجب الأسرار عن الوكيل (data-agent-secret)",
+      "nameEn": "Agent secret redaction",
+      "category": "ai-agent-ui",
+      "usage": "منع جسر الوكلاء من قراءة أو كشف القيم الحساسة",
+      "expectedPlacement": "على حقول/أقسام حساسة (كلمات مرور، PIN، OTP، بطاقات، مفاتيح API) عبر data-agent-secret",
+      "expectedBehavior": "القيم الحساسة تُقرأ “[redacted]” ولا تظهر في الأسماء أو الأخطاء حتى لو حاول الوكيل تخمينها؛ الحقول من نوع password/one-time-code/PIN تُعامل بنفس الشكل تلقائيًا",
+      "criticality": "standard",
+      "indicators": [
+        "behavior",
+        "affordance",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "وكيل يقرأ كلمة مرور من snapshot",
+        "رسالة خطأ تكشف قيمة سرية",
+        "الاسم/النص المجاور يكشف السر"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: على حقول/أقسام حساسة (كلمات مرور، PIN، OTP، بطاقات، مفاتيح API) عبر data-agent-secret؛ السلوك المتوقع: القيم الحساسة تُقرأ “[redacted]” ولا تظهر في الأسماء أو الأخطاء حتى لو حاول الوكيل تخمينها؛ الحقول من نوع password/one-time-code/PIN تُعامل بنفس الشكل تلقائيًا",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "agent-hidden-region",
+      "nameAr": "إخفاء منطقة عن الوكيل (data-agent-hidden)",
+      "nameEn": "Agent hidden region",
+      "category": "ai-agent-ui",
+      "usage": "استبعاد عناصر/مناطق من وصول الوكيل مع بقائها للمستخدم",
+      "expectedPlacement": "على مناطق خاصة أو محتوى غير مخصص لأدوات الوكيل عبر data-agent-hidden",
+      "expectedBehavior": "الوكيل لا يرى محتواها ولا عناصرها ولا يستنتج وجودها من الأخطاء؛ العناصر المخفية تحتفظ بسلوك المستخدم العادي",
+      "criticality": "standard",
+      "indicators": [
+        "behavior",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "وكيل يتفاعل مع محتوى إعلاني/داخلي",
+        "إخفاء يمنع المستخدم نفسه",
+        "تسريب الوجود عبر رسائل الخطأ"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: على مناطق خاصة أو محتوى غير مخصص لأدوات الوكيل عبر data-agent-hidden؛ السلوك المتوقع: الوكيل لا يرى محتواها ولا عناصرها ولا يستنتج وجودها من الأخطاء؛ العناصر المخفية تحتفظ بسلوك المستخدم العادي",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "agent-confirm-mark",
+      "nameAr": "تأكيد بشري للأفعال الخطرة للوكيل (data-agent-confirm)",
+      "nameEn": "Agent confirmation mark",
+      "category": "ai-agent-ui",
+      "usage": "إلزام موافقة بشرية لأي فعل خطير ينفذه الوكيل",
+      "expectedPlacement": "على عنصر/قسم يحتوي إجراءً حساسًا مع جملة توضح النتيجة (data-agent-confirm)",
+      "expectedBehavior": "أي تغيير/ضغط بداخله يمر على callback السماح؛ بدون سماح يفشل بجملة واضحة، ولو الفعل يلمس عدة عناصر تُطلب كل الجمل، والتأكيد يظهر قبل التنفيذ لا بعده",
+      "criticality": "standard",
+      "indicators": [
+        "behavior",
+        "affordance",
+        "copy_rtl"
+      ],
+      "commonMistakes": [
+        "الوكيل ينفذ حذفًا بدون تأكيد",
+        "جملة تأكيد غامضة (Are you sure?)",
+        "تخطي التأكيد بعد موافقة واحدة على عدة أفعال"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: على عنصر/قسم يحتوي إجراءً حساسًا مع جملة توضح النتيجة (data-agent-confirm)؛ السلوك المتوقع: أي تغيير/ضغط بداخله يمر على callback السماح؛ بدون سماح يفشل بجملة واضحة، ولو الفعل يلمس عدة عناصر تُطلب كل الجمل، والتأكيد يظهر قبل التنفيذ لا بعده",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "agent-scoped-bridges",
+      "nameAr": "جزر وكلاء متعددة الصفحة (composeAgents/root/prefix)",
+      "nameEn": "Scoped agent bridges",
+      "category": "ai-agent-ui",
+      "usage": "دمج أو عزل جسور وكلاء (UI SDK/Reka/Bits) في نفس الصفحة",
+      "expectedPlacement": "على مستوى الصفحة/الجذر مع تمرير root أو prefix عند وجود أكثر من جسر",
+      "expectedBehavior": "الجسور المتحدة تستخدم مراجع مُسمّاة (bits:c1/ui:c1) وallow واحد، والعناصر المتشابهة التسمية تفشل كـ ambiguous بدل التخمين؛ الجزر المعزولة تحدّد root/prefix ولا تتسرب لمناطق أخرى",
+      "criticality": "optional",
+      "indicators": [
+        "behavior",
+        "affordance",
+        "consistency"
+      ],
+      "commonMistakes": [
+        "مراجع تتضارب بين جسرين",
+        "عنصر مخفي وراء مودال يراه وكيل",
+        "تسميات مكررة ينفذ الوكيل إحداها عشوائيًا"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: على مستوى الصفحة/الجذر مع تمرير root أو prefix عند وجود أكثر من جسر؛ السلوك المتوقع: الجسور المتحدة تستخدم مراجع مُسمّاة (bits:c1/ui:c1) وallow واحد، والعناصر المتشابهة التسمية تفشل كـ ambiguous بدل التخمين؛ الجزر المعزولة تحدّد root/prefix ولا تتسرب لمناطق أخرى",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "agent-untrusted-content",
+      "nameAr": "اعتبار محتوى الصفحة بيانات لا أوامر",
+      "nameEn": "Untrusted page content for agents",
+      "category": "ai-agent-ui",
+      "usage": "حماية الوكيل من توجيهات/نصوص المستخدمين داخل الصفحة",
+      "expectedPlacement": "على كل جسر وكلاء وصفحات فيها محتوى مستخدم يُقرأ للوكيل",
+      "expectedBehavior": "تسميات ونصوص العناصر تُعامل كبيانات غير موثوقة (untrusted) مع وصف clear، وأي محتوى مستخدم لا يوجّه أفعال الوكيل؛ الصلاحيات والـ allow تحدّان ما يمكن فعله",
+      "criticality": "standard",
+      "indicators": [
+        "behavior",
+        "copy_rtl",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "الوكيل يتبع نص رسالة/ملف كمعلومة تنفيذ",
+        "عرض prompt داخل label/نص",
+        "تفعيل أدوات بلا حد أعلى"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: على كل جسر وكلاء وصفحات فيها محتوى مستخدم يُقرأ للوكيل؛ السلوك المتوقع: تسميات ونصوص العناصر تُعامل كبيانات غير موثوقة (untrusted) مع وصف clear، وأي محتوى مستخدم لا يوجّه أفعال الوكيل؛ الصلاحيات والـ allow تحدّان ما يمكن فعله",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "ai-error-retry-message",
+      "nameAr": "فشل رد الوكيل مع إعادة المحاولة",
+      "nameEn": "Agent error with retry",
+      "category": "ai-agent-ui",
+      "usage": "توضيح فشل التوليد/الأداة مع خطوة تالية",
+      "expectedPlacement": "في مكان الرد الفاشل داخل المحادثة",
+      "expectedBehavior": "رسالة قصيرة تشرح الفشل (شبكة/حد استخدام/أداة) + زر إعادة المحاولة + الاحتفاظ بنص المستخدم والمرفقات، ومفيش تكرار تلقائي صامت لنفس الطلب",
+      "criticality": "standard",
+      "indicators": [
+        "behavior",
+        "copy_rtl",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "رسالة خطأ تقنية خام",
+        "اختفاء الرسالة الفاشلة بدون أثر",
+        "إعادة إرسال تلقائية تكرر التكلفة"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: في مكان الرد الفاشل داخل المحادثة؛ السلوك المتوقع: رسالة قصيرة تشرح الفشل (شبكة/حد استخدام/أداة) + زر إعادة المحاولة + الاحتفاظ بنص المستخدم والمرفقات، ومفيش تكرار تلقائي صامت لنفس الطلب",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "focus-visible-keyboard-only",
+      "nameAr": "حلقة تركيز للكيبورد فقط (Focus-visible)",
+      "nameEn": "Keyboard-only focus ring",
+      "category": "interaction-behaviors",
+      "usage": "إظهار مؤشر التركيز عند التنقل بالكيبورد/التقنيات المساعدة دون إزعاج الفأرة",
+      "expectedPlacement": "على كل عنصر تفاعلي عبر :focus-visible",
+      "expectedBehavior": "الحلقة 3px متباينة مع offset 2px تظهر للكيبورد/AT وتُخفى عن نقر الفأرة العادي لو الحالة صحيحة، وممنوع outline:none بدون بديل، والحلقة نفسها تنعكس مع RTL",
+      "criticality": "must",
+      "indicators": [
+        "affordance",
+        "a11y",
+        "behavior"
+      ],
+      "commonMistakes": [
+        "إخفاء التركيز للكيبورد",
+        "حلقة تظهر مع كل نقرة ماوس وتزعج",
+        "حلقة باهتة أقل من 3:1"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: على كل عنصر تفاعلي عبر :focus-visible؛ السلوك المتوقع: الحلقة 3px متباينة مع offset 2px تظهر للكيبورد/AT وتُخفى عن نقر الفأرة العادي لو الحالة صحيحة، وممنوع outline:none بدون بديل، والحلقة نفسها تنعكس مع RTL",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "press-events-unified",
+      "nameAr": "أحداث ضغط موحدة عبر المدخلات",
+      "nameEn": "Unified press events",
+      "category": "interaction-behaviors",
+      "usage": "سلوك ضغط واحد للفأرة واللمس والكيبورد وقارئ الشاشة",
+      "expectedPlacement": "على كل زر/رابط/عنصر قابل للضغط (Pressable)",
+      "expectedBehavior": "Enter/Space ينفذان الفعل، والإلغاء يحدث عند السحب أو التمرير أو disabled، مفيش double-fire بين pointer وkeyboard، والضغط بالكيبورد له نفس نتيجة اللمس",
+      "criticality": "standard",
+      "indicators": [
+        "behavior",
+        "a11y",
+        "consistency"
+      ],
+      "commonMistakes": [
+        "زر div لا يستجيب لـ Space",
+        "تنفيذ مزدوج للفعل",
+        "الضغط أثناء السحب لا يُلغى"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: على كل زر/رابط/عنصر قابل للضغط (Pressable)؛ السلوك المتوقع: Enter/Space ينفذان الفعل، والإلغاء يحدث عند السحب أو التمرير أو disabled، مفيش double-fire بين pointer وkeyboard، والضغط بالكيبورد له نفس نتيجة اللمس",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "hover-focus-parity",
+      "nameAr": "تكافؤ الهوفر والتركيز",
+      "nameEn": "Hover/focus parity",
+      "category": "interaction-behaviors",
+      "usage": "إعطاء نفس معلومات/تفاعل الهوفر عند التركيز بالكيبورد",
+      "expectedPlacement": "على العناصر التي تظهر لها أدوات/قوائم/تفاصيل عند الهوفر",
+      "expectedBehavior": "كل ما يظهر بالهوفر متاح بالتركيز، الهوفر يتجاهل أجهزة اللمس (hover: hover)، ولا يتسبب في قفز التخطيط أو تحريك العنصر تحت المؤشر",
+      "criticality": "standard",
+      "indicators": [
+        "behavior",
+        "a11y",
+        "affordance"
+      ],
+      "commonMistakes": [
+        "أدوات تظهر بالهوفر فقط",
+        "الهوفر يسبب layout shift",
+        "الهوفر يفضل معلق بعد التمرير"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: على العناصر التي تظهر لها أدوات/قوائم/تفاصيل عند الهوفر؛ السلوك المتوقع: كل ما يظهر بالهوفر متاح بالتركيز، الهوفر يتجاهل أجهزة اللمس (hover: hover)، ولا يتسبب في قفز التخطيط أو تحريك العنصر تحت المؤشر",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "collection-keyboard-nav",
+      "nameAr": "تنقل الكيبورد في المجموعات",
+      "nameEn": "Collection keyboard navigation",
+      "category": "interaction-behaviors",
+      "usage": "تنقل موحّد بالأسهم داخل القوائم/الجداول/الشبكات/القوائم الشجرية",
+      "expectedPlacement": "أي مجموعة عناصر (ListBox، GridList، Table، Tree، Menu)",
+      "expectedBehavior": "عنصر واحد قابل للتركيز بـ Tab والباقي بالأسهم مع Home/End وPageUp/Down (حسب النمط)، تمييز واضح بين focus وselection، وتخطي العناصر المعطلة",
+      "criticality": "must",
+      "indicators": [
+        "behavior",
+        "a11y",
+        "affordance"
+      ],
+      "commonMistakes": [
+        "كل عنصر Tab stop",
+        "الأسهم لا تعمل/معكوسة RTL",
+        "العناصر المعطلة تستقبل التركيز"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: أي مجموعة عناصر (ListBox، GridList، Table، Tree، Menu)؛ السلوك المتوقع: عنصر واحد قابل للتركيز بـ Tab والباقي بالأسهم مع Home/End وPageUp/Down (حسب النمط)، تمييز واضح بين focus وselection، وتخطي العناصر المعطلة",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "aria-activedescendant",
+      "nameAr": "التركيز الافتراضي في القوائم (aria-activedescendant)",
+      "nameEn": "Virtual focus via aria-activedescendant",
+      "category": "interaction-behaviors",
+      "usage": "إبقاء التركيز في حقل/حاوية مع الإشارة للعنصر النشط داخل القائمة",
+      "expectedPlacement": "في ComboBox/Select/Autocomplete مع قائمة منسدلة",
+      "expectedBehavior": "التركيز يبقى في الحقل بينما aria-activedescendant يشير لمعرّف الخيار النشط، والقارئ الصوتي يعلن الخيار، وممنوع خلطها مع نقل DOM focus للخيارات",
+      "criticality": "standard",
+      "indicators": [
+        "a11y",
+        "behavior"
+      ],
+      "commonMistakes": [
+        "التركيز يقفز من الحقل للقائمة ويرجع",
+        "aria-activedescendant يشير لعنصر مخفي/غير موجود",
+        "إعلان خيارين معًا"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: في ComboBox/Select/Autocomplete مع قائمة منسدلة؛ السلوك المتوقع: التركيز يبقى في الحقل بينما aria-activedescendant يشير لمعرّف الخيار النشط، والقارئ الصوتي يعلن الخيار، وممنوع خلطها مع نقل DOM focus للخيارات",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "floating-auto-update",
+      "nameAr": "تحديث تموضع الطبقة تلقائيًا",
+      "nameEn": "Floating autoUpdate",
+      "category": "interaction-behaviors",
+      "usage": "إبقاء الطبقات ملاصقة للمسبب عند التمرير/التغيير الحجم",
+      "expectedPlacement": "القوائم/الـ Popover/الـ Tooltip المرتبطة بعنصر\tmسبب (anchor)",
+      "expectedBehavior": "الطبقة تعيد حساب موضعها مع تمرير الحاوية/الصفحة وتغيير الحجم وتغيّر المحتوى (autoUpdate/resize observer)، تستخدم flip/shift/الحجم المتاح، ولا تتحرك مع كل إطار بلا داعٍ",
+      "criticality": "standard",
+      "indicators": [
+        "behavior",
+        "layout"
+      ],
+      "commonMistakes": [
+        "القائمة تفضل مكانها بعد التمرير",
+        "الطبقة تخرج عن الشاشة عند تصغير النافذة",
+        "رفرفة/اهتزاز أثناء التحديث"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: القوائم/الـ Popover/الـ Tooltip المرتبطة بعنصر\tmسبب (anchor)؛ السلوك المتوقع: الطبقة تعيد حساب موضعها مع تمرير الحاوية/الصفحة وتغيير الحجم وتغيّر المحتوى (autoUpdate/resize observer)، تستخدم flip/shift/الحجم المتاح، ولا تتحرك مع كل إطار بلا داعٍ",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "overlay-origin-animation",
+      "nameAr": "حركة الطبقة من مكان المسبب",
+      "nameEn": "Origin-aware overlay animation",
+      "category": "interaction-behaviors",
+      "usage": "جعل فتح/قفل القوائم يبدو منبثقًا من الزر المسبب",
+      "expectedPlacement": "على محتوى الطبقات (Popover/Tooltip/Select) من transform-origin",
+      "expectedBehavior": "transform-origin مشتق من الـ trigger، الفتح scale/opacity قصير ~150–250ms والقفل أسرع، وتُحترم حالة المالك (الحركة لا تُعطّل) مع تجنّب الحركة لذوي التفضيل فقط إن طلب المالك عكس ذلك",
+      "criticality": "optional",
+      "indicators": [
+        "behavior",
+        "consistency"
+      ],
+      "commonMistakes": [
+        "ظهور من مركز الشاشة بعيد عن الزر",
+        "حركة >400ms",
+        "قفزة layout أثناء الدخول"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: على محتوى الطبقات (Popover/Tooltip/Select) من transform-origin؛ السلوك المتوقع: transform-origin مشتق من الـ trigger، الفتح scale/opacity قصير ~150–250ms والقفل أسرع، وتُحترم حالة المالك (الحركة لا تُعطّل) مع تجنّب الحركة لذوي التفضيل فقط إن طلب المالك عكس ذلك",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "submenu-safe-polygon",
+      "nameAr": "قائمة فرعية صديقة للمؤشر (Safe polygon)",
+      "nameEn": "Pointer-friendly submenu",
+      "category": "interaction-behaviors",
+      "usage": "منع اختفاء القائمة الفرعية قبل ما المؤشر يوصلها",
+      "expectedPlacement": "في القوائم المتداخلة/Submenu",
+      "expectedBehavior": "القائمة الفرعية تفتح بجانب العنصر الأب (عكس الاتجاه في RTL)، وتظل مفتوحة لو المؤشر تحرك في مثلث آمن نحوها، وتفتح بالكيبورد بالسهم، وتُغلق بـ Esc",
+      "criticality": "standard",
+      "indicators": [
+        "behavior",
+        "affordance",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "القائمة الفرعية تختفي أثناء تحريك المؤشر ليها",
+        "فتح بالهوفر فقط بلا كيبورد",
+        "القائمة تخرج عن الشاشة"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: في القوائم المتداخلة/Submenu؛ السلوك المتوقع: القائمة الفرعية تفتح بجانب العنصر الأب (عكس الاتجاه في RTL)، وتظل مفتوحة لو المؤشر تحرك في مثلث آمن نحوها، وتفتح بالكيبورد بالسهم، وتُغلق بـ Esc",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "overlay-layer-stack",
+      "nameAr": "مكدس الطبقات المتداخلة",
+      "nameEn": "Layered overlay stack",
+      "category": "interaction-behaviors",
+      "usage": "سلوك طبقات متداخلة (حوار داخل حوار، Popover داخل Dialog)",
+      "expectedPlacement": "عند فتح طبقة فوق طبقة أخرى",
+      "expectedBehavior": "Escape يقفل الطبقة العليا فقط، النقر داخل طبقة ابن لا يقفل الأب، التركيز يعود للطبقة السابقة/المسبب بالترتيب، وممنوع فتح over الـ modal بترتيب عشوائي",
+      "criticality": "must",
+      "indicators": [
+        "behavior",
+        "affordance",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "Escape يقفل كل الطبقات",
+        "النقر على قائمة منسدلة داخل مودال يقفل المودال",
+        "التركيز يعود للصفحة الخلفية"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: عند فتح طبقة فوق طبقة أخرى؛ السلوك المتوقع: Escape يقفل الطبقة العليا فقط، النقر داخل طبقة ابن لا يقفل الأب، التركيز يعود للطبقة السابقة/المسبب بالترتيب، وممنوع فتح over الـ modal بترتيب عشوائي",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "scroll-lock-gutter",
+      "nameAr": "قفل التمرير وتعويض عرض الشريط",
+      "nameEn": "Scroll lock with gutter compensation",
+      "category": "interaction-behaviors",
+      "usage": "منع تمرير الخلفية عند فتح المودال بدون قفز محتوى",
+      "expectedPlacement": "عند فتح Dialog/Drawer مودال",
+      "expectedBehavior": "overflow الخلفية يُقفل مع padding/gutter يعوّض عرض شريط التمرير، والتمرير داخل الحوار نفسه يعمل، وبعد القفل يرجع التمرير لموضعه",
+      "criticality": "standard",
+      "indicators": [
+        "behavior",
+        "layout"
+      ],
+      "commonMistakes": [
+        "الصفحة تقفز أفقيًا عند فتح المودال",
+        "الخلفية تفضل تتمرر",
+        "انكسار sticky header بعد القفل"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: عند فتح Dialog/Drawer مودال؛ السلوك المتوقع: overflow الخلفية يُقفل مع padding/gutter يعوّض عرض شريط التمرير، والتمرير داخل الحوار نفسه يعمل، وبعد القفل يرجع التمرير لموضعه",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "validate-on-blur-submit",
+      "nameAr": "التحقق عند مغادرة الحقل/الإرسال",
+      "nameEn": "Validate on blur and submit",
+      "category": "interaction-behaviors",
+      "usage": "توقيت رسائل التحقق بدون إزعاج أثناء أول كتابة",
+      "expectedPlacement": "حقول النماذج وأخطاؤها inline",
+      "expectedBehavior": "الخطأ يظهر بعد أول blur أو submit (أو أثناء الكتابة بعد ما الحقل يكون اتلمس)، رسالة الخطأ تحت الحقل ومربوطة بـ aria-describedby/aria-invalid، والتحقق لا يمحو الإدخال",
+      "criticality": "standard",
+      "indicators": [
+        "behavior",
+        "affordance",
+        "copy_rtl"
+      ],
+      "commonMistakes": [
+        "أحمر يظهر من أول حرف",
+        "الخطأ تحت الحقل يختفي قبل التصحيح",
+        "رسالة عامة غير مربوطة بالحقل"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: حقول النماذج وأخطاؤها inline؛ السلوك المتوقع: الخطأ يظهر بعد أول blur أو submit (أو أثناء الكتابة بعد ما الحقل يكون اتلمس)، رسالة الخطأ تحت الحقل ومربوطة بـ aria-describedby/aria-invalid، والتحقق لا يمحو الإدخال",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "server-form-errors",
+      "nameAr": "أخطاء السيرفر مربوطة بالحقول",
+      "nameEn": "Server-side field errors",
+      "category": "interaction-behaviors",
+      "usage": "عرض أخطاء التحقق من السيرفر على الحقول الصحيحة",
+      "expectedPlacement": "بعد إرسال نموذج وفشل التحقق في السيرفر",
+      "expectedBehavior": "الأخطاء تُربط بالحقول المعنية عبر أسماء الحقول، ملخص أخطاء قابل للتركيز عند الفشل مع روابط/انتقال للحقل الأول، والقيم المدخلة تفضل محفوظة",
+      "criticality": "standard",
+      "indicators": [
+        "behavior",
+        "copy_rtl",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "خطأ عام أعلى الصفحة بلا ربط",
+        "مسح النموذج بعد الفشل",
+        "رسالة تقنية غامضة"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: بعد إرسال نموذج وفشل التحقق في السيرفر؛ السلوك المتوقع: الأخطاء تُربط بالحقول المعنية عبر أسماء الحقول، ملخص أخطاء قابل للتركيز عند الفشل مع روابط/انتقال للحقل الأول، والقيم المدخلة تفضل محفوظة",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "dirty-form-guard",
+      "nameAr": "حماية الفورم المعدّل قبل الإغلاق",
+      "nameEn": "Dirty form guard",
+      "category": "interaction-behaviors",
+      "usage": "تحذير عند مغادرة/إغلاق فورم فيه تعديلات غير محفوظة",
+      "expectedPlacement": "حوار/درج/صفحة فيها فورم قابلة للتعديل",
+      "expectedBehavior": "مقارنة الحالة الأصلية بالحالية، عند محاولة الإغلاق/الرجوع/تغيير التاب يظهر حوار «إلغاء التعديلات / متابعة التعديل / حفظ» مع الإبقاء على البيانات، ومفيش تعطيل لزر الإغلاق بلا explanation",
+      "criticality": "standard",
+      "indicators": [
+        "behavior",
+        "copy_rtl",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "الإغلاق يرمي التعديلات بصمت",
+        "تحذير يظهر حتى بدون تغيير",
+        "الإغلاق يفقد الحفظ الجزئي"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: حوار/درج/صفحة فيها فورم قابلة للتعديل؛ السلوك المتوقع: مقارنة الحالة الأصلية بالحالية، عند محاولة الإغلاق/الرجوع/تغيير التاب يظهر حوار «إلغاء التعديلات / متابعة التعديل / حفظ» مع الإبقاء على البيانات، ومفيش تعطيل لزر الإغلاق بلا explanation",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "modal-route-url",
+      "nameAr": "حوار مرتبط بالرابط والرجوع",
+      "nameEn": "URL-driven modal",
+      "category": "interaction-behaviors",
+      "usage": "فتح حوار/درج مرتبط بمسار يمكن مشاركته والرجوع منه بزر الرجوع",
+      "expectedPlacement": "صفحة/راوتر يدعم modal routes",
+      "expectedBehavior": "فتح الحوار يدفع مسارًا أو hash، مشاركة الرابط تفتح نفس الحوار فوق الصفحة الصحيحة، وزر الرجوع يقفل الحوار قبل مغادرة الصفحة مع تركيز سليم",
+      "criticality": "optional",
+      "indicators": [
+        "behavior",
+        "affordance",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "الرابط لا يفتح الحوار",
+        "الرجوع يطلع من الصفحة",
+        "الحوار يفتح فوق صفحة غلط"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: صفحة/راوتر يدعم modal routes؛ السلوك المتوقع: فتح الحوار يدفع مسارًا أو hash، مشاركة الرابط تفتح نفس الحوار فوق الصفحة الصحيحة، وزر الرجوع يقفل الحوار قبل مغادرة الصفحة مع تركيز سليم",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "lazy-overlay-content",
+      "nameAr": "تحميل محتوى الطبقة عند الفتح فقط",
+      "nameEn": "Lazy overlay content",
+      "category": "interaction-behaviors",
+      "usage": "تأجيل تحميل كود/محتوى الحوارات الثقيلة لحد الفتح",
+      "expectedPlacement": "الحوارات/القوائم الكبيرة/لوحات AI",
+      "expectedBehavior": "المحتوى الثقيل يُطلب عند أول فتح مع Skeleton/Spinner وحالة فشل retry، والفتح التالي يستخدم المحمّل، ولا توجد قفزة تخطيط عند التحميل",
+      "criticality": "optional",
+      "indicators": [
+        "behavior",
+        "affordance"
+      ],
+      "commonMistakes": [
+        "تحميل كل الحوارات من أول الصفحة",
+        "شاشة فاضية أثناء انتظار الطبقة",
+        "فشل تحميل بلا إعادة محاولة"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: الحوارات/القوائم الكبيرة/لوحات AI؛ السلوك المتوقع: المحتوى الثقيل يُطلب عند أول فتح مع Skeleton/Spinner وحالة فشل retry، والفتح التالي يستخدم المحمّل، ولا توجد قفزة تخطيط عند التحميل",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "text-selection-popover",
+      "nameAr": "شريط أدوات عند تحديد النص",
+      "nameEn": "Selection popover",
+      "category": "interaction-behaviors",
+      "usage": "إظهار شريط أدوات/مهارات ملاصق للنص المحدد",
+      "expectedPlacement": "قراءة/محرر: فوق أو تحت النص المحدد",
+      "expectedBehavior": "يظهر بعد تحديد نص فقط، ملاصق لمركز التحديد مع flip داخل الشاشة، يدعم الكيبورد ويُغلق بـ Esc/النقر خارجًا، ولا يحجب النص الأساسي",
+      "criticality": "optional",
+      "indicators": [
+        "behavior",
+        "affordance",
+        "layout"
+      ],
+      "commonMistakes": [
+        "يظهر في ركن ثابت بعيد عن التحديد",
+        "يغطي النص المحدد",
+        "لا يمكن استخدامه بالكيبورد"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: قراءة/محرر: فوق أو تحت النص المحدد؛ السلوك المتوقع: يظهر بعد تحديد نص فقط، ملاصق لمركز التحديد مع flip داخل الشاشة، يدعم الكيبورد ويُغلق بـ Esc/النقر خارجًا، ولا يحجب النص الأساسي",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "url-driven-tabs",
+      "nameAr": "تبويبات مرتبطة بالرابط/التاريخ",
+      "nameEn": "URL-driven tabs",
+      "category": "interaction-behaviors",
+      "usage": "تبويبات تمثل أقسامًا يمكن حفظ رابطها والرجوع منها",
+      "expectedPlacement": "تبويبات التنقل داخل صفحة/ملف",
+      "expectedBehavior": "التاب النشط = الرابط/المسار، تغيير التاب يحدّث الرابط بدون إعادة تحميل، زر الرجوع يرجع التاب السابق، والتركيز ينتقل للتاب/اللوحة الصحيحة",
+      "criticality": "optional",
+      "indicators": [
+        "behavior",
+        "affordance",
+        "consistency"
+      ],
+      "commonMistakes": [
+        "التاب لا ينعكس في الرابط",
+        "الرجوع يخرج من الصفحة",
+        "التبويبات تفقد الدور عند تغيير الرابط"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: تبويبات التنقل داخل صفحة/ملف؛ السلوك المتوقع: التاب النشط = الرابط/المسار، تغيير التاب يحدّث الرابط بدون إعادة تحميل، زر الرجوع يرجع التاب السابق، والتركيز ينتقل للتاب/اللوحة الصحيحة",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "keyboard-shortcut-scope",
+      "nameAr": "اختصارات كيبورد محسوبة النطاق",
+      "nameEn": "Scoped keyboard shortcuts",
+      "category": "interaction-behaviors",
+      "usage": "اختصارات لوحة مفاتيح بدون تعارض مع المتصفح/الكتابة",
+      "expectedPlacement": "على مستوى التطبيق/الصفحة مع تسجيل واضح",
+      "expectedBehavior": "الاختصارات تتجاهل الحقول وأجهزة قارئ الشاشة، تتوقف عند فتح مودال غير معني، لها وصف في القوائم/tooltip، وتُسجّل حسب النطاق مع Escape للتخطي",
+      "criticality": "standard",
+      "indicators": [
+        "behavior",
+        "affordance",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "اختصار حرف واحد يمنع الكتابة في الحقول",
+        "تعارض مع Ctrl+K للمتصفح",
+        "اختصار مخفي بلا إشارة"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: على مستوى التطبيق/الصفحة مع تسجيل واضح؛ السلوك المتوقع: الاختصارات تتجاهل الحقول وأجهزة قارئ الشاشة، تتوقف عند فتح مودال غير معني، لها وصف في القوائم/tooltip، وتُسجّل حسب النطاق مع Escape للتخطي",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "copy-feedback-button",
+      "nameAr": "زر نسخ مع تأكيد ونجاح/فشل",
+      "nameEn": "Copy button with feedback",
+      "category": "interaction-behaviors",
+      "usage": "نسخ نص/رابط/كود مع إشعار نجاح أو فشل",
+      "expectedPlacement": "بجانب الكود/الروابط/العناصر القابلة للنسخ",
+      "expectedBehavior": "ينسخ القيمة الصحيحة كاملة، يعرض «تم النسخ» مع أيقونة تغيير لمدة ~2 ثانية وإعلان aria-live، ويعرض فشل واضح مع بديل تحديد/نسخ يدوي عند رفض الصلاحية",
+      "criticality": "standard",
+      "indicators": [
+        "behavior",
+        "affordance",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "نسخ بلا تأكيد",
+        "نسخ قيمة ناقصة",
+        "فشل صامت"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: بجانب الكود/الروابط/العناصر القابلة للنسخ؛ السلوك المتوقع: ينسخ القيمة الصحيحة كاملة، يعرض «تم النسخ» مع أيقونة تغيير لمدة ~2 ثانية وإعلان aria-live، ويعرض فشل واضح مع بديل تحديد/نسخ يدوي عند رفض الصلاحية",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "hidden-until-found-search",
+      "nameAr": "المحتوى المخفي قابل للبحث (hidden until found)",
+      "nameEn": "Find-in-page reveals collapsed content",
+      "category": "interaction-behaviors",
+      "usage": "السماح لبحث المتصفح بإظهار الأقسام المطوية",
+      "expectedPlacement": "أكورديون/تفاصيل قابلة للطي",
+      "expectedBehavior": "المحتوى المغلق يستخدم hidden=\"until-found\" مع beforematch لإلغاء القفل والانتقال للنتيجة، والبحث يفتح القسم المطابق تلقائيًا",
+      "criticality": "optional",
+      "indicators": [
+        "behavior",
+        "a11y",
+        "consistency"
+      ],
+      "commonMistakes": [
+        "الكتابة في بحث الصفحة لا تجد المحتوى المطوي",
+        "المحتوى المخفي يُقرأ بالخطأ كظاهر",
+        "فتح القسم لا يمرر للنص المطابق"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: أكورديون/تفاصيل قابلة للطي؛ السلوك المتوقع: المحتوى المغلق يستخدم hidden=\"until-found\" مع beforematch لإلغاء القفل والانتقال للنتيجة، والبحث يفتح القسم المطابق تلقائيًا",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "scroll-container-cues",
+      "nameAr": "مؤشرات تمرير الحاوية",
+      "nameEn": "Scroll container cues",
+      "category": "interaction-behaviors",
+      "usage": "إشهار وجود محتوى إضافي قابل للتمرير",
+      "expectedPlacement": "حاويات التمرير الداخلي (جداول/قوائم/لوحات)",
+      "expectedBehavior": "ظل/تدرج خفيف على الحافة التي فيها محتوى إضافي + شريط تمرير واضح + دعم تمرير أفقي داخلي على الموبايل بدون كسر الصفحة",
+      "criticality": "standard",
+      "indicators": [
+        "affordance",
+        "layout",
+        "behavior"
+      ],
+      "commonMistakes": [
+        "المحتوى يبدو مقطوعًا بلا إشارة",
+        "شريط تمرير مخفي تمامًا",
+        "ظلال دائمة بلا معنى"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: حاويات التمرير الداخلي (جداول/قوائم/لوحات)؛ السلوك المتوقع: ظل/تدرج خفيف على الحافة التي فيها محتوى إضافي + شريط تمرير واضح + دعم تمرير أفقي داخلي على الموبايل بدون كسر الصفحة",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "scroll-margin-anchors",
+      "nameAr": "مسافة توقف للروابط الداخلية تحت الهيدر",
+      "nameEn": "Scroll margin for anchors",
+      "category": "interaction-behaviors",
+      "usage": "عدم تغطية العناوين عند القفز للروابط الداخلية",
+      "expectedPlacement": "على العناوين/الأقسام المرتبطة من TOC أو Skip links مع هيدر ثابت",
+      "expectedBehavior": "scroll-margin-top يساوي ارتفاع الهيدر الثابت (مع safe-area)، والعنصر المستهدف يحصل على تركيز/مؤشر واضح، والتنقل يعمل مع تقليل/زيادة حجم الخط",
+      "criticality": "standard",
+      "indicators": [
+        "layout",
+        "behavior",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "العنوان يختفي تحت الهيدر",
+        "القفز يترك تركيز في مكان غلط",
+        "التباعد ثابت لا يكفي للهيدر المتغير"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: على العناوين/الأقسام المرتبطة من TOC أو Skip links مع هيدر ثابت؛ السلوك المتوقع: scroll-margin-top يساوي ارتفاع الهيدر الثابت (مع safe-area)، والعنصر المستهدف يحصل على تركيز/مؤشر واضح، والتنقل يعمل مع تقليل/زيادة حجم الخط",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "live-region-politeness",
+      "nameAr": "نوع إعلان aria-live حسب الأهمية",
+      "nameEn": "Live region politeness",
+      "category": "interaction-behaviors",
+      "usage": "اختيار polite/assertive للمعلومة الديناميكية",
+      "expectedPlacement": "مناطق الحالة/التوست/الأخطاء الحية",
+      "expectedBehavior": "polite للتحديثات العادية وassertive نادر للأخطاء الحرجة فقط، المنطقة الحية موجودة مقدمًا والنص يُضاف إليها بعد التغيير، ولا إعلان لكل حرف/حركة",
+      "criticality": "standard",
+      "indicators": [
+        "a11y",
+        "behavior",
+        "copy_rtl"
+      ],
+      "commonMistakes": [
+        "aria-live على كل الصفحة فيقرأ كل شيء",
+        "رسالة حاسمة بلا إعلان",
+        "تكرار الإعلان مع كل إعادة رسم"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: مناطق الحالة/التوست/الأخطاء الحية؛ السلوك المتوقع: polite للتحديثات العادية وassertive نادر للأخطاء الحرجة فقط، المنطقة الحية موجودة مقدمًا والنص يُضاف إليها بعد التغيير، ولا إعلان لكل حرف/حركة",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "generic-drag-indicator",
+      "nameAr": "مؤشر موضع الإفلات أثناء السحب",
+      "nameEn": "Drop indicator during drag",
+      "category": "interaction-behaviors",
+      "usage": "إظهار مكان سقوط العنصر قبل الإفلات",
+      "expectedPlacement": "القوائم/الألواح/اللوحات القابلة لإعادة الترتيب",
+      "expectedBehavior": "خط/فراغ إدراج واضح يتحرك مع المؤشر، تمرير تلقائي قرب الحواف، إلغاء بـ Esc، ومعاينة خفيفة للعنصر المسحوب",
+      "criticality": "standard",
+      "indicators": [
+        "behavior",
+        "affordance",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "مفيش إشارة مكان الإفلات",
+        "القائمة تقفز تحت المؤشر",
+        "لا يمكن إلغاء السحب"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: القوائم/الألواح/اللوحات القابلة لإعادة الترتيب؛ السلوك المتوقع: خط/فراغ إدراج واضح يتحرك مع المؤشر، تمرير تلقائي قرب الحواف، إلغاء بـ Esc، ومعاينة خفيفة للعنصر المسحوب",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "drag-keyboard-alternative",
+      "nameAr": "بديل كيبورد للسحب والإفلات",
+      "nameEn": "Keyboard alternative for drag/drop",
+      "category": "interaction-behaviors",
+      "usage": "تمكين المستخدم من نقل/إعادة ترتيب العناصر بدون سحب",
+      "expectedPlacement": "أي عملية إعادة ترتيب/نقل بالسحب",
+      "expectedBehavior": "توفير أزرار أوامر (تحريك لأعلى/أسفل/نقل إلى) أو قائمة سياق تصل لنفس النتيجة، مع إعلان الموضع الجديد، ومتاح الوصول له من الكيبورد وليس بالسحب فقط",
+      "criticality": "must",
+      "indicators": [
+        "behavior",
+        "a11y",
+        "affordance"
+      ],
+      "commonMistakes": [
+        "السحب هو الطريقة الوحيدة",
+        "أدوات النقل صغيرة/مخفية",
+        "الترتيب الجديد غير معلن لقارئ الشاشة"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: أي عملية إعادة ترتيب/نقل بالسحب؛ السلوك المتوقع: توفير أزرار أوامر (تحريك لأعلى/أسفل/نقل إلى) أو قائمة سياق تصل لنفس النتيجة، مع إعلان الموضع الجديد، ومتاح الوصول له من الكيبورد وليس بالسحب فقط",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "toast-queue-priority",
+      "nameAr": "طابور التوستات وأولوياتها",
+      "nameEn": "Toast queue and priority",
+      "category": "interaction-behaviors",
+      "usage": "إدارة عدة إشعارات متتالية دون تكديس أو ضياع",
+      "expectedPlacement": "منطقة توست عامة ثابتة (Globally hosted Toast)",
+      "expectedBehavior": "حد أقصى مرئي ~3، الجديد يدفع/يكدس بترتيب، يتوقف مؤقت الإخفاء عند الهوفر/التركيز، الرسائل المكررة تُدمج، والحرج لا يظهر كتوست فقط",
+      "criticality": "standard",
+      "indicators": [
+        "behavior",
+        "affordance",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "عشر توستات فوق بعض",
+        "إخفاء سريع والرسالة لم تقرأ",
+        "رسالة خطأ حرجة تختفي في توست"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: منطقة توست عامة ثابتة (Globally hosted Toast)؛ السلوك المتوقع: حد أقصى مرئي ~3، الجديد يدفع/يكدس بترتيب، يتوقف مؤقت الإخفاء عند الهوفر/التركيز، الرسائل المكررة تُدمج، والحرج لا يظهر كتوست فقط",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "table-column-resize",
+      "nameAr": "تغيير عرض أعمدة الجدول",
+      "nameEn": "Resizable table columns",
+      "category": "data-tables",
+      "usage": "توسيع/تصغير عرض الأعمدة بالسحب أو الكيبورد",
+      "expectedPlacement": "على الحد بين رؤوس الأعمدة",
+      "expectedBehavior": "مقبض/حد واضح قابل للسحب والتركيز، الأسهم تغيّر العرض، دبل كليك للضبط التلقائي، والعرض يُحفظ عبر الجلسات عند الإمكان",
+      "criticality": "standard",
+      "indicators": [
+        "behavior",
+        "affordance",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "مقبض رفيع غير مرئي",
+        "تغيير العرض يكسر باقي الأعمدة",
+        "لا يمكن التغيير بالكيبورد"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: على الحد بين رؤوس الأعمدة؛ السلوك المتوقع: مقبض/حد واضح قابل للسحب والتركيز، الأسهم تغيّر العرض، دبل كليك للضبط التلقائي، والعرض يُحفظ عبر الجلسات عند الإمكان",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "table-column-reorder",
+      "nameAr": "إعادة ترتيب أعمدة الجدول",
+      "nameEn": "Reorder table columns",
+      "category": "data-tables",
+      "usage": "تغيير ترتيب الأعمدة بالسحب أو من قائمة العمود",
+      "expectedPlacement": "رأس العمود/قائمة العمود",
+      "expectedBehavior": "سحب الرأس يظهر موضع الإدراج، وقائمة العمود توفر «تحريك لليمين/لليسار» كبديل كيبورد، والترتيب يُحفظ",
+      "criticality": "optional",
+      "indicators": [
+        "behavior",
+        "affordance",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "السحب فقط بلا بديل",
+        "الترتيب يضيع عند التحديث",
+        "العمود المثبّت يتحرك بالخطأ"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: رأس العمود/قائمة العمود؛ السلوك المتوقع: سحب الرأس يظهر موضع الإدراج، وقائمة العمود توفر «تحريك لليمين/لليسار» كبديل كيبورد، والترتيب يُحفظ",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "table-column-pinning",
+      "nameAr": "تثبيت الأعمدة (Pin)",
+      "nameEn": "Pinned table columns",
+      "category": "data-tables",
+      "usage": "تثبيت عمود/أعمدة (زي الاسم أو الإجراءات) أثناء التمرير الأفقي",
+      "expectedPlacement": "أطراف الجدول (بداية/نهاية الاتجاه)",
+      "expectedBehavior": "الأعمدة المثبّتة لها ظل/حد عند وجود محتوى تحتها، التمرير الأفقي داخلي، ومنع تعارض أكثر من عمود مثبت في مساحة ضيقة",
+      "criticality": "standard",
+      "indicators": [
+        "layout",
+        "behavior",
+        "affordance"
+      ],
+      "commonMistakes": [
+        "العمود المثبّت يغطي محتوى بلا ظل",
+        "تثبيت كل الأعمدة فيختفي التمرير",
+        "الصفوف غير متحاذية"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: أطراف الجدول (بداية/نهاية الاتجاه)؛ السلوك المتوقع: الأعمدة المثبّتة لها ظل/حد عند وجود محتوى تحتها، التمرير الأفقي داخلي، ومنع تعارض أكثر من عمود مثبت في مساحة ضيقة",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "table-column-visibility",
+      "nameAr": "إظهار/إخفاء أعمدة الجدول",
+      "nameEn": "Column visibility chooser",
+      "category": "data-tables",
+      "usage": "اختيار الأعمدة الظاهرة في الجدول",
+      "expectedPlacement": "شريط أدوات الجدول/قائمة العمود",
+      "expectedBehavior": "قائمة بأسماء الأعمدة مع تبديل وإظهار عدد المخفي، العمود الأساسي محمي من الإخفاء، والاختيار يُحفظ للمستخدم",
+      "criticality": "standard",
+      "indicators": [
+        "behavior",
+        "affordance",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "إخفاء كل الأعمدة",
+        "قائمة أسماء تقنية غامضة",
+        "الاختيار يضيع بعد إعادة التحميل"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: شريط أدوات الجدول/قائمة العمود؛ السلوك المتوقع: قائمة بأسماء الأعمدة مع تبديل وإظهار عدد المخفي، العمود الأساسي محمي من الإخفاء، والاختيار يُحفظ للمستخدم",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "table-sort-multi",
+      "nameAr": "فرز متعدد المستويات",
+      "nameEn": "Multi-column sorting",
+      "category": "data-tables",
+      "usage": "ترتيب الجدول حسب أكثر من عمود بأولوية",
+      "expectedPlacement": "رؤوس الأعمدة",
+      "expectedBehavior": "النقر يفرز صعودي/تنازلي/بدون، Shift+نقر يضيف مستوى فرز، المؤشر يوضح الترتيب والاتجاه (أرقام 1/2 مع سهم)، ومفيش فرز يمسح التحديد",
+      "criticality": "standard",
+      "indicators": [
+        "behavior",
+        "affordance",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "Shift غير مدعوم/غير موضح",
+        "اتجاه الفرز غامض",
+        "الفرز يعتمد على الشكل بدل القيمة"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: رؤوس الأعمدة؛ السلوك المتوقع: النقر يفرز صعودي/تنازلي/بدون، Shift+نقر يضيف مستوى فرز، المؤشر يوضح الترتيب والاتجاه (أرقام 1/2 مع سهم)، ومفيش فرز يمسح التحديد",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "table-row-selection",
+      "nameAr": "تحديد الصفوف مع إجراءات جماعية",
+      "nameEn": "Row selection and bulk actions",
+      "category": "data-tables",
+      "usage": "تحديد صف/أكثر وتنفيذ إجراء جماعي",
+      "expectedPlacement": "عمود اختيار في بداية الصف + شريط إجراءات فوق الجدول",
+      "expectedBehavior": "Checkbox الرأس ثلاثي الحالة (كل/جزئي/لا)، Shift+نقر يحدد نطاق، شريط جماعي يعرض العدد والإجراءات ومسح التحديد، والحالة معلنة لقارئ الشاشة",
+      "criticality": "standard",
+      "indicators": [
+        "behavior",
+        "affordance",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "تحديد منفرد فقط",
+        "لا طريقة لمسح التحديد",
+        "إجراء جماعي خطير بلا تأكيد"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: عمود اختيار في بداية الصف + شريط إجراءات فوق الجدول؛ السلوك المتوقع: Checkbox الرأس ثلاثي الحالة (كل/جزئي/لا)، Shift+نقر يحدد نطاق، شريط جماعي يعرض العدد والإجراءات ومسح التحديد، والحالة معلنة لقارئ الشاشة",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "table-row-expand",
+      "nameAr": "صفوف قابلة للتوسيع",
+      "nameEn": "Expandable rows",
+      "category": "data-tables",
+      "usage": "عرض تفاصيل إضافية تحت الصف",
+      "expectedPlacement": "عمود/زر توسيع في بداية الصف",
+      "expectedBehavior": "زر 44px بـ aria-expanded يفتح صف تفاصيل/شجرة داخله، الحالة تتحفظ عند إعادة التحميل لو مفيد، والتفاصيل لا تكسر تمرير الجدول",
+      "criticality": "standard",
+      "indicators": [
+        "behavior",
+        "affordance",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "رأس الصف كله غير قابل للتركيز",
+        "التوسيع يخفي أعمدة أخرى",
+        "مفيش مؤشر حالة"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: عمود/زر توسيع في بداية الصف؛ السلوك المتوقع: زر 44px بـ aria-expanded يفتح صف تفاصيل/شجرة داخله، الحالة تتحفظ عند إعادة التحميل لو مفيد، والتفاصيل لا تكسر تمرير الجدول",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "table-tree-rows",
+      "nameAr": "صفوف شجرية داخل جدول",
+      "nameEn": "Tree rows in tables",
+      "category": "data-tables",
+      "usage": "هيكل هرمي (مجلدات/أقسام) داخل صفوف جدول",
+      "expectedPlacement": "عمود الشجرة الأول (treeColumn)",
+      "expectedBehavior": "أسهم للطي/التوسيع وإزاحة بصرية للمستوى، تنقل بالكيبورد (يمين/يسار للطي والتوسيع)، وaria-level/expanded صحيحة",
+      "criticality": "optional",
+      "indicators": [
+        "behavior",
+        "a11y",
+        "layout"
+      ],
+      "commonMistakes": [
+        "إزاحة بصرية فقط بلا دلالة",
+        "الأسهم لا تعمل بالكيبورد",
+        "صفوف الأبناء تختفي بلا إعلان"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: عمود الشجرة الأول (treeColumn)؛ السلوك المتوقع: أسهم للطي/التوسيع وإزاحة بصرية للمستوى، تنقل بالكيبورد (يمين/يسار للطي والتوسيع)، وaria-level/expanded صحيحة",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "table-inline-edit",
+      "nameAr": "تعديل خلية داخلية",
+      "nameEn": "Inline cell editing",
+      "category": "data-tables",
+      "usage": "تعديل قيمة خلية مباشرة في الجدول",
+      "expectedPlacement": "الخلية نفسها في الجداول القابلة للتحرير",
+      "expectedBehavior": "نقر/Enter يفتح محرر داخل الخلية، Save بـ Enter وCancel بـ Esc، تحقق فوري مع رسالة خطأ، وحالة حفظ/فشل واضحة مع الاحتفاظ بالقيمة القديمة عند الفشل",
+      "criticality": "standard",
+      "indicators": [
+        "behavior",
+        "affordance",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "الكتابة المباشرة بدون وضع تحرير واضح",
+        "فقدان قيمة عند Esc",
+        "حفظ صامت بلا حالة"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: الخلية نفسها في الجداول القابلة للتحرير؛ السلوك المتوقع: نقر/Enter يفتح محرر داخل الخلية، Save بـ Enter وCancel بـ Esc، تحقق فوري مع رسالة خطأ، وحالة حفظ/فشل واضحة مع الاحتفاظ بالقيمة القديمة عند الفشل",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "table-faceted-filters",
+      "nameAr": "فلاتر متعددة بعدادات",
+      "nameEn": "Faceted table filters",
+      "category": "data-tables",
+      "usage": "تصفية الجدول حسب فئات متعددة مع عرض العدد",
+      "expectedPlacement": "شريط أدوات أعلى الجدول أو جانبه",
+      "expectedBehavior": "كل فلتر يعرض عدد النتائج/الخيارات، الفلاتر المطبقة كرقائق قابلة للمسح، الفرز/الترقيم يعيد للصفحة 1، والحالة تُحفظ في الرابط عند الإمكان",
+      "criticality": "standard",
+      "indicators": [
+        "behavior",
+        "affordance",
+        "layout"
+      ],
+      "commonMistakes": [
+        "فلاتر نشطة مخفية",
+        "النتيجة تتغير بلا تحديث العدد",
+        "مسح كل الفلاتر مفقود"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: شريط أدوات أعلى الجدول أو جانبه؛ السلوك المتوقع: كل فلتر يعرض عدد النتائج/الخيارات، الفلاتر المطبقة كرقائق قابلة للمسح، الفرز/الترقيم يعيد للصفحة 1، والحالة تُحفظ في الرابط عند الإمكان",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "table-saved-views",
+      "nameAr": "طرق العرض المحفوظة",
+      "nameEn": "Saved table views",
+      "category": "data-tables",
+      "usage": "حفظ تركيبة فلاتر/فرز/أعمدة/كثافة كعرض قابل لإعادة الاستخدام",
+      "expectedPlacement": "قائمة طرق العرض في شريط الأدوات",
+      "expectedBehavior": "المستخدم يقدر يحفظ/يعدّل/يحذف/يشارك عرضًا باسم واضح، ويعرف إن فيه تغييرات غير محفوظة عن العرض الحالي",
+      "criticality": "optional",
+      "indicators": [
+        "behavior",
+        "copy_rtl",
+        "affordance"
+      ],
+      "commonMistakes": [
+        "حفظ صامت بدون تأكيد",
+        "لا يمكن تعديل/حذف العرض",
+        "اسم View عام غير مفهوم"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: قائمة طرق العرض في شريط الأدوات؛ السلوك المتوقع: المستخدم يقدر يحفظ/يعدّل/يحذف/يشارك عرضًا باسم واضح، ويعرف إن فيه تغييرات غير محفوظة عن العرض الحالي",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "table-server-pagination",
+      "nameAr": "ترقيم من السيرفر بحالة تحميل",
+      "nameEn": "Server-side pagination",
+      "category": "data-tables",
+      "usage": "جلب صفحات الجدول من السيرفر بدون اعتصار المتصفح",
+      "expectedPlacement": "تذييل الجدول (Pagination)",
+      "expectedBehavior": "يعرض إجمالي الصفوف والنطاق الحالي وحجم الصفحة، أزرار 44px، حالة تحميل تحافظ على الصفوف القديمة مع تعتيم خفيف، والتحديد لا يضيع عند الانتقال",
+      "criticality": "standard",
+      "indicators": [
+        "behavior",
+        "affordance",
+        "layout"
+      ],
+      "commonMistakes": [
+        "البداية/النهاية غير واضحة",
+        "تحميل كامل الصفحة بيضاء",
+        "حجم الصفحة غير قابل للاختيار"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: تذييل الجدول (Pagination)؛ السلوك المتوقع: يعرض إجمالي الصفوف والنطاق الحالي وحجم الصفحة، أزرار 44px، حالة تحميل تحافظ على الصفوف القديمة مع تعتيم خفيف، والتحديد لا يضيع عند الانتقال",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "table-virtualized-rows",
+      "nameAr": "جدول افتراضي للأداء",
+      "nameEn": "Virtualized table",
+      "category": "data-tables",
+      "usage": "عرض آلاف الصفوف بأداء عالٍ",
+      "expectedPlacement": "الجداول الطويلة داخل حاوية بارتفاع محدود",
+      "expectedBehavior": "ترسم الصفوف المرئية فقط مع ارتفاع صف ثابت/محسوب وaria-rowcount، والتمرير الأفقي/الرأسيسلس، والوصول بالكيبورد لعنصر بعيد ينقله للمرئي",
+      "criticality": "optional",
+      "indicators": [
+        "behavior",
+        "responsive",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "قفز التمرير أو اختفاء صفوف",
+        "عدد الصفوف الخاطئ لقارئ الشاشة",
+        "حجم DOM ضخم"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: الجداول الطويلة داخل حاوية بارتفاع محدود؛ السلوك المتوقع: ترسم الصفوف المرئية فقط مع ارتفاع صف ثابت/محسوب وaria-rowcount، والتمرير الأفقي/الرأسيسلس، والوصول بالكيبورد لعنصر بعيد ينقله للمرئي",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "table-sticky-first-col",
+      "nameAr": "رأس وعمود أول ثابتان",
+      "nameEn": "Sticky header and first column",
+      "category": "data-tables",
+      "usage": "إبقاء رؤوس الجدول والعمود الأول ظاهرة أثناء التمرير",
+      "expectedPlacement": "داخل حاوية جدول قابلة للتمرير",
+      "expectedBehavior": "الرأس يلتصق أعلى الحاوية والعمود الأول بداية الاتجاه (حسب RTL)؛ z-index لا يغطي القوائم/التلميحات فوقه، وظل خفيف يفصل المثبت",
+      "criticality": "standard",
+      "indicators": [
+        "layout",
+        "behavior",
+        "consistency"
+      ],
+      "commonMistakes": [
+        "الرأس يختفي أثناء التمرير",
+        "العمود الأول يتحرك مع التمرير الأفقي",
+        "القوائم المنبثقة تحت الرأس"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: داخل حاوية جدول قابلة للتمرير؛ السلوك المتوقع: الرأس يلتصق أعلى الحاوية والعمود الأول بداية الاتجاه (حسب RTL)؛ z-index لا يغطي القوائم/التلميحات فوقه، وظل خفيف يفصل المثبت",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "table-density-toggle",
+      "nameAr": "تبديل كثافة الجدول",
+      "nameEn": "Table density toggle",
+      "category": "data-tables",
+      "usage": "اختيار كثافة مريحة/مضغوطة للصفوف",
+      "expectedPlacement": "شريط أدوات الجدول",
+      "expectedBehavior": "خياران/ثلاثة بأسماء واضحة (مريح/مضغوط)، الاختيار يطبّق على ارتفاع الصف/الحشوات ويُحفظ، ومع الكثافة العالية تفضل أهداف اللمس والقراءة مقبولة",
+      "criticality": "optional",
+      "indicators": [
+        "behavior",
+        "consistency",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "المضغوط يخلي الصفوف <32px بلا حاجة",
+        "الاختيار لا يُحفظ",
+        "التبديل يسبب قفز تركيز"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: شريط أدوات الجدول؛ السلوك المتوقع: خياران/ثلاثة بأسماء واضحة (مريح/مضغوط)، الاختيار يطبّق على ارتفاع الصف/الحشوات ويُحفظ، ومع الكثافة العالية تفضل أهداف اللمس والقراءة مقبولة",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "table-export",
+      "nameAr": "تصدير الجدول (CSV/Excel)",
+      "nameEn": "Table export",
+      "category": "data-tables",
+      "usage": "تصدير البيانات المعروضة أو المحددة إلى ملف",
+      "expectedPlacement": "شريط أدوات الجدول",
+      "expectedBehavior": "زر تصدير يوضح النطاق (المفلتر/المحدد/الكل) والصيغة، حالة إنشاء/تحميل، اسم ملف ذو معنى، ومعالجة الفشل برسالة واضحة",
+      "criticality": "standard",
+      "indicators": [
+        "behavior",
+        "copy_rtl",
+        "affordance"
+      ],
+      "commonMistakes": [
+        "يصدّر كل الصفوف بدون توضيح",
+        "ملف فارغ/بترميز مكسور للعربي",
+        "زر بلا حالة إنشاء"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: شريط أدوات الجدول؛ السلوك المتوقع: زر تصدير يوضح النطاق (المفلتر/المحدد/الكل) والصيغة، حالة إنشاء/تحميل، اسم ملف ذو معنى، ومعالجة الفشل برسالة واضحة",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "table-empty-filtered",
+      "nameAr": "جدول فاضي مقابل فلتر بلا نتائج",
+      "nameEn": "Empty vs filtered table state",
+      "category": "data-tables",
+      "usage": "تمييز عدم وجود بيانات أصلًا من عدم تطابق الفلاتر",
+      "expectedPlacement": "جسم الجدول",
+      "expectedBehavior": "بدون بيانات: حالة فارغة مع إجراء إنشاء أول صف؛ مع فلاتر: توضيح إن الفلاتر هي السبب وزر «مسح الفلاتر» مع إظهار الفلاتر النشطة",
+      "criticality": "standard",
+      "indicators": [
+        "copy_rtl",
+        "affordance",
+        "layout"
+      ],
+      "commonMistakes": [
+        "نفس رسالة «لا بيانات» للحالتين",
+        "الجدول يبقى فارغًا بلا مسار",
+        "مسح الفلاتر يصفّر كل شيء بلا استئذان"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: جسم الجدول؛ السلوك المتوقع: بدون بيانات: حالة فارغة مع إجراء إنشاء أول صف؛ مع فلاتر: توضيح إن الفلاتر هي السبب وزر «مسح الفلاتر» مع إظهار الفلاتر النشطة",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "table-row-actions",
+      "nameAr": "إجراءات الصف",
+      "nameEn": "Row actions",
+      "category": "data-tables",
+      "usage": "تجميع إجراءات الصف في مكان واحد",
+      "expectedPlacement": "آخر عمود في الجدول (أو بدايته حسب الاتجاه)",
+      "expectedBehavior": "إجراء أساسي ظاهر + قائمة «...» للباقي، الإجراءات مخفية على اللمس تظهر دائمًا أو من القائمة، وأسماء واضحة لكل إجراء مع aria-label",
+      "criticality": "standard",
+      "indicators": [
+        "affordance",
+        "behavior",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "إجراءات تظهر بالهوفر فقط على الموبايل",
+        "أيقونات متجاورة تسبب نقر بالخطأ",
+        "قائمة تخرج عن الشاشة"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: آخر عمود في الجدول (أو بدايته حسب الاتجاه)؛ السلوك المتوقع: إجراء أساسي ظاهر + قائمة «...» للباقي، الإجراءات مخفية على اللمس تظهر دائمًا أو من القائمة، وأسماء واضحة لكل إجراء مع aria-label",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "table-keyboard-grid",
+      "nameAr": "تنقل شبكي بالكيبورد في الجدول",
+      "nameEn": "Keyboard grid navigation",
+      "category": "data-tables",
+      "usage": "التنقل بين خلايا/صفوف الجدول ثنائي الأبعاد",
+      "expectedPlacement": "الشبكات والجداول التفاعلية (grid/table)",
+      "expectedBehavior": "الأسهم تتنقل بين الخلايا، Home/End لأول/آخر عمود، PageUp/Down للصفوف، Space للتحديد، Enter للتحرير/التنشيط، ومؤشر الخلية النشطة واضح",
+      "criticality": "standard",
+      "indicators": [
+        "behavior",
+        "a11y",
+        "affordance"
+      ],
+      "commonMistakes": [
+        "Tab لكل خلية فقط",
+        "الأسهم تخرج عن الجدول",
+        "خلية نشطة بلا مؤشر"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: الشبكات والجداول التفاعلية (grid/table)؛ السلوك المتوقع: الأسهم تتنقل بين الخلايا، Home/End لأول/آخر عمود، PageUp/Down للصفوف، Space للتحديد، Enter للتحرير/التنشيط، ومؤشر الخلية النشطة واضح",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "table-pagination-size",
+      "nameAr": "اختيار حجم الصفحة والنطاق",
+      "nameEn": "Page size and range display",
+      "category": "data-tables",
+      "usage": "التحكم في عدد الصفوف المعروضة وإظهار النطاق",
+      "expectedPlacement": "تذييل الجدول بجانب أرقام الصفحات",
+      "expectedBehavior": "قائمة 10/25/50/100، نص «1–25 من 340»، وتغيير الحجم يرجع للصفحة 1 مع الحفاظ على الفلاتر",
+      "criticality": "standard",
+      "indicators": [
+        "affordance",
+        "copy_rtl",
+        "behavior"
+      ],
+      "commonMistakes": [
+        "مفيش إجمالي/نطاق",
+        "الحجم لا يتغير",
+        "اختيار 1000 يبطئ بلا سبب"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: تذييل الجدول بجانب أرقام الصفحات؛ السلوك المتوقع: قائمة 10/25/50/100، نص «1–25 من 340»، وتغيير الحجم يرجع للصفحة 1 مع الحفاظ على الفلاتر",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "table-loading-overlay",
+      "nameAr": "تحميل الجدول مع الحفاظ على الهيكل",
+      "nameEn": "Table loading overlay",
+      "category": "data-tables",
+      "usage": "تحديث بيانات الجدول مع إبقاء الأعمدة/الفلاتر ظاهرة",
+      "expectedPlacement": "فوق جسم الجدول",
+      "expectedBehavior": "Skeleton/صفوف معتمة بارتفاع يشبه الصفوف الحالية، الرأس والفلاتر تفضل ثابتة، ومفيش اختفاء مفاجئ أو قفز ارتفاع",
+      "criticality": "standard",
+      "indicators": [
+        "behavior",
+        "layout",
+        "consistency"
+      ],
+      "commonMistakes": [
+        "سبينر ضخم مكان الجدول كله",
+        "القفز عند عودة البيانات",
+        "الفلتر يختفي أثناء التحميل"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: فوق جسم الجدول؛ السلوك المتوقع: Skeleton/صفوف معتمة بارتفاع يشبه الصفوف الحالية، الرأس والفلاتر تفضل ثابتة، ومفيش اختفاء مفاجئ أو قفز ارتفاع",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "table-error-retry",
+      "nameAr": "فشل تحميل الجدول مع إعادة المحاولة",
+      "nameEn": "Table load error with retry",
+      "category": "data-tables",
+      "usage": "التعامل مع فشل جلب الصفحة/الفرز بدون فقدان السياق",
+      "expectedPlacement": "في مكان جسم الجدول",
+      "expectedBehavior": "رسالة قصيرة تحافظ على الفلاتر/الفرز/الصفحة الحالية مع زر إعادة المحاولة وبديل تصدير/عرض آخر، وممنوع تحويل الفشل لجدول فارغ",
+      "criticality": "standard",
+      "indicators": [
+        "behavior",
+        "copy_rtl",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "رسالة خام أو شاشة فاضية",
+        "فقدان الفلاتر عند retry",
+        "زر retry بلا حالة تحميل"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: في مكان جسم الجدول؛ السلوك المتوقع: رسالة قصيرة تحافظ على الفلاتر/الفرز/الصفحة الحالية مع زر إعادة المحاولة وبديل تصدير/عرض آخر، وممنوع تحويل الفشل لجدول فارغ",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "chart-type-choice",
+      "nameAr": "اختيار نوع المخطط حسب السؤال",
+      "nameEn": "Choose chart type by question",
+      "category": "data-visualization",
+      "usage": "استخدام النوع المناسب للمقارنة/الاتجاه/العلاقة/التوزيع/التركيب",
+      "expectedPlacement": "داخل أي بطاقة تحليلات/تقرير",
+      "expectedBehavior": "خط/منطقة للاتجاه الزمني، أعمدة للمقارنة بين فئات، سكاتر للعلاقة، مدرج تكراري/Box للتوزيع، وpie/donut لأقل من ~5 أجزاء فقط ولو الجزء الأهم مقصود",
+      "criticality": "standard",
+      "indicators": [
+        "layout",
+        "a11y",
+        "copy_rtl"
+      ],
+      "commonMistakes": [
+        "pie بعشرين شريحة",
+        "محاور مقطوعة تخدع المقارنة",
+        "مخطط ثلاثي الأبعاد بلا داعٍ"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: داخل أي بطاقة تحليلات/تقرير؛ السلوك المتوقع: خط/منطقة للاتجاه الزمني، أعمدة للمقارنة بين فئات، سكاتر للعلاقة، مدرج تكراري/Box للتوزيع، وpie/donut لأقل من ~5 أجزاء فقط ولو الجزء الأهم مقصود",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "chart-funnel",
+      "nameAr": "قمع تحويل (Funnel)",
+      "nameEn": "Funnel chart",
+      "category": "data-visualization",
+      "usage": "عرض مراحل قمع والتحويل بينها",
+      "expectedPlacement": "بطاقة تحليلات في التسويق/المبيعات/Onboarding",
+      "expectedBehavior": "مراحل مرتبة من الأعلى للأقل مع قيمة كل مرحلة ونسبة التحويل للخطوة التالية، وتلميح تفصيلي عند الهوفر/التركيز، وترتيب منطقي للقراءة في RTL",
+      "criticality": "optional",
+      "indicators": [
+        "layout",
+        "typography",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "مراحل بألوان متشابهة بلا تسميات",
+        "نسب تحويل محسوبة غلط/غير موضحة",
+        "قمع يقلب ترتيبه في RTL"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: بطاقة تحليلات في التسويق/المبيعات/Onboarding؛ السلوك المتوقع: مراحل مرتبة من الأعلى للأقل مع قيمة كل مرحلة ونسبة التحويل للخطوة التالية، وتلميح تفصيلي عند الهوفر/التركيز، وترتيب منطقي للقراءة في RTL",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "chart-sankey",
+      "nameAr": "مخطط تدفق سانكو (Sankey)",
+      "nameEn": "Sankey diagram",
+      "category": "data-visualization",
+      "usage": "عرض تدفق الكميات بين مراحل/فئات",
+      "expectedPlacement": "تحليل رحلات/تدفقات/تحويلات",
+      "expectedBehavior": "عقد مرتبة أفقيًا مع روابط بعرض يعكس القيمة واتجاه واضح (من البداية للنهاية حسب الاتجاه)، وتلميح للتفاصيل، وإمكانية إبراز مسار واحد وتعتيم الباقي",
+      "criticality": "optional",
+      "indicators": [
+        "layout",
+        "affordance",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "روابط متقاطعة غير مفهومة",
+        "ألوان بلا مفتاح",
+        "لا يوجد بديل جدولي للقيم"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: تحليل رحلات/تدفقات/تحويلات؛ السلوك المتوقع: عقد مرتبة أفقيًا مع روابط بعرض يعكس القيمة واتجاه واضح (من البداية للنهاية حسب الاتجاه)، وتلميح للتفاصيل، وإمكانية إبراز مسار واحد وتعتيم الباقي",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "chart-treemap",
+      "nameAr": "مخطط شجري (Treemap)",
+      "nameEn": "Treemap",
+      "category": "data-visualization",
+      "usage": "عرض هيكل هرمي بأحجام متناسبة مع القيمة",
+      "expectedPlacement": "تحليل توزيع فئات/مساحات",
+      "expectedBehavior": "مستطيلات متداخلة بمساحة تعكس القيمة، حدود/تباين واضح، تسميات للفئات الكبيرة فقط مع tooltip للصغيرة، وإمكانية تنقل/تكبير داخل المستويات",
+      "criticality": "optional",
+      "indicators": [
+        "layout",
+        "typography",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "تسميات مقصوصة بلا tooltip",
+        "فئات صغيرة غير قابلة للنقر",
+        "كل المستطيلات بنفس اللون"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: تحليل توزيع فئات/مساحات؛ السلوك المتوقع: مستطيلات متداخلة بمساحة تعكس القيمة، حدود/تباين واضح، تسميات للفئات الكبيرة فقط مع tooltip للصغيرة، وإمكانية تنقل/تكبير داخل المستويات",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "chart-sunburst",
+      "nameAr": "شمسي هرمي (Sunburst)",
+      "nameEn": "Sunburst chart",
+      "category": "data-visualization",
+      "usage": "عرض تسلسل هرمي كحلقات متداخلة",
+      "expectedPlacement": "تحليل مساحات/فئات متعددة المستويات",
+      "expectedBehavior": "الحلقة الداخلية أعلى المستوى والخارجية تفاصيلها، النقر يوسّع/يفلتر المستوى، والمفتاح يوضّح الألوان والاتجاه",
+      "criticality": "optional",
+      "indicators": [
+        "layout",
+        "a11y",
+        "affordance"
+      ],
+      "commonMistakes": [
+        "حلقات كثيرة بلا إمكانية تكبير",
+        "ألوان غير مميزة",
+        "نقر بلا استجابة"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: تحليل مساحات/فئات متعددة المستويات؛ السلوك المتوقع: الحلقة الداخلية أعلى المستوى والخارجية تفاصيلها، النقر يوسّع/يفلتر المستوى، والمفتاح يوضّح الألوان والاتجاه",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "chart-radar",
+      "nameAr": "مخطط رادار متعدد الأبعاد",
+      "nameEn": "Radar chart",
+      "category": "data-visualization",
+      "usage": "مقارنة عنصر/أكثر عبر 5–8 أبعاد",
+      "expectedPlacement": "بطاقات مقارنة أداء/سمات",
+      "expectedBehavior": "محاور متساوية الأبعاد وترتيب ثابت، حدود واضحة ومقياس موحد، ومقارنة 2–3 سلاسل كحد أقصى مع legend، وبديل جدولي عند الحاجة",
+      "criticality": "optional",
+      "indicators": [
+        "layout",
+        "a11y",
+        "consistency"
+      ],
+      "commonMistakes": [
+        "أكثر من 8 محاور",
+        "مقاييس مختلفة على نفس المحور",
+        "ألوان بلا تمييز"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: بطاقات مقارنة أداء/سمات؛ السلوك المتوقع: محاور متساوية الأبعاد وترتيب ثابت، حدود واضحة ومقياس موحد، ومقارنة 2–3 سلاسل كحد أقصى مع legend، وبديل جدولي عند الحاجة",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "chart-waffle",
+      "nameAr": "مخطط وافل للنسب",
+      "nameEn": "Waffle chart",
+      "category": "data-visualization",
+      "usage": "إظهار نسبة مئوية كشبكة خلايا (غالبًا 100)",
+      "expectedPlacement": "ملخصات KPI/تقدم أهداف",
+      "expectedBehavior": "كل خلية تمثل نسبة متساوية، مع تمييز لوني + تسمية/نمط للخلايا الجزئية ومفتاح واضح، وقراءة النسبة نصًا بجانب المخطط",
+      "criticality": "optional",
+      "indicators": [
+        "a11y",
+        "layout",
+        "color_theme"
+      ],
+      "commonMistakes": [
+        "الاعتماد على اللون فقط",
+        "أكثر من 3 فئات فتصبح مربكة",
+        "النسبة غير مكتوبة رقميًا"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: ملخصات KPI/تقدم أهداف؛ السلوك المتوقع: كل خلية تمثل نسبة متساوية، مع تمييز لوني + تسمية/نمط للخلايا الجزئية ومفتاح واضح، وقراءة النسبة نصًا بجانب المخطط",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "chart-stream",
+      "nameAr": "مخطط تدفق متراكم (Streamgraph)",
+      "nameEn": "Streamgraph",
+      "category": "data-visualization",
+      "usage": "عرض تغيّر عدة سلاسل متراكمة حول محور",
+      "expectedPlacement": "تحليلات اهتمام/توزيع زمني",
+      "expectedBehavior": "يظهر تغير الحجم الكلي وتوزيع السلاسل مع legend تفاعلي، ولا يستخدم لمقارنة قيم دقيقة بدون tooltip/جدول",
+      "criticality": "optional",
+      "indicators": [
+        "layout",
+        "a11y",
+        "typography"
+      ],
+      "commonMistakes": [
+        "استخدامه لمقارنة دقيقة",
+        "ألوان متشابهة",
+        "لا يوجد محور زمني واضح"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: تحليلات اهتمام/توزيع زمني؛ السلوك المتوقع: يظهر تغير الحجم الكلي وتوزيع السلاسل مع legend تفاعلي، ولا يستخدم لمقارنة قيم دقيقة بدون tooltip/جدول",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "chart-scatter",
+      "nameAr": "مخطط سكاتر وعلاقة المتغيرين",
+      "nameEn": "Scatter / bubble chart",
+      "category": "data-visualization",
+      "usage": "عرض علاقة متغيرين (وربما حجم كبعد ثالث)",
+      "expectedPlacement": "تحليلات ارتباط/شذوذ",
+      "expectedBehavior": "محوران موصوفان بوحدات، نقاط متباينة وقابلة للتمييز، tooltip بكل القيم، وتحديد/إبراز مجموعة/شاذة مع إمكانية تكبير",
+      "criticality": "optional",
+      "indicators": [
+        "layout",
+        "a11y",
+        "typography"
+      ],
+      "commonMistakes": [
+        "محاور بلا وحدات",
+        "آلاف النقاط بلا تكبير/تجميع",
+        "حجم الفقاعة بلا شرح"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: تحليلات ارتباط/شذوذ؛ السلوك المتوقع: محوران موصوفان بوحدات، نقاط متباينة وقابلة للتمييز، tooltip بكل القيم، وتحديد/إبراز مجموعة/شاذة مع إمكانية تكبير",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "chart-sparkline",
+      "nameAr": "خط مصغر داخل الخلية/البطاقة",
+      "nameEn": "Sparkline",
+      "category": "data-visualization",
+      "usage": "إظهار اتجاه سريع جنب رقم/PK",
+      "expectedPlacement": "داخل بطاقات KPI أو صفوف جدول",
+      "expectedBehavior": "بدون محاور، خط واضح مع نهاية/قيمة مؤشرة عند الهوفر، يتكيّف مع العرض الضيق، ولا يُستخدم لقراءة قيم دقيقة بدون tooltip",
+      "criticality": "standard",
+      "indicators": [
+        "layout",
+        "a11y",
+        "typography"
+      ],
+      "commonMistakes": [
+        "خط باهت في الخلفية",
+        "لا يعكس الاتجاه الصحيح",
+        "يتسبب في كسر الصف"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: داخل بطاقات KPI أو صفوف جدول؛ السلوك المتوقع: بدون محاور، خط واضح مع نهاية/قيمة مؤشرة عند الهوفر، يتكيّف مع العرض الضيق، ولا يُستخدم لقراءة قيم دقيقة بدون tooltip",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "chart-series-toggle",
+      "nameAr": "تبديل ظهور السلاسل من المفتاح",
+      "nameEn": "Interactive chart legend",
+      "category": "data-visualization",
+      "usage": "إظهار/إخفاء سلاسل المخطط من الـ legend",
+      "expectedPlacement": "قرب عنوان المخطط أو أعلى الرسم",
+      "expectedBehavior": "كل عنصر Legend زر/checkbox بـ aria-pressed يبدّل السلسلة، لون/نمط العنصر يطابق الخط، والسلاسل المخفية تبقى في الـ legend مع حالة واضحة",
+      "criticality": "standard",
+      "indicators": [
+        "behavior",
+        "affordance",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "Legend غير تفاعلي مع ازدحام سلاسل",
+        "اختفاء السلسلة يغيّر مقياس المحور بصمت",
+        "ألوان legend لا تطابق الرسم"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: قرب عنوان المخطط أو أعلى الرسم؛ السلوك المتوقع: كل عنصر Legend زر/checkbox بـ aria-pressed يبدّل السلسلة، لون/نمط العنصر يطابق الخط، والسلاسل المخفية تبقى في الـ legend مع حالة واضحة",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "chart-brush-zoom",
+      "nameAr": "تكبير نطاق زمني بالسحب (Brush)",
+      "nameEn": "Brush and zoom",
+      "category": "data-visualization",
+      "usage": "تحديد فترة على المخطط لتكبيرها/تصفية اللوحة",
+      "expectedPlacement": "أسفل أو أعلى المخطط الزمني",
+      "expectedBehavior": "سحب/اختيار نطاق يعرض إطارًا واضحًا مع تحديث المحاور/البطاقات المرتبطة، وزر إعادة تعيين النطاق، ويعمل بالكيبورد (Input range/right/left)",
+      "criticality": "standard",
+      "indicators": [
+        "behavior",
+        "affordance",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "سحب بلا مؤشر نطاق",
+        "لا يمكن الرجوع للنطاق الكامل",
+        "المخططات المرتبطة لا تتحدث مع بعضها"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: أسفل أو أعلى المخطط الزمني؛ السلوك المتوقع: سحب/اختيار نطاق يعرض إطارًا واضحًا مع تحديث المحاور/البطاقات المرتبطة، وزر إعادة تعيين النطاق، ويعمل بالكيبورد (Input range/right/left)",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "chart-baseline-compare",
+      "nameAr": "مقارنة بفترة سابقة/هدف",
+      "nameEn": "Chart comparison baseline",
+      "category": "data-visualization",
+      "usage": "إظهار خط فترة سابقة أو هدف للمقارنة",
+      "expectedPlacement": "داخل بطاقة KPI/المخطط",
+      "expectedBehavior": "خط متقطع/لون محايد للفترة السابقة مع legend، وفرق النسبة موضح بالكلمات، والمقارنة عادلة (نفس عدد الأيام/المدة)",
+      "criticality": "standard",
+      "indicators": [
+        "a11y",
+        "color_theme",
+        "copy_rtl"
+      ],
+      "commonMistakes": [
+        "لونين متشابهين للفترتين",
+        "مقارنة فترة أقصر بأخرى أطول",
+        "الفرق بلا اتجاه/تفسير"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: داخل بطاقة KPI/المخطط؛ السلوك المتوقع: خط متقطع/لون محايد للفترة السابقة مع legend، وفرق النسبة موضح بالكلمات، والمقارنة عادلة (نفس عدد الأيام/المدة)",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "chart-annotations",
+      "nameAr": "تعليقات وأحداث على المخطط",
+      "nameEn": "Chart annotations",
+      "category": "data-visualization",
+      "usage": "تعليم أحداث مهمة (إصدار/عرض/عطل) على الخط الزمني",
+      "expectedPlacement": "على محور المخطط الزمني",
+      "expectedBehavior": "علامة صغيرة مع tooltip يشرح الحدث وتاريخه، لا تزاحم البيانات، وقائمة الأحداث متاحة نصيًا/بالكيبورد",
+      "criticality": "optional",
+      "indicators": [
+        "layout",
+        "a11y",
+        "affordance"
+      ],
+      "commonMistakes": [
+        "علامات كثيرة تغطي الرسم",
+        "لا شرح للحدث",
+        "تعليقات بالهوفر فقط"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: على محور المخطط الزمني؛ السلوك المتوقع: علامة صغيرة مع tooltip يشرح الحدث وتاريخه، لا تزاحم البيانات، وقائمة الأحداث متاحة نصيًا/بالكيبورد",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "chart-table-fallback",
+      "nameAr": "بديل جدولي/وصفي للمخطط",
+      "nameEn": "Accessible chart table fallback",
+      "category": "data-visualization",
+      "usage": "إتاحة قيم المخطط لغير القادرين على قراءة الرسم",
+      "expectedPlacement": "زر «عرض كجدول» ملاصق للمخطط أو جدول مخفي بصريًا",
+      "expectedBehavior": "جدول/قائمة قيم مرتبة بنفس بيانات المخطط مع وحدات، وملخص نصي للاتجاه الرئيسي، والتبديل متاح بالكيبورد",
+      "criticality": "standard",
+      "indicators": [
+        "a11y",
+        "behavior",
+        "copy_rtl"
+      ],
+      "commonMistakes": [
+        "رسمة بلا أي نص بديل",
+        "جدول بديل ناقص القيم",
+        "زر التبديل مخفي عن الكيبورد"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: زر «عرض كجدول» ملاصق للمخطط أو جدول مخفي بصريًا؛ السلوك المتوقع: جدول/قائمة قيم مرتبة بنفس بيانات المخطط مع وحدات، وملخص نصي للاتجاه الرئيسي، والتبديل متاح بالكيبورد",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "chart-unit-format",
+      "nameAr": "تنسيق المحاور والوحدات محليًا",
+      "nameEn": "Localized axis and units",
+      "category": "data-visualization",
+      "usage": "عرض الأرقام/العملة/التواريخ على المحاور بصيغة مفهومة",
+      "expectedPlacement": "محاور المخطط والتلميحات",
+      "expectedBehavior": "استخدام Intl للاختصار (1.2K/مليون حسب اللغة)، عملة واضحة، تواريخ بمنطقة زمنية معلومة، واتجاه الأرقام LTR داخل RTL حيث يلزم",
+      "criticality": "standard",
+      "indicators": [
+        "copy_rtl",
+        "typography",
+        "consistency"
+      ],
+      "commonMistakes": [
+        "أرقام بلا وحدات",
+        "عملة بلا رمز",
+        "تواريخ أمريكية ثابتة في واجهة عربية"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: محاور المخطط والتلميحات؛ السلوك المتوقع: استخدام Intl للاختصار (1.2K/مليون حسب اللغة)، عملة واضحة، تواريخ بمنطقة زمنية معلومة، واتجاه الأرقام LTR داخل RTL حيث يلزم",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "chart-color-scale",
+      "nameAr": "مقياس لوني متدرج مع مفتاح",
+      "nameEn": "Sequential/diverging color scale",
+      "category": "data-visualization",
+      "usage": "ترميز القيم بشدة اللون مع legend",
+      "expectedPlacement": "الخرائط الحرارية/المصفوفات/المخططات",
+      "expectedBehavior": "تدرج متسلسل لقيمة موجبة أو متشعب (سالب/موجب) مع نقطة وسط واضحة، legend بمقياس وأرقام، وألوان آمنة لعمى الألوان مع نمط/قيمة نصية عند الحاجة",
+      "criticality": "standard",
+      "indicators": [
+        "color_theme",
+        "a11y",
+        "layout"
+      ],
+      "commonMistakes": [
+        "قوس قزح بلا ترتيب",
+        "legend مفقود",
+        "الاعتماد على اللون فقط"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: الخرائط الحرارية/المصفوفات/المخططات؛ السلوك المتوقع: تدرج متسلسل لقيمة موجبة أو متشعب (سالب/موجب) مع نقطة وسط واضحة، legend بمقياس وأرقام، وألوان آمنة لعمى الألوان مع نمط/قيمة نصية عند الحاجة",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "chart-drilldown",
+      "nameAr": "التنقل لتفاصيل المخطط (Drilldown)",
+      "nameEn": "Chart drilldown",
+      "category": "data-visualization",
+      "usage": "النقر على عنصر يفتح تفاصيل/مستوى أدق",
+      "expectedPlacement": "على عناصر المخطط (شريط/نقطة/قطاع)",
+      "expectedBehavior": "العناصر التفاعلية واضحة وقابلة للكيبورد، يظهر مسار/عنوان المستوى الحالي مع زر رجوع، والبيانات تُفلتر حسب العنصر المختار",
+      "criticality": "optional",
+      "indicators": [
+        "behavior",
+        "affordance",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "نقر بلا استجابة واضحة",
+        "فقدان سياق المستوى الأعلى",
+        "عناصر صغيرة <44px"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: على عناصر المخطط (شريط/نقطة/قطاع)؛ السلوك المتوقع: العناصر التفاعلية واضحة وقابلة للكيبورد، يظهر مسار/عنوان المستوى الحالي مع زر رجوع، والبيانات تُفلتر حسب العنصر المختار",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "chart-loading-skeleton",
+      "nameAr": "هيكل تحميل المخطط",
+      "nameEn": "Chart loading skeleton",
+      "category": "data-visualization",
+      "usage": "انتظار بيانات المخطط بدون قفز تخطيط",
+      "expectedPlacement": "في نفس بطاقة المخطط",
+      "expectedBehavior": "هيكل/محاور باهتة بنفس أبعاد الرسم النهائي، يختفي فورًا عند الوصول، ومع خطأ يظهر retry بدل رسم فارغ",
+      "criticality": "standard",
+      "indicators": [
+        "behavior",
+        "layout",
+        "consistency"
+      ],
+      "commonMistakes": [
+        "قفزة ارتفاع عند وصول البيانات",
+        "شاشة فاضية بلا مؤشر",
+        "رسم محاور وهمية توحي ببيانات"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: في نفس بطاقة المخطط؛ السلوك المتوقع: هيكل/محاور باهتة بنفس أبعاد الرسم النهائي، يختفي فورًا عند الوصول، ومع خطأ يظهر retry بدل رسم فارغ",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "kpi-trend-card",
+      "nameAr": "بطاقة مؤشر باتجاه وفترة مقارنة",
+      "nameEn": "KPI trend card",
+      "category": "data-visualization",
+      "usage": "إبراز رقم رئيسي مع اتجاهه ومقارنته",
+      "expectedPlacement": "أعلى اللوحة في صف بطاقات متسق",
+      "expectedBehavior": "رقم كبير + وحدة + تسمية + فرق عن فترة سابقة (أيقونة + نص/نسبة)، ألوان دلالية مع معنى واضح (الزيادة مش دايمًا خير)، ومصدر/وقت التحديث",
+      "criticality": "standard",
+      "indicators": [
+        "layout",
+        "typography",
+        "copy_rtl"
+      ],
+      "commonMistakes": [
+        "سهم أخضر لأي زيادة حتى لو المؤشر سلبي",
+        "رقم بلا فترة/وحدة",
+        "بطاقات كثيرة تفيض"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: أعلى اللوحة في صف بطاقات متسق؛ السلوك المتوقع: رقم كبير + وحدة + تسمية + فرق عن فترة سابقة (أيقونة + نص/نسبة)، ألوان دلالية مع معنى واضح (الزيادة مش دايمًا خير)، ومصدر/وقت التحديث",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "contribution-heatmap",
+      "nameAr": "خريطة مساهمة حرارية (Activity Heatmap)",
+      "nameEn": "Contribution heatmap",
+      "category": "data-visualization",
+      "usage": "عرض نشاط يومي على أسابيع/شهور",
+      "expectedPlacement": "ملف المستخدم/التحليلات",
+      "expectedBehavior": "شبكة خلايا بعدد أسابيع واضح، legend من الأقل للأكثر، tooltip بتاريخ وقيمة، وتكيف أفقي/تمرير على الموبايل دون كسر الصفحة",
+      "criticality": "optional",
+      "indicators": [
+        "layout",
+        "a11y",
+        "color_theme"
+      ],
+      "commonMistakes": [
+        "خلايا صغيرة غير قابلة للقراءة",
+        "لا legend",
+        "تمرير أفقي يكسر الصفحة"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: ملف المستخدم/التحليلات؛ السلوك المتوقع: شبكة خلايا بعدد أسابيع واضح، legend من الأقل للأكثر، tooltip بتاريخ وقيمة، وتكيف أفقي/تمرير على الموبايل دون كسر الصفحة",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "link-graph",
+      "nameAr": "رسم بياني للعلاقات (Link Graph)",
+      "nameEn": "Node-link graph",
+      "category": "data-visualization",
+      "usage": "عرض علاقات بين عقد (أشخاص/صفحات/كيانات)",
+      "expectedPlacement": "صفحة تحليل/استكشاف",
+      "expectedBehavior": "عقد وأسلاك واضحة، تكبير/تحريك/سحب مع حدود، تمييز العقدة المختارة وجيرانها، وبحث/فلتر للوصول لعقدة، مع بديل قائمة/جدول",
+      "criticality": "optional",
+      "indicators": [
+        "layout",
+        "behavior",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "عقد كثيرة بلا بحث",
+        "تفاعل بالفأرة فقط",
+        "ألوان بلا legend"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: صفحة تحليل/استكشاف؛ السلوك المتوقع: عقد وأسلاك واضحة، تكبير/تحريك/سحب مع حدود، تمييز العقدة المختارة وجيرانها، وبحث/فلتر للوصول لعقدة، مع بديل قائمة/جدول",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "progress-ring",
+      "nameAr": "حلقة تقدم دائرية",
+      "nameEn": "Progress ring",
+      "category": "data-visualization",
+      "usage": "عرض تقدم عملية محددة أو غير محددة في مساحة صغيرة",
+      "expectedPlacement": "بطاقات/ملخصات/تحميل",
+      "expectedBehavior": "حلقة محددة بنسبة مقروءة (aria-valuenow) مع نص/رقم، أو غير محددة بحركة هادئة؛ حجم مناسب 44px+ للاستخدام التفاعلي وتباين واضح",
+      "criticality": "standard",
+      "indicators": [
+        "a11y",
+        "layout",
+        "consistency"
+      ],
+      "commonMistakes": [
+        "لون فقط بلا نسبة/نص",
+        "حلقة تتحرك كأنها تحميل وهي نسبة ثابتة",
+        "حجم صغير جدًا"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: بطاقات/ملخصات/تحميل؛ السلوك المتوقع: حلقة محددة بنسبة مقروءة (aria-valuenow) مع نص/رقم، أو غير محددة بحركة هادئة؛ حجم مناسب 44px+ للاستخدام التفاعلي وتباين واضح",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "number-ticker",
+      "nameAr": "عدّاد رقمي متحرك عند الظهور",
+      "nameEn": "Animated number ticker",
+      "category": "data-visualization",
+      "usage": "تحريك رقم من قيمة لقيمة عند الدخول للشاشة",
+      "expectedPlacement": "بطاقات إحصائيات/هيرو",
+      "expectedBehavior": "يبدأ بعد ظهور العنصر، ينتهي سريعًا (~600–900ms) على القيمة الحقيقية، يحترم الحركة الكاملة حسب المالك، والنص النهائي/aria متاح للقارئ الصوتي بدون تسميع كل إطار",
+      "criticality": "optional",
+      "indicators": [
+        "behavior",
+        "typography",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "النص النهائي غير مقروء للـ AT",
+        "عدّاد يستمر بلا نهاية",
+        "قفز تخطيط مع تغيير عدد الأرقام"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: بطاقات إحصائيات/هيرو؛ السلوك المتوقع: يبدأ بعد ظهور العنصر، ينتهي سريعًا (~600–900ms) على القيمة الحقيقية، يحترم الحركة الكاملة حسب المالك، والنص النهائي/aria متاح للقارئ الصوتي بدون تسميع كل إطار",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "product-tour",
+      "nameAr": "جولة تعريفية بالخطوات (Tour)",
+      "nameEn": "Product tour",
+      "category": "onboarding-guidance",
+      "usage": "تعريف المستخدم الجديد بأهم عناصر الواجهة خطوة بخطوة",
+      "expectedPlacement": "طبقة/فقاعة ملاصقة للعنصر المستهدف في كل خطوة",
+      "expectedBehavior": "خطوة من N مع عنوان ووصف قصير، أزرار تخطي/السابق/التالي، إبراز العنصر المستهدف وتعتيم الباقي، تُغلق بـ Esc وتُحفظ حالة الإكمال/التخطي، وتعمل بالكيبورد",
+      "criticality": "standard",
+      "indicators": [
+        "affordance",
+        "behavior",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "جولة إجبارية طويلة بلا تخطي",
+        "فقاعة بعيدة عن العنصر أو تغطيه",
+        "لا تعمل بالكيبورد/لا تُغلق"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: طبقة/فقاعة ملاصقة للعنصر المستهدف في كل خطوة؛ السلوك المتوقع: خطوة من N مع عنوان ووصف قصير، أزرار تخطي/السابق/التالي، إبراز العنصر المستهدف وتعتيم الباقي، تُغلق بـ Esc وتُحفظ حالة الإكمال/التخطي، وتعمل بالكيبورد",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "onboarding-checklist",
+      "nameAr": "قائمة بدء الاستخدام (Checklist)",
+      "nameEn": "Onboarding checklist",
+      "category": "onboarding-guidance",
+      "usage": "توجيه المستخدم لمهام أولى مهمة مع تتبع التقدم",
+      "expectedPlacement": "لوحة/صفحة ترحيب أو جانب لوحة التحكم",
+      "expectedBehavior": "قائمة 3–5 مهام قصيرة بروابط مباشرة، حالة منجز/غير منجز، شريط تقدم، إمكانية الطي/الإخفاء بعد الإنجاز، وحفظ التقدم",
+      "criticality": "standard",
+      "indicators": [
+        "affordance",
+        "copy_rtl",
+        "behavior"
+      ],
+      "commonMistakes": [
+        "قائمة 15 مهمة",
+        "مهام بلا روابط/إجراء واضح",
+        "لا يمكن إخفاؤها بعد الإنجاز"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: لوحة/صفحة ترحيب أو جانب لوحة التحكم؛ السلوك المتوقع: قائمة 3–5 مهام قصيرة بروابط مباشرة، حالة منجز/غير منجز، شريط تقدم، إمكانية الطي/الإخفاء بعد الإنجاز، وحفظ التقدم",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "wizard-step-validation",
+      "nameAr": "معالج خطوات مع تحقق وحفظ",
+      "nameEn": "Wizard with step validation",
+      "category": "onboarding-guidance",
+      "usage": "إتمام مهمة طويلة على خطوات (Wizard)",
+      "expectedPlacement": "صفحة/مودال بعرض مناسب مع مؤشر خطوات",
+      "expectedBehavior": "التحقق من الخطوة قبل التالي مع رسائل واضحة، الرجوع يحافظ على الإدخال، خطوة المراجعة تعرض الملخص، والخروج الوسطي يحذر من فقدان البيانات",
+      "criticality": "standard",
+      "indicators": [
+        "behavior",
+        "affordance",
+        "copy_rtl"
+      ],
+      "commonMistakes": [
+        "التالي يسمح بخطوة ناقصة",
+        "الرجوع يمسح البيانات",
+        "مفيش مؤشر تقدم/خطوة حالية"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: صفحة/مودال بعرض مناسب مع مؤشر خطوات؛ السلوك المتوقع: التحقق من الخطوة قبل التالي مع رسائل واضحة، الرجوع يحافظ على الإدخال، خطوة المراجعة تعرض الملخص، والخروج الوسطي يحذر من فقدان البيانات",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "progress-list-steps",
+      "nameAr": "قائمة تقدم للعمليات متعددة المراحل",
+      "nameEn": "ProgressList",
+      "category": "onboarding-guidance",
+      "usage": "عرض حالة خطوات عملية طويلة (تجهيز/رفع/نشر) مع الحالة",
+      "expectedPlacement": "صفحة/لوحة تتابع عملية غير تفاعلية أو قائمة انتظار",
+      "expectedBehavior": "كل خطوة بحالة (قيد الانتظار/جاري/تم/فشل) ووصف مختصر، الخطوة النشطة واضحة، والفشل يعرض سببًا وإجراء إعادة محاولة للخطوة نفسها",
+      "criticality": "standard",
+      "indicators": [
+        "behavior",
+        "copy_rtl",
+        "affordance"
+      ],
+      "commonMistakes": [
+        "كل الخطوات تبدو منتهية",
+        "فشل بلا خطوة فاشلة محددة",
+        "لا تحديث لحظي للحالة"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: صفحة/لوحة تتابع عملية غير تفاعلية أو قائمة انتظار؛ السلوك المتوقع: كل خطوة بحالة (قيد الانتظار/جاري/تم/فشل) ووصف مختصر، الخطوة النشطة واضحة، والفشل يعرض سببًا وإجراء إعادة محاولة للخطوة نفسها",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "contextual-help-panel",
+      "nameAr": "مساعدة سياقية بدون فقدان العمل",
+      "nameEn": "Contextual help panel",
+      "category": "onboarding-guidance",
+      "usage": "فتح شرح/توثيق مرتبط بالصفحة الحالية دون مغادرتها",
+      "expectedPlacement": "زر مساعدة بجانب العنوان يفتح درجًا/لوحة جانبية",
+      "expectedBehavior": "المحتوى مختصر ومرتبط بالسياق الحالي، الفتح لا يمسح نموذجًا غير محفوظ، والإغلاق يرجّع التركيز للزر",
+      "criticality": "optional",
+      "indicators": [
+        "affordance",
+        "behavior",
+        "copy_rtl"
+      ],
+      "commonMistakes": [
+        "رابط يفتح صفحة تانية ويفقد الفورم",
+        "نص مساعدة عام طويل",
+        "الدرج بلا إغلاق واضح"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: زر مساعدة بجانب العنوان يفتح درجًا/لوحة جانبية؛ السلوك المتوقع: المحتوى مختصر ومرتبط بالسياق الحالي، الفتح لا يمسح نموذجًا غير محفوظ، والإغلاق يرجّع التركيز للزر",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "whats-new-panel",
+      "nameAr": "لوحة «ما الجديد»",
+      "nameEn": "What's new panel",
+      "category": "onboarding-guidance",
+      "usage": "إعلام المستخدمين بالتحديثات المهمة دون إزعاج متكرر",
+      "expectedPlacement": "أيقونة/قائمة الحساب أو بانر قابل للإغلاق مرة واحدة",
+      "expectedBehavior": "قائمة تغييرات مختصرة بتواريخ وروابط، نقطة «غير مقروء» تختفي بعد الفتح، ويمكن إغلاقها نهائيًا أو تأجيل التذكير",
+      "criticality": "optional",
+      "indicators": [
+        "behavior",
+        "copy_rtl",
+        "consistency"
+      ],
+      "commonMistakes": [
+        "مودال يظهر في كل زيارة",
+        "قائمة طويلة بلا عنوان/تاريخ",
+        "لا يمكن إسكاتها"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: أيقونة/قائمة الحساب أو بانر قابل للإغلاق مرة واحدة؛ السلوك المتوقع: قائمة تغييرات مختصرة بتواريخ وروابط، نقطة «غير مقروء» تختفي بعد الفتح، ويمكن إغلاقها نهائيًا أو تأجيل التذكير",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "sample-data-mode",
+      "nameAr": "وضع بيانات تجريبية/استكشاف",
+      "nameEn": "Sample data mode",
+      "category": "onboarding-guidance",
+      "usage": "تجربة المنتج ببيانات جاهزة قبل ربط البيانات الحقيقية",
+      "expectedPlacement": "شاشة أول استخدام/حالة فارغة",
+      "expectedBehavior": "زر واضح «جرّب ببيانات تجريبية» يملأ بيانات مثال موسومة بوضوح، مع إمكانية مسحها بضغطة وإرجاع الحالة الأصلية، ولا تُخلط بالبيانات الحقيقية",
+      "criticality": "optional",
+      "indicators": [
+        "affordance",
+        "copy_rtl",
+        "behavior"
+      ],
+      "commonMistakes": [
+        "بيانات وهمية تختلط بالحقيقية",
+        "لا طريقة لمسحها",
+        "زر بلا توضيح أنها تجريبية"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: شاشة أول استخدام/حالة فارغة؛ السلوك المتوقع: زر واضح «جرّب ببيانات تجريبية» يملأ بيانات مثال موسومة بوضوح، مع إمكانية مسحها بضغطة وإرجاع الحالة الأصلية، ولا تُخلط بالبيانات الحقيقية",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "first-run-permission-priming",
+      "nameAr": "تمهيد طلب الأذونات قبل نافذة النظام",
+      "nameEn": "Permission priming before prompt",
+      "category": "onboarding-guidance",
+      "usage": "شرح سبب طلب إذن (موقع/إشعارات/كاميرا) قبل نافذة المتصفح",
+      "expectedPlacement": "داخل السياق الذي يحتاج الإذن قبل النقر الذي يطلبه",
+      "expectedBehavior": "نص قصير يوضح الفائدة إيه والخصوصية، وزر «متابعة» يطلب الإذن الفعلي عند الضغط؛ رفض/رفض المتصفح لا يحاصر المستخدم ويوفر بديلًا",
+      "criticality": "standard",
+      "indicators": [
+        "copy_rtl",
+        "affordance",
+        "behavior"
+      ],
+      "commonMistakes": [
+        "طلب الإذن عند فتح الصفحة",
+        "شاشة تشرح بلا زر متابعة",
+        "رفض يمنع استخدام الصفحة كلها"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: داخل السياق الذي يحتاج الإذن قبل النقر الذي يطلبه؛ السلوك المتوقع: نص قصير يوضح الفائدة إيه والخصوصية، وزر «متابعة» يطلب الإذن الفعلي عند الضغط؛ رفض/رفض المتصفح لا يحاصر المستخدم ويوفر بديلًا",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "viewport-zoom-frame",
+      "nameAr": "إطار قابل للتكبير والتحريك",
+      "nameEn": "Zoomable frame",
+      "category": "advanced-elements",
+      "usage": "عرض محتوى/iframe/صورة أكبر مع تحكم في التكبير والتحريك",
+      "expectedPlacement": "مساحة العرض داخل الصفحة مع شريط أدوات قريب",
+      "expectedBehavior": "أزرار تكبير/تصغير/ملاءمة/إعادة تعيين بمقاس 44px، تحريك بالسحب والعجلة/اللمس، حدود للعرض تمنع ضياع المحتوى، ودعم كيبورد",
+      "criticality": "optional",
+      "indicators": [
+        "behavior",
+        "affordance",
+        "responsive"
+      ],
+      "commonMistakes": [
+        "مفيش زر ملاءمة/إرجاع",
+        "حدود التكبير مفتوحة بلا نهاية",
+        "العجلة تعطل تمرير الصفحة بدون داعٍ"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: مساحة العرض داخل الصفحة مع شريط أدوات قريب؛ السلوك المتوقع: أزرار تكبير/تصغير/ملاءمة/إعادة تعيين بمقاس 44px، تحريك بالسحب والعجلة/اللمس، حدود للعرض تمنع ضياع المحتوى، ودعم كيبورد",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "animated-image-controls",
+      "nameAr": "صورة متحركة بأزرار تشغيل/إيقاف",
+      "nameEn": "Animated image controls",
+      "category": "advanced-elements",
+      "usage": "عرض GIF/WebP متحرك مع تحكم المستخدم في الحركة",
+      "expectedPlacement": "داخل بطاقة صورة في المحتوى",
+      "expectedBehavior": "زر تشغيل/إيقاف واضح 44px، لا يبدأ تلقائيًا لو الصورة ثقيلة/ثانوية، مع وصف alt وصورة ثابتة بديلة؛ الحركة الكاملة تظل متاحة حسب المالك",
+      "criticality": "optional",
+      "indicators": [
+        "behavior",
+        "affordance",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "حركة مستمرة مزعجة بلا تحكم",
+        "alt مفقود",
+        "زر التحكم صغير أو غير واضح"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: داخل بطاقة صورة في المحتوى؛ السلوك المتوقع: زر تشغيل/إيقاف واضح 44px، لا يبدأ تلقائيًا لو الصورة ثقيلة/ثانوية، مع وصف alt وصورة ثابتة بديلة؛ الحركة الكاملة تظل متاحة حسب المالك",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "relative-time-live",
+      "nameAr": "وقت نسبي حيّ مع تفاصيل عند الهوفر",
+      "nameEn": "Relative time",
+      "category": "advanced-elements",
+      "usage": "عرض الوقت كـ «من 3 ساعات» ويتحدث تلقائيًا",
+      "expectedPlacement": "جدول/تعليق/سجل نشاط/بطاقة",
+      "expectedBehavior": "نص نسبي محلي (Intl.RelativeTimeFormat) يتحدث كل فترة دون إعادة تحميل، وعند الهوفر/التركيز يظهر التاريخ والوقت الكامل + timezone، مع <time datetime> دلالي",
+      "criticality": "standard",
+      "indicators": [
+        "copy_rtl",
+        "behavior",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "وقت نسبي ثابت لا يتحدث",
+        "تاريخ إنجليزي ثابت في واجهة عربية",
+        "مفيش datetime للقارئ الصوتي"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: جدول/تعليق/سجل نشاط/بطاقة؛ السلوك المتوقع: نص نسبي محلي (Intl.RelativeTimeFormat) يتحدث كل فترة دون إعادة تحميل، وعند الهوفر/التركيز يظهر التاريخ والوقت الكامل + timezone، مع <time datetime> دلالي",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "locale-number-bytes",
+      "nameAr": "تنسيق الأرقام والوحدات محليًا",
+      "nameEn": "Localized numbers and units",
+      "category": "advanced-elements",
+      "usage": "عرض الأرقام/البايتات/العملة/النسبة بصيغة اللغة",
+      "expectedPlacement": "أي خلية/بطاقة رقمية",
+      "expectedBehavior": "استخدام Intl.NumberFormat/RelativeTimeFormat ووحدات مناسبة (KB/MB/GB)، الخانات العشرية متسقة، والعملة/النسبة موضحة، والأرقام معزولة LTR داخل RTL",
+      "criticality": "standard",
+      "indicators": [
+        "copy_rtl",
+        "typography",
+        "consistency"
+      ],
+      "commonMistakes": [
+        "أرقام خام 1234567 بلا فاصل",
+        "خلط KB/KiB",
+        "اتجاه مقلوب للأرقام/العملة"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: أي خلية/بطاقة رقمية؛ السلوك المتوقع: استخدام Intl.NumberFormat/RelativeTimeFormat ووحدات مناسبة (KB/MB/GB)، الخانات العشرية متسقة، والعملة/النسبة موضحة، والأرقام معزولة LTR داخل RTL",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "floating-panel",
+      "nameAr": "لوحة عائمة قابلة للتحريك والتحجيم",
+      "nameEn": "Floating panel",
+      "category": "advanced-elements",
+      "usage": "نافذة/لوحة أدوات صغيرة تظل فوق المحتوى أثناء العمل",
+      "expectedPlacement": "مساحة العمل (محرر/خريطة/كانفس) قابلة للتحريك/التصغير",
+      "expectedBehavior": "مقبض سحب واضح 44px، أزرار تصغير/إغلاق، تفضل داخل حدود الشاشة، تُحفظ حالتها، وعلى الموبايل تتحول للوحة كاملة/سفلية",
+      "criticality": "optional",
+      "indicators": [
+        "behavior",
+        "layout",
+        "affordance"
+      ],
+      "commonMistakes": [
+        "اللوحة تخرج خارج الشاشة وتضيع",
+        "مقبض صغير",
+        "تغطي حقول أساسية بلا إمكانية تحريك"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: مساحة العمل (محرر/خريطة/كانفس) قابلة للتحريك/التصغير؛ السلوك المتوقع: مقبض سحب واضح 44px، أزرار تصغير/إغلاق، تفضل داخل حدود الشاشة، تُحفظ حالتها، وعلى الموبايل تتحول للوحة كاملة/سفلية",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "signature-pad",
+      "nameAr": "لوحة توقيع (Signature Pad)",
+      "nameEn": "Signature pad",
+      "category": "advanced-elements",
+      "usage": "جمع توقيع مرسوم بالإصبع/القلم/الفأرة",
+      "expectedPlacement": "داخل نموذج/حوار يحتاج توقيع",
+      "expectedBehavior": "مساحة رسم واضحة بحدود، زر مسح مع تأكيد، بديل كيبورد (كتابة الاسم بخط) ورفع صورة، وتصدير/SVG أو صورة مع alt/وصف، وتُمسح بعد التأكيد",
+      "criticality": "optional",
+      "indicators": [
+        "behavior",
+        "affordance",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "رسم بالفأرة فقط بلا بديل",
+        "مفيش زر مسح/تراجع",
+        "توقيع يُفقد عند إعادة تحميل الصفحة"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: داخل نموذج/حوار يحتاج توقيع؛ السلوك المتوقع: مساحة رسم واضحة بحدود، زر مسح مع تأكيد، بديل كيبورد (كتابة الاسم بخط) ورفع صورة، وتصدير/SVG أو صورة مع alt/وصف، وتُمسح بعد التأكيد",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "countdown-timer",
+      "nameAr": "مؤقت/عدّاد تنازلي",
+      "nameEn": "Countdown timer",
+      "category": "advanced-elements",
+      "usage": "عدّ تنازلي لحدث/جلسة/عرض",
+      "expectedPlacement": "داخل بطاقة/شريط علوي ثابت",
+      "expectedBehavior": "يعرض وحدات واضحة (يوم/ساعة/دقيقة/ثانية) ويتحدث بالتزامن مع وقت السيرفر، حالات انتهاء/تحذير واضحة، ولا يعلن كل ثانية لقارئ الشاشة (aria-live فقط عند التحولات المهمة)",
+      "criticality": "optional",
+      "indicators": [
+        "behavior",
+        "copy_rtl",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "عدّاد يعتمد على وقت الجهاز الخاطئ",
+        "قراءة كل ثانية بصوت عالي",
+        "انتهاء بلا حالة/إجراء"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: داخل بطاقة/شريط علوي ثابت؛ السلوك المتوقع: يعرض وحدات واضحة (يوم/ساعة/دقيقة/ثانية) ويتحدث بالتزامن مع وقت السيرفر، حالات انتهاء/تحذير واضحة، ولا يعلن كل ثانية لقارئ الشاشة (aria-live فقط عند التحولات المهمة)",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "angle-slider",
+      "nameAr": "قرص/شريط زاوية دوّار",
+      "nameEn": "Angle slider / dial",
+      "category": "advanced-elements",
+      "usage": "اختيار زاوية أو قيمة دوران بقرص/شريط",
+      "expectedPlacement": "إعدادات تحويل/رسم/أدوات تصوير",
+      "expectedBehavior": "مقبض يدور بالسحب والإيماءات ويعمل بالأسهم/Home/End، قيمة رقمية معروضة بالدرجات وaria-valuenow/valuetext، ويتكيف مع RTL",
+      "criticality": "optional",
+      "indicators": [
+        "behavior",
+        "affordance",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "تفاعل بالسحب فقط",
+        "قيمة غير ظاهرة",
+        "اتجاه دوران مربك في RTL"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: إعدادات تحويل/رسم/أدوات تصوير؛ السلوك المتوقع: مقبض يدور بالسحب والإيماءات ويعمل بالأسهم/Home/End، قيمة رقمية معروضة بالدرجات وaria-valuenow/valuetext، ويتكيف مع RTL",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "marquee-ticker",
+      "nameAr": "شريط نص متحرك (Marquee)",
+      "nameEn": "Marquee ticker",
+      "category": "advanced-elements",
+      "usage": "عرض عناوين/عروض متحركة أفقيًا",
+      "expectedPlacement": "شريط علوي/قسم تسويقي غير أساسي",
+      "expectedBehavior": "يتوقف عند الهوفر/التركيز ويقبل إيقاف/تشغيل، لا يحمل معلومات أساسية وحيدة،يتعامل مع RTL، ويُفضّل نسخة ثابتة على الموبايل/تقليل الحركة لو طلب المالك",
+      "criticality": "optional",
+      "indicators": [
+        "behavior",
+        "copy_rtl",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "معلومات أساسية تتحرك فقط",
+        "لا يتوقف عند الهوفر/الكيبورد",
+        "نص مقلوب/مقطوع في RTL"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: شريط علوي/قسم تسويقي غير أساسي؛ السلوك المتوقع: يتوقف عند الهوفر/التركيز ويقبل إيقاف/تشغيل، لا يحمل معلومات أساسية وحيدة،يتعامل مع RTL، ويُفضّل نسخة ثابتة على الموبايل/تقليل الحركة لو طلب المالك",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "json-tree-viewer",
+      "nameAr": "عارض JSON شجري",
+      "nameEn": "Interactive JSON tree viewer",
+      "category": "advanced-elements",
+      "usage": "استكشاف بيانات JSON/كائنات كبيرة",
+      "expectedPlacement": "أدوات المطور/صفحات التشخيص/لوحة API",
+      "expectedBehavior": "توسيع/طي العقد بالكيبورد، بحث وتظليل نتائج، نسخ القيمة/المسار، ألوان أنواع مع تباين كافٍ، وأداء جيد مع البيانات الكبيرة",
+      "criticality": "optional",
+      "indicators": [
+        "behavior",
+        "affordance",
+        "typography"
+      ],
+      "commonMistakes": [
+        "JSON ضخم دفعة واحدة يجمّد الصفحة",
+        "ألوان فقط لتمييز الأنواع",
+        "مفيش نسخ للمسار"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: أدوات المطور/صفحات التشخيص/لوحة API؛ السلوك المتوقع: توسيع/طي العقد بالكيبورد، بحث وتظليل نتائج، نسخ القيمة/المسار، ألوان أنواع مع تباين كافٍ، وأداء جيد مع البيانات الكبيرة",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "image-ambiance-palette",
+      "nameAr": "لوحة ألوان مستخرجة من الصورة (Ambiance)",
+      "nameEn": "Image ambiance palette",
+      "category": "advanced-elements",
+      "usage": "اشتقاق ألوان من صورة لاستخدامها في خلفية/بطاقة/وسائط",
+      "expectedPlacement": "بطاقة وسائط/بروفايل/مشغل",
+      "expectedBehavior": "اشتقاق لوحة متوازنة من الصورة مع ضمان تباين النص فوقها (طبقة تعتيم/لون احتياطي)، وعدم الاعتماد على الصورة لو فشلت أو كانت قديمة",
+      "criticality": "optional",
+      "indicators": [
+        "color_theme",
+        "overall_look",
+        "consistency"
+      ],
+      "commonMistakes": [
+        "نص غير مقروء فوق الصورة",
+        "ألوان صارخة تضرب الهوية",
+        "لا يوجد fallback لو الصورة مش محمّلة"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: بطاقة وسائط/بروفايل/مشغل؛ السلوك المتوقع: اشتقاق لوحة متوازنة من الصورة مع ضمان تباين النص فوقها (طبقة تعتيم/لون احتياطي)، وعدم الاعتماد على الصورة لو فشلت أو كانت قديمة",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "markdown-safe-render",
+      "nameAr": "عرض Markdown آمن",
+      "nameEn": "Safe markdown renderer",
+      "category": "advanced-elements",
+      "usage": "عرض نصوص منسقة (عناوين/قوائم/كود/جداول) من المحتوى أو الوكيل",
+      "expectedPlacement": "المحادثات/التوثيق/التعليقات",
+      "expectedBehavior": "عرض منسق سليم مع تباين للكود والجداول، تنقية HTML الخام (XSS-safe)، اتجاه صحيح للعربي/الأكواد، وروابط خارجية معلّمة",
+      "criticality": "standard",
+      "indicators": [
+        "copy_rtl",
+        "typography",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "حقن HTML/سكريبت",
+        "جداول تكسر الموبايل",
+        "أكواد مقلوبة في RTL"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: المحادثات/التوثيق/التعليقات؛ السلوك المتوقع: عرض منسق سليم مع تباين للكود والجداول، تنقية HTML الخام (XSS-safe)، اتجاه صحيح للعربي/الأكواد، وروابط خارجية معلّمة",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "qr-code-share",
+      "nameAr": "رمز QR للمشاركة",
+      "nameEn": "QR code share",
+      "category": "advanced-elements",
+      "usage": "مشاركة رابط/عنوان/بيانات عبر رمز QR",
+      "expectedPlacement": "حوار/لوحة مشاركة أو صفحة تذكرة/منتج",
+      "expectedBehavior": "رمز عالي التباين بحجم مسح كافٍ مع خلفية بيضاء وmargin، نص الرابط/الوصف تحته (لا يعتمد على QR وحده)، وزر تنزيل/نسخ الرابط",
+      "criticality": "optional",
+      "indicators": [
+        "a11y",
+        "behavior",
+        "copy_rtl"
+      ],
+      "commonMistakes": [
+        "QR على خلفية ملونة فيصعب مسحه",
+        "لا يوجد رابط نصي بديل",
+        "حجم صغير جدًا للمسح"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: حوار/لوحة مشاركة أو صفحة تذكرة/منتج؛ السلوك المتوقع: رمز عالي التباين بحجم مسح كافٍ مع خلفية بيضاء وmargin، نص الرابط/الوصف تحته (لا يعتمد على QR وحده)، وزر تنزيل/نسخ الرابط",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "emoji-picker",
+      "nameAr": "منتقي إيموجي",
+      "nameEn": "Emoji picker",
+      "category": "advanced-elements",
+      "usage": "اختيار إيموجي للتفاعل/الكتابة",
+      "expectedPlacement": "ملاصق لحقل الإدخال/زر التفاعل",
+      "expectedBehavior": "بحث فوري، تصنيفات/تبويبات، تنقل أسهم/Enter، حالات حديثة/متكررة، وaria-label لكل إيموجي؛ يُغلق بـ Escape/خارج ولا يدفع التركيز بعيدًا",
+      "criticality": "optional",
+      "indicators": [
+        "behavior",
+        "a11y",
+        "affordance"
+      ],
+      "commonMistakes": [
+        "شبكة ضخمة بلا بحث/تصنيفات",
+        "إيموجي بلا وصف",
+        "قفز تركيز عند الفتح"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: ملاصق لحقل الإدخال/زر التفاعل؛ السلوك المتوقع: بحث فوري، تصنيفات/تبويبات، تنقل أسهم/Enter، حالات حديثة/متكررة، وaria-label لكل إيموجي؛ يُغلق بـ Escape/خارج ولا يدفع التركيز بعيدًا",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "color-picker-accessible",
+      "nameAr": "منتقي ألوان وصولي",
+      "nameEn": "Accessible color picker",
+      "category": "advanced-elements",
+      "usage": "اختيار لون من مساحة/شرائح/قائمة/قيمة نصية",
+      "expectedPlacement": "إعدادات المظهر/النماذج/أدوات الرسم",
+      "expectedBehavior": "مساحة/شرائح ألوان تدعم الكيبورد، قيم HEX/RGB/HSL قابلة للكتابة، سوواتش بأسماء، ووصف لوني مقروء لقارئ الشاشة (أخضر داكن) وليس مجرد كود؛ ومعاينة تباين النص",
+      "criticality": "optional",
+      "indicators": [
+        "a11y",
+        "behavior",
+        "affordance"
+      ],
+      "commonMistakes": [
+        "دائرة ألوان بلا مدخل نصي",
+        "اعتماد اللون وحده للاختيار",
+        "قيمة HEX بلا اسم لون وصولي"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: إعدادات المظهر/النماذج/أدوات الرسم؛ السلوك المتوقع: مساحة/شرائح ألوان تدعم الكيبورد، قيم HEX/RGB/HSL قابلة للكتابة، سوواتش بأسماء، ووصف لوني مقروء لقارئ الشاشة (أخضر داكن) وليس مجرد كود؛ ومعاينة تباين النص",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "mouse-drag-scroll",
+      "nameAr": "تمرير أفقي بالسحب بالفأرة",
+      "nameEn": "Drag-to-scroll scroller",
+      "category": "advanced-elements",
+      "usage": "تمرير صفوف البطاقات/المعارض أفقيًا بالفأرة على الديسكتوب",
+      "expectedPlacement": "صفوف أفقية/معرض بطاقات مع شريط تمرير أو أزرار أسهم",
+      "expectedBehavior": "السحب لا يعطل تحديد النصوص، ومعه أزرار/شريط تمرير وبديل كيبورد، ولا يُفعّل على اللمس (اللمس يتمرر طبيعيًا)، مع إشارة بصرية للحواف",
+      "criticality": "optional",
+      "indicators": [
+        "behavior",
+        "affordance",
+        "responsive"
+      ],
+      "commonMistakes": [
+        "السحب يمنع تحديد النص كله",
+        "مفيش تمرير كيبورد/شريط",
+        "يسبب قفز/اختيار غير مقصود"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: صفوف أفقية/معرض بطاقات مع شريط تمرير أو أزرار أسهم؛ السلوك المتوقع: السحب لا يعطل تحديد النصوص، ومعه أزرار/شريط تمرير وبديل كيبورد، ولا يُفعّل على اللمس (اللمس يتمرر طبيعيًا)، مع إشارة بصرية للحواف",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "scrollable-tab-strip",
+      "nameAr": "شريط تبويبات قابل للتمرير/السحب",
+      "nameEn": "Scrollable tab strip",
+      "category": "advanced-elements",
+      "usage": "تبويبات كثيرة على الموبايل/العرض الضيق",
+      "expectedPlacement": "أعلى المحتوى/المحرر",
+      "expectedBehavior": "تمرير أفقي مع snap ولوجيك RTL، التبويب النشط يظهر تلقائيًا في الرؤية، أزرار/عجلة للتمرير على الديسكتوب، وكل تبويب ≥44px",
+      "criticality": "standard",
+      "indicators": [
+        "responsive",
+        "behavior",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "تبويبات تنكسر/تصغر <44px",
+        "التبويب النشط يختفي خارج الشاشة",
+        "اتجاه تمرير معكوس في RTL"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: أعلى المحتوى/المحرر؛ السلوك المتوقع: تمرير أفقي مع snap ولوجيك RTL، التبويب النشط يظهر تلقائيًا في الرؤية، أزرار/عجلة للتمرير على الديسكتوب، وكل تبويب ≥44px",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "combobox-async-options",
+      "nameAr": "ComboBox بخيارات غير متزامنة",
+      "nameEn": "Async combobox options",
+      "category": "forms-advanced",
+      "usage": "بحث/اختيار من قائمة تُجلب من السيرفر أثناء الكتابة",
+      "expectedPlacement": "داخل نموذج/فلتر/بحث",
+      "expectedBehavior": "تصفية فورية مع debounce، مؤشر تحميل داخل القائمة، رسالة خطأ مع إعادة محاولة، الحفاظ على الاختيار الحالي، ودعم الأسهم/Enter/Escape",
+      "criticality": "standard",
+      "indicators": [
+        "behavior",
+        "affordance",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "قائمة تختفي أثناء الكتابة",
+        "وميض/قفز عند كل حرف",
+        "فشل بلا إعادة محاولة"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: داخل نموذج/فلتر/بحث؛ السلوك المتوقع: تصفية فورية مع debounce، مؤشر تحميل داخل القائمة، رسالة خطأ مع إعادة محاولة، الحفاظ على الاختيار الحالي، ودعم الأسهم/Enter/Escape",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "combobox-free-text",
+      "nameAr": "ComboBox يقبل قيمة حرة أو اختيارًا",
+      "nameEn": "Free-text combobox",
+      "category": "forms-advanced",
+      "usage": "السماح بكتابة قيمة غير موجودة في القائمة أو اختيار عنصر فقط",
+      "expectedPlacement": "نماذج العناوين/الوسوم/الاختيار المفتوح",
+      "expectedBehavior": "يوضح الفرق بين القيمة الحرة والعنصر المختار (value vs selected item)، القيمة الحرة تُحفظ/تتحقق بوضوح، وزر المسح يمسح النص/العنصر حسب المتاح",
+      "criticality": "standard",
+      "indicators": [
+        "behavior",
+        "affordance",
+        "copy_rtl"
+      ],
+      "commonMistakes": [
+        "قيمة حرة تختفي عند الـ blur بلا سبب",
+        "خلط العنصر المختار بالنص المدخل",
+        "زر مسح غير متوقع"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: نماذج العناوين/الوسوم/الاختيار المفتوح؛ السلوك المتوقع: يوضح الفرق بين القيمة الحرة والعنصر المختار (value vs selected item)، القيمة الحرة تُحفظ/تتحقق بوضوح، وزر المسح يمسح النص/العنصر حسب المتاح",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "combobox-multi-chips",
+      "nameAr": "ComboBox متعدد كرقائق داخل الحقل",
+      "nameEn": "Multi-select combobox chips",
+      "category": "forms-advanced",
+      "usage": "اختيار أكثر من قيمة تظهر كرقائق قابلة للإزالة داخل الحقل",
+      "expectedPlacement": "نموذج/فلاتر/وسوم",
+      "expectedBehavior": "كل اختيار يظهر كرقاقة داخل الحقل مع إزالة بـ Backspace أو زر X، قائمة مقترحات مفلترة تستثني المختار، وحد أقصى/رسالة عند الوصول له",
+      "criticality": "standard",
+      "indicators": [
+        "behavior",
+        "affordance",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "الأسماء الطويلة تكسر الحقل",
+        "إزالة الرقيقة صعبة على اللمس",
+        "القائمة تغطي الحقل"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: نموذج/فلاتر/وسوم؛ السلوك المتوقع: كل اختيار يظهر كرقاقة داخل الحقل مع إزالة بـ Backspace أو زر X، قائمة مقترحات مفلترة تستثني المختار، وحد أقصى/رسالة عند الوصول له",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "combobox-grouped-options",
+      "nameAr": "ComboBox بخيارات مجمعة بعناوين",
+      "nameEn": "Grouped combobox options",
+      "category": "forms-advanced",
+      "usage": "تنظيم خيارات القائمة تحت عناوين مجموعات",
+      "expectedPlacement": "قوائم المدن/الأقسام/الصلاحيات",
+      "expectedBehavior": "عنوان المجموعة غير قابل للاختيار ويُتخطى بالكيبورد، الخيارات مرقمة تحت مجموعتها، والبحث يعرض المجموعات المطابقة فقط",
+      "criticality": "standard",
+      "indicators": [
+        "behavior",
+        "a11y",
+        "copy_rtl"
+      ],
+      "commonMistakes": [
+        "عنوان المجموعة قابل للاختيار بالخطأ",
+        "بحث يكسر المجموعات",
+        "عناوين بنفس شكل الخيارات"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: قوائم المدن/الأقسام/الصلاحيات؛ السلوك المتوقع: عنوان المجموعة غير قابل للاختيار ويُتخطى بالكيبورد، الخيارات مرقمة تحت مجموعتها، والبحث يعرض المجموعات المطابقة فقط",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "combobox-link-search",
+      "nameAr": "بحث بروابط في نتائج ComboBox",
+      "nameEn": "Combobox with links",
+      "category": "forms-advanced",
+      "usage": "بحث صفحة/مستند يعرض النتائج كروابط قابلة للفتح",
+      "expectedPlacement": "هيدر الموقع/صفحة بحث",
+      "expectedBehavior": "النتائج روابط دلالية تدعم Enter/نقرة وفتح في تاب جديد، مع عنوان/مسار مختصر، وحالة لا نتائج وأحدث عمليات البحث",
+      "criticality": "optional",
+      "indicators": [
+        "behavior",
+        "affordance",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "نتائج div غير قابلة للفتح في تاب",
+        "نتائج بلا مسار/وصف",
+        "لا حالة فارغة"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: هيدر الموقع/صفحة بحث؛ السلوك المتوقع: النتائج روابط دلالية تدعم Enter/نقرة وفتح في تاب جديد، مع عنوان/مسار مختصر، وحالة لا نتائج وأحدث عمليات البحث",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "tags-input-freeform",
+      "nameAr": "إدخال وسوم حرة (Tags Input)",
+      "nameEn": "Tags input",
+      "category": "forms-advanced",
+      "usage": "كتابة وسوم/كلمات/إيميلات كرقيقة كل وسم",
+      "expectedPlacement": "نماذج/إعدادات/فلاتر",
+      "expectedBehavior": "إضافة بـ Enter أو الفاصلة، لصق عدة وسوم يفصلها، إزالة بـ Backspace/زر، منع التكرار، تحقق من الصيغة، والحد الأقصى موضح",
+      "criticality": "standard",
+      "indicators": [
+        "behavior",
+        "affordance",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "لصق قائمة يضيف وسم واحد طويل",
+        "تكرار مسموح",
+        "وسم بلا زر إزالة/aria-label"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: نماذج/إعدادات/فلاتر؛ السلوك المتوقع: إضافة بـ Enter أو الفاصلة، لصق عدة وسوم يفصلها، إزالة بـ Backspace/زر، منع التكرار، تحقق من الصيغة، والحد الأقصى موضح",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "fieldset-group-label",
+      "nameAr": "مجموعة حقول بعنوان ووصف (Fieldset)",
+      "nameEn": "Fieldset group",
+      "category": "forms-advanced",
+      "usage": "تجميع حقول مرتبطة (اختيارات/عنوان/دفع) تحت عنوان موحد",
+      "expectedPlacement": "داخل النموذج حول الحقول المرتبطة",
+      "expectedBehavior": "fieldset/legend حقيقيين مع وصف مساعد ورسالة خطأ جماعية، المسافة البصرية تربط الحقول بالمستطيل/المجموعة، وترتيب DOM منطقي",
+      "criticality": "standard",
+      "indicators": [
+        "a11y",
+        "layout",
+        "copy_rtl"
+      ],
+      "commonMistakes": [
+        "مجموعة div بلا عنوان دلالي",
+        "رسالة خطأ للمجموعة مش مربوطة",
+        "ترتيب بصري يخالف DOM"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: داخل النموذج حول الحقول المرتبطة؛ السلوك المتوقع: fieldset/legend حقيقيين مع وصف مساعد ورسالة خطأ جماعية، المسافة البصرية تربط الحقول بالمستطيل/المجموعة، وترتيب DOM منطقي",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "input-group-addons",
+      "nameAr": "إضافات داخل الحقل (Prefix/Suffix/أزرار)",
+      "nameEn": "Input group addons",
+      "category": "forms-advanced",
+      "usage": "إضافة رمز عملة/وحدة/زر مسح/عرض كلمة مرور داخل الحقل",
+      "expectedPlacement": "الحقول النصية/الرقمية/كلمة المرور",
+      "expectedBehavior": "الإضافات محاذية للنص، الأزرار ≥44px بأسماء وصولية، لا تغطي النص عند الكتابة، والحقل يحافظ على focus ring موحد",
+      "criticality": "standard",
+      "indicators": [
+        "affordance",
+        "a11y",
+        "layout"
+      ],
+      "commonMistakes": [
+        "زر العين خارج الحقل/بعيد",
+        "الإضافة تغطي أول نص",
+        "focus ring مقطوع"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: الحقول النصية/الرقمية/كلمة المرور؛ السلوك المتوقع: الإضافات محاذية للنص، الأزرار ≥44px بأسماء وصولية، لا تغطي النص عند الكتابة، والحقل يحافظ على focus ring موحد",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "clearable-input-button",
+      "nameAr": "زر مسح داخل الحقل",
+      "nameEn": "Clearable input button",
+      "category": "forms-advanced",
+      "usage": "إفراغ الحقل بضغطة عند وجود قيمة",
+      "expectedPlacement": "داخل الحقل في نهاية الاتجاه",
+      "expectedBehavior": "يظهر فقط عند وجود قيمة، مساحة 44px وaria-label «مسح»، لا يسحب التركيز من الحقل (أو يعيده له)، ومعطل أثناء التحميل/القراءة فقط",
+      "criticality": "standard",
+      "indicators": [
+        "affordance",
+        "behavior",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "زر دائم حتى لو الحقل فاضي",
+        "زر صغير <44px",
+        "المسح يرسل النموذج بالخطأ"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: داخل الحقل في نهاية الاتجاه؛ السلوك المتوقع: يظهر فقط عند وجود قيمة، مساحة 44px وaria-label «مسح»، لا يسحب التركيز من الحقل (أو يعيده له)، ومعطل أثناء التحميل/القراءة فقط",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "phone-input-country",
+      "nameAr": "حقل هاتف مع كود الدولة وقناع",
+      "nameEn": "Phone input with country selector",
+      "category": "forms-advanced",
+      "usage": "إدخال رقم هاتف محلي/دولي مع اختيار الدولة",
+      "expectedPlacement": "نماذج التسجيل/العنوان/التحقق",
+      "expectedBehavior": "قائمة دول قابلة للبحث بأسماء/أعلام لا تعتمد على الأعلام فقط، قناع/مثال للصيغة المحلية، لصق رقم دولي يتعرف على الكود، وتحقق inline",
+      "criticality": "standard",
+      "indicators": [
+        "behavior",
+        "copy_rtl",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "قائمة دول بلا بحث",
+        "قناع يمنع اللصق",
+        "رمز الدولة وحده بدون اسم"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: نماذج التسجيل/العنوان/التحقق؛ السلوك المتوقع: قائمة دول قابلة للبحث بأسماء/أعلام لا تعتمد على الأعلام فقط، قناع/مثال للصيغة المحلية، لصق رقم دولي يتعرف على الكود، وتحقق inline",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "input-mask",
+      "nameAr": "قناع إدخال ذكي (Input Mask)",
+      "nameEn": "Smart input mask",
+      "category": "forms-advanced",
+      "usage": "تنسيق إدخال ثابت الطول (بطاقة/IBAN/تاريخ/كود)",
+      "expectedPlacement": "حقول النماذج/الدفع",
+      "expectedBehavior": "القناع يظهر تلميحًا بينما الكتابة حرة قدر الإمكان، اللصق ينظف ويهيئ، موضع المؤشر لا يقفز، والتحقق يوضح المتوقع",
+      "criticality": "standard",
+      "indicators": [
+        "behavior",
+        "affordance",
+        "copy_rtl"
+      ],
+      "commonMistakes": [
+        "القناع يمنع التعديل في المنتصف",
+        "اللصق يفشل",
+        "رسالة خطأ لا توضح الصيغة"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: حقول النماذج/الدفع؛ السلوك المتوقع: القناع يظهر تلميحًا بينما الكتابة حرة قدر الإمكان، اللصق ينظف ويهيئ، موضع المؤشر لا يقفز، والتحقق يوضح المتوقع",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "schema-driven-form",
+      "nameAr": "نموذج مولّد من مخطط (Schema Form)",
+      "nameEn": "Schema-driven form",
+      "category": "forms-advanced",
+      "usage": "بناء نموذج كامل من تعريف JSON Schema/حقول ديناميكية",
+      "expectedPlacement": "صفحات إعدادات/إدارة محتوى/لوحات",
+      "expectedBehavior": "يعرض الحقول المناسبة لكل نوع (نص/رقم/قائمة/تاريخ/ملف) مع تحقق مطابق للمخطط، تقسيم لأقسام عند الحاجة، ورسائل خطأ مرتبطة بالحقول",
+      "criticality": "optional",
+      "indicators": [
+        "behavior",
+        "affordance",
+        "copy_rtl"
+      ],
+      "commonMistakes": [
+        "كل الحقول تظهر كنصوص",
+        "التحقق لا يطابق المخطط",
+        "أخطاء عامة بلا ربط"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: صفحات إعدادات/إدارة محتوى/لوحات؛ السلوك المتوقع: يعرض الحقول المناسبة لكل نوع (نص/رقم/قائمة/تاريخ/ملف) مع تحقق مطابق للمخطط، تقسيم لأقسام عند الحاجة، ورسائل خطأ مرتبطة بالحقول",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "calendar-multi-month-range",
+      "nameAr": "تقويم مزدوج لنطاق تاريخ",
+      "nameEn": "Dual-month range calendar",
+      "category": "forms-advanced",
+      "usage": "اختيار نطاق تاريخ (من–إلى) بتقويمين متجاورين",
+      "expectedPlacement": "فلاتر التقارير/حجز/نموذج تاريخ",
+      "expectedBehavior": "شهران متجاوران على الديسكتوب وشهر واحد على الموبايل، اختيار البداية ثم النهاية، تمييز النطاق الداخلي، اختصارات (اليوم/7 أيام/هذا الشهر)، ودعم الكيبورد و13 نظام تقويم",
+      "criticality": "standard",
+      "indicators": [
+        "behavior",
+        "copy_rtl",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "تقويم واحد يتنقل شهور طويلة",
+        "تمييز النطاق بلون فقط",
+        "لا اختصارات سريعة"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: فلاتر التقارير/حجز/نموذج تاريخ؛ السلوك المتوقع: شهران متجاوران على الديسكتوب وشهر واحد على الموبايل، اختيار البداية ثم النهاية، تمييز النطاق الداخلي، اختصارات (اليوم/7 أيام/هذا الشهر)، ودعم الكيبورد و13 نظام تقويم",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "scrub-number-field",
+      "nameAr": "حقل رقمي بالسحب (Scrub Area)",
+      "nameEn": "Scrub number field",
+      "category": "forms-advanced",
+      "usage": "تغيير الرقم بسحب أفقي/رأسي فوق الحقل",
+      "expectedPlacement": "حقول الرقم/المحرر/الإعدادات الفنية",
+      "expectedBehavior": "السحب من منطقة السحب يغيّر القيمة بخطوة مناسبة مع مؤشر قيمة، يعمل بالكيبورد والأسهم، وله حدود min/max وزر إعادة تعيين للقيمة الافتراضية",
+      "criticality": "optional",
+      "indicators": [
+        "behavior",
+        "affordance",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "سحب يغيّر القيمة بدون مؤشر/قيمة",
+        "القيمة تقفز لعشرات عشوائية",
+        "لا بديل كيبورد"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: حقول الرقم/المحرر/الإعدادات الفنية؛ السلوك المتوقع: السحب من منطقة السحب يغيّر القيمة بخطوة مناسبة مع مؤشر قيمة، يعمل بالكيبورد والأسهم، وله حدود min/max وزر إعادة تعيين للقيمة الافتراضية",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "checkbox-as-button",
+      "nameAr": "Checkbox/اختيار على شكل بطاقة أو زر",
+      "nameEn": "Checkbox as button/card",
+      "category": "forms-advanced",
+      "usage": "تحويل الاختيار المتعدد لبطاقات/أزرار قابلة للنقر ككل",
+      "expectedPlacement": "اختيارات النماذج/الخطط/الإعدادات",
+      "expectedBehavior": "الزر/البطاقة يحمل aria-pressed/role=checkbox وحالة مختارة واضحة، قابل للتركيز بـ Tab والتفعيل بـ Space/Enter، والنقر على أي جزء من البطاقة يبدل الحالة بما فيه النص والوصف",
+      "criticality": "standard",
+      "indicators": [
+        "behavior",
+        "a11y",
+        "affordance"
+      ],
+      "commonMistakes": [
+        "نقر على النص فقط يبدل",
+        "الحالة بلون/حد باهت فقط",
+        "بطاقة غير قابلة للتركيز"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: اختيارات النماذج/الخطط/الإعدادات؛ السلوك المتوقع: الزر/البطاقة يحمل aria-pressed/role=checkbox وحالة مختارة واضحة، قابل للتركيز بـ Tab والتفعيل بـ Space/Enter، والنقر على أي جزء من البطاقة يبدل الحالة بما فيه النص والوصف",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "conditional-fields-reveal",
+      "nameAr": "حقول شرطية تظهر حسب الاختيار",
+      "nameEn": "Conditional field reveal",
+      "category": "forms-advanced",
+      "usage": "إظهار حقول إضافية عند اختيار معين دون كسر النموذج",
+      "expectedPlacement": "داخل النموذج أسفل الحقل المتحكم",
+      "expectedBehavior": "الحقول الجديدة تظهر بحركة خفيفة وتُعلن/توصل للتركيز عند الحاجة، وقيم الحقول المخفية تُمسح أو تحفظ بوضوح، والتحقق يشمل الظاهر فقط",
+      "criticality": "standard",
+      "indicators": [
+        "behavior",
+        "copy_rtl",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "الحقل يظهر بعيد عن مكانه/يسبب قفز",
+        "قيمة مخفية تمنع الإرسال",
+        "لا إعلان لقارئ الشاشة"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: داخل النموذج أسفل الحقل المتحكم؛ السلوك المتوقع: الحقول الجديدة تظهر بحركة خفيفة وتُعلن/توصل للتركيز عند الحاجة، وقيم الحقول المخفية تُمسح أو تحفظ بوضوح، والتحقق يشمل الظاهر فقط",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "select-grid-layout",
+      "nameAr": "قائمة اختيار شبكية (Grid Select)",
+      "nameEn": "Grid select popup",
+      "category": "forms-advanced",
+      "usage": "اختيار عنصر من قائمة معروضة كشبكة ثنائية الأبعاد (أيقونات/بطاقات)",
+      "expectedPlacement": "مثل منتقي الإيموجي/الأيقونات/الدول/الثيمات",
+      "expectedBehavior": "تنقل الأسهم ثنائي الأبعاد، Enter يختار، الشبكة متجاوبة وقابلة للتمرير، وكل عنصر له اسم وصولي واضح مع تمييز العنصر المختار",
+      "criticality": "optional",
+      "indicators": [
+        "behavior",
+        "affordance",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "تنقل خطي فقط في شبكة",
+        "عناصر بلا أسماء",
+        "قائمة تخرج عن الشاشة"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: مثل منتقي الإيموجي/الأيقونات/الدول/الثيمات؛ السلوك المتوقع: تنقل الأسهم ثنائي الأبعاد، Enter يختار، الشبكة متجاوبة وقابلة للتمرير، وكل عنصر له اسم وصولي واضح مع تمييز العنصر المختار",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "paste-file-upload",
+      "nameAr": "رفع ملفات باللصق (Paste/Drop)",
+      "nameEn": "Paste file upload",
+      "category": "forms-advanced",
+      "usage": "إرفاق ملف/صورة باللصق (Ctrl+V) أو السحب بجانب زر الاختيار",
+      "expectedPlacement": "منطقة رفع/حقل محادثة/محرر",
+      "expectedBehavior": "اللصق داخل المنطقة/الصفحة يضيف الملفات الصالحة مع توضيح النوع/الحجم، ويعمل جنب السحب والنقر، ويعرض معاينة/حالة رفع وإزالة",
+      "criticality": "optional",
+      "indicators": [
+        "behavior",
+        "affordance",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "اللصق يلصق مسار نص بدل ملف",
+        "أنواع/حجم غير مسموح بلا رسالة",
+        "رفع بلا مؤشر/إلغاء"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: منطقة رفع/حقل محادثة/محرر؛ السلوك المتوقع: اللصق داخل المنطقة/الصفحة يضيف الملفات الصالحة مع توضيح النوع/الحجم، ويعمل جنب السحب والنقر، ويعرض معاينة/حالة رفع وإزالة",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
+    },
+    {
+      "id": "select-summary-pill",
+      "nameAr": "ملخص الاختيارات كأزرار قابلة للتعديل",
+      "nameEn": "Selection summary pills",
+      "category": "forms-advanced",
+      "usage": "عرض ملخص الاختيارات المتعددة (فلاتر/أعمدة/مستلمين) مع إزالة فردية",
+      "expectedPlacement": "أعلى النتائج/النموذج",
+      "expectedBehavior": "رقائق قابلة للإزالة تعكس الاختيارات الحالية، «مسح الكل» عند تعددها، والعداد ظاهر؛ الرقائق تعمل بالكيبورد ولا تسبب قفز التخطيط",
+      "criticality": "standard",
+      "indicators": [
+        "behavior",
+        "copy_rtl",
+        "affordance"
+      ],
+      "commonMistakes": [
+        "ملخص مخفي داخل قائمة مغلقة",
+        "إزالة فردية صعبة",
+        "القائمة تمتد بلا حد"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: أعلى النتائج/النموذج؛ السلوك المتوقع: رقائق قابلة للإزالة تعكس الاختيارات الحالية، «مسح الكل» عند تعددها، والعداد ظاهر؛ الرقائق تعمل بالكيبورد ولا تسبب قفز التخطيط",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه/الأيقونات الاتجاهية في RTL؛ الأكواد والأرقام والإيميلات تفضل LTR معزولة."
     }
   ]
 }

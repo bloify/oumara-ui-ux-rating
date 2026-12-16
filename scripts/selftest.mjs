@@ -1221,11 +1221,18 @@ function scenarioPatternPatterns() {
   const refs = pj(HERE, '..', 'references');
   const lib = read(pj(refs, 'ui-pattern-library.json'));
   assert(lib.schema === 'oumara-ui-rating/ui-pattern-library@1' && /^1\./.test(lib.version), 'pattern library should expose schema + version');
-  assert(lib.patterns.length >= 360 && lib.categories.length >= 24, `pattern library should have >=360 patterns in >=24 categories (got ${lib.patterns.length}/${lib.categories.length})`);
+  assert(lib.patterns.length >= 500 && lib.categories.length >= 30, `pattern library should have >=500 patterns in >=30 categories (got ${lib.patterns.length}/${lib.categories.length})`);
   const sdkCat = lib.categories.find((c) => c.id === 'vercel-ui-sdk');
   const sdkPatterns = lib.patterns.filter((p) => p.category === 'vercel-ui-sdk');
   assert(sdkCat && sdkPatterns.length >= 35 && sdkPatterns.some((p) => p.id === 'popup-dismiss-contract') && sdkPatterns.some((p) => p.id === 'agent-readable-snapshot'), 'Vercel UI SDK category should add >=35 behavior/agent patterns');
-  assert(lib.sources.some((s) => String(s.url).includes('ui-sdk.dev')), 'pattern library sources should cite UI SDK (ui-sdk.dev)');
+  const richCatExpect = { 'ai-agent-ui': 40, 'interaction-behaviors': 26, 'data-tables': 22, 'data-visualization': 24, 'forms-advanced': 19, 'advanced-elements': 17, 'onboarding-guidance': 8 };
+  for (const [cid, min] of Object.entries(richCatExpect)) {
+    const n = lib.patterns.filter((p) => p.category === cid).length;
+    assert(lib.categories.some((c) => c.id === cid) && n >= min, `pattern library should include category ${cid} with >=${min} patterns (got ${n})`);
+  }
+  assert(lib.patterns.some((p) => p.id === 'ai-tool-approval') && lib.patterns.some((p) => p.id === 'ai-message-scroller') && lib.patterns.some((p) => p.id === 'agent-secret-redaction') && lib.patterns.some((p) => p.id === 'table-column-resize') && lib.patterns.some((p) => p.id === 'chart-table-fallback') && lib.patterns.some((p) => p.id === 'focus-visible-keyboard-only'), 'AI Elements / agent safety / table / chart / behavior patterns should be present');
+  assert(lib.sources.length >= 55 && ['ui-sdk.dev', 'react-aria.adobe.com', 'ark-ui.com', 'base-ui.com', 'ariakit.org', 'reka-ui.com', 'bits-ui.com', 'webawesome.com', 'ui.shadcn.com'].every((host) => lib.sources.some((s) => String(s.url).includes(host))), 'pattern library sources should cite UI SDK + the rich-library references (React Aria, Ark UI, Base UI, Ariakit, Reka UI, Bits UI, Web Awesome, shadcn)');
+  assert(fs.existsSync(pj(refs, 'ui-behaviors-libraries.md')) && fs.readFileSync(pj(refs, 'ui-behaviors-libraries.md'), 'utf8').includes('Sadu') && fs.readFileSync(pj(refs, 'ui-behaviors-libraries.md'), 'utf8').includes('AI Elements'), 'UI behaviors/libraries reference register should exist with license cautions and AI Elements');
   const catIds = new Set(lib.categories.map((c) => c.id));
   const ids = new Set();
   let mustCount = 0;

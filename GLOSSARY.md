@@ -45,7 +45,7 @@
 - **`protected` / `overrides`:** قرارات محمية ممنوع تغييرها / استثناءات من الخصم (افتراضي: لا خصم على `prefers-reduced-motion`؛ الحركة شغالة دايمًا).
 
 ## مكتبة الأنماط وGrilling
-- **مكتبة أنماط الواجهة (`ui-pattern-library.json`):** 362 نمطًا في 24 تصنيفًا (65 must، 216 standard، 81 optional) — منها 37 نمطًا في تصنيف `vercel-ui-sdk` مقتبسة من UI SDK من Vercel Labs؛ لكل نمط: الاستخدام، المكان المتعارف عليه، السلوك المتوقع، أخطاء شائعة، المؤشرات المرتبطة، خطوات التحقق.
+- **مكتبة أنماط الواجهة (`ui-pattern-library.json`):** 518 نمطًا في 31 تصنيفًا (70 must، 311 standard، 137 optional) و61 مصدرًا — منها 37 نمطًا في `vercel-ui-sdk` (Vercel UI SDK)، 40 في `ai-agent-ui` (shadcn AI Elements/agent-ui/Keyframery وجسر الوكلاء)، 26 `interaction-behaviors`، 22 `data-tables`، 24 `data-visualization`، 8 `onboarding-guidance`، 17 `advanced-elements`، 19 `forms-advanced`؛ لكل نمط: الاستخدام، المكان المتعارف عليه، السلوك المتوقع، أخطاء شائعة، المؤشرات المرتبطة، خطوات التحقق. دليل المكتبات والمصادر في `references/ui-behaviors-libraries.md`.
 - **UI SDK (Vercel Labs):** مكتبة سلوكيات TypeScript (إطلاق 12 نوفمبر 2026، Beta) + 55+ مكوّن بلا ستايل لأنماط React/Vue/Svelte/Solid/Web Components/Angular + جسر وكلاء `createAgent`/WebMCP. أنماطها في المكتبة تحت `vercel-ui-sdk`.
 - **`migrate`:** أمر ترقية المجالس القديمة (قبل Rubric 3.0) في نفس المكان: Backup لـ config/state، دمج `hierarchy` في `layout`، تجهيز Backfill لحكام الشكل العام على أدلة الجولات القديمة، ثم كتابة `summary-v3.json` + `noise` جديد.
 - **Backfill (الشكل العام):** تشغيل حكام `overall_look` الجداد على أدلة جولات قديمة موجودة (بدون إعادة Capture) لاستخراج `overall_look` + `patternGaps` وضمّها للنسخة المطبّعة `summary-v3.json`.
