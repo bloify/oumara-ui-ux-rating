@@ -66,6 +66,8 @@
 ## 3) التقرير النهائي (`report <dir>`)
 `report <dir>` بينسخ الواجهة المبنية من `report-app/dist` (Vue 3 + shadcn-vue + UISet Web Components + UI SDK + Lucide Vue + Vue Router 4) ويكتب البيانات في `report/report-data.js` (و`report-data.json` للقراءة) والصور في `report/assets/rounds/`. النتيجة **ستاتيك بالكامل وتفتح أوفلاين بالدبل كليك (`file://`)**: `report/index.html` + `report/app/` (bundle واحد classic/defer فيه الـ JS والـ CSS + خطوط woff2 محلية) + `report/assets/` + `favicon.svg`. البناء عمدًا **مش ES module** لأن المتصفحات بترفض module scripts من `file://` بسبب CORS. افتحه للمستخدم: لو أداة المتصفح المتاحة بتعرض ملفات محلية استخدمها، وإلا `start` على Windows، وادّيه المسار.
 
+**الفتح التلقائي بعد الجولات:** `state.report.autoOpen` بيتسجّل `true` أول ما التقرير يتفتح بـ `report <dir> --open` (أو يتفتح للمستخدم في أي وقت). بعد كده بعد كل جولة، الإيجنت بيشغّل `report <dir>` (تحديث) — والناتج فيه `autoOpen: true` و`shouldReopen: true` — فيفتح التقرير أو يعمل reload للتاب المفتوح تلقائيًا بدون سؤال. لو `autoOpen: false` (لسه ما اتفتحش أو المستخدم طلب `--no-auto-open`) التقرير بيتولّد على القرص بس ومش بيتفتح لوحده.
+
 **اللغتين والاتجاه:** عربي RTL هو الافتراضي، ومن الهيدر فيه قائمة تبديل لـ English (LTR كامل مع عكس الاتجاه) وزر ثيم داكن/فاتح؛ الاختيار بيتحفظ في `localStorage`. الخطوط (Cairo + JetBrains Mono) محزومة محليًا. **ملاحظات وأدلة الحكام تفضل بلغتها الأصلية** (مفيش ترجمة آلية ليها)؛ اللي بيتترجم هي عناوين الصفحات، المؤشرات، الحالات، والقوائم.
 
 الصفحات (Vue Router 4 بـ hash history):

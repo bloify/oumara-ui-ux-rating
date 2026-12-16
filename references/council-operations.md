@@ -63,6 +63,7 @@
   "runType": "climb",
   "panel": "dual",
   "mode": "deep",
+  "judgeModel": "opencode-go/deepseek-v4.1-flash",
   "language": "ar-EG",
   "productBrief": "متجر إلكتروني مصري؛ شاشة إتمام الطلب فيها عنوان، دفع، وملخص.",
   "project": { "root": "C:/dev/shop", "baseUrl": "http://localhost:5173", "runCommand": "npm run dev", "notes": "" },
@@ -104,6 +105,8 @@
 - `runType`: `climb` (جولات لحد الهدف) أو `review` (تقييم واحد + تقرير، بدون تعديل).
 - `panel`: `image` | `skill` | `dual`. `dual` يشترط وجود النوعين النشطين.
 - `mode`: `deep` (الافتراضي — الوضع العميق: كراسي خبراء متعددي المهارات) أو `quick` (الوضع السريع — حاكم لكل مؤشر + اختيار مهارة/أكتر مرة واحدة في الجولة + طلب مستقل لكل مهارة + متوسط عشري + نصائح مدموجة). 10 مؤشرات ثابتة في الوضعين، والاتنين شغالين للجنتين المهارات والصور. **ممنوع تغيير الوضع في نص climb بدون baseline مزدوج جديد.**
+- `judgeModel` (اختياري): موديل حكام المهارات في الجولات (وكمان حكام الاختيار وطلبات المهارات المستقلة في الوضع السريع). يقبل نص `"provider/model"` أو `"provider/model#variant"` أو object `{ "provider": "opencode-go", "model": "deepseek-v4.1-flash", "variant": "…", "label": "DeepSeek V4.1 Flash 1214 (paid)" }`. `prepare`/`expand` بيرجّعوا `model` جاهز في كل task (بصيغة `provider/model#variant`) عشان يتبعت لباراميتر `model` بتاع الـ subagent. لو المستخدم طلب «المدفوع» استخدم الموديل المدفوع المحدد ومتنزلش لمجاني. لو فاضي، الحكام بيشتغلوا بموديل الإيجنت الافتراضي.
+- `imageJudgeModel` (اختياري): نفس الفكرة لحكام الصور المستقلة في الوضع السريع (في العميق `seat.model` لكل صورة seat هو الأولوية).
 - `target` (0–10)، `floorOffset` (الأرضية = target − floorOffset؛ افتراضي 1.5)، `maxRounds` (6)، `pauseAfterLosses` (2)، `noiseFloor` (1.0).
 - `targetRule`: في `dual` — `both-panels` (الافتراضي: الهدف والأرضية لازم يتحققوا في اللجنتين) أو `combined` (على المتوسط المجمّع).
 - `requireBehaviorPass`: لو `true` الهدف ما يتحققش غير بـ `behavior-pass.json` حالته `pass` للجولة المحفوظة. الافتراضي: `true` في `climb`، و`false` في `review` (لأن وضع المراجعة تقييم بدون تعديل؛ تقدر تفعّله صراحةً لو عايز تشترط Behavior pass كمان).
@@ -171,7 +174,7 @@ councils <projectRoot>
 | `councils [projectRoot]` | قراءة فقط: يلاقي المجالس في `<projectRoot>/.oumara/ui-rating/*` (أو يقبل مسار مجلس) ويرجّع لكل واحد `slug/title/runType/panel/status/achieved/stage/keptRound/roundsUsed/maxRounds/updatedAt/hasReport/next` + سؤال المستخدم الثلاثي. لو مفيش مجالس `count: 0`. |
 | `init <dir> --config <file> [--force \| --new-copy]` | يتحقق من config، يكتب config.json + state.json + brief.md + compare-brief.md. **`--force`**: لو المجلد فيه مجلس قديم (`state.json`) يمسحه بالكامل ويعيد من الأول (بعد موافقة المستخدم الصريحة؛ بيرفض المجلدات اللي مش مجلس). **`--new-copy`**: يسيب القديم زي ما هو وينشئ نسخة جديدة في `<dir>-2` (أو `-3`…) بـ state فاضي و`slug` جديد `<slug>-2`، ويرجّع `dir` الجديد + `keptExisting`. متعارض مع `--force`. |
 | `inventory <dir> [--root <projectRoot>]` | يشغّل `scripts/inventory.mjs` على المشروع (ستاك/راوتس/مكونات/توكنز/سكربتات/أسطح مقترحة) ويكتب `inventory.json` — بيتنسخ تلقائياً لحزم حكام المهارات في `prepare` باسم `project-inventory.json` |
-| `prepare <dir> <round> --evidence <dir>` | يجهّز الجولة: نسخ محايد للأدلة + hashes + **حزمة مستقلة لكل حاكم** `judging/<token>/seats/<seat>/` (نسخة صور + brief + rubric + task + `out/`)؛ كراسي المهارات بس بتاخد `measured/` و`project-inventory.json`؛ image seats بـ `compare` بس بتاخد `compare/` بترتيب A/B عشوائي مستقل. لـ `00b` مش محتاج `--evidence`: بياخد أدلة `00` بالحرف **وكمان `measured` بتاع 00**. الناتج: `scoreTasks[]` (`seat, kind, task, output, packageDir`) و`compareTasks[]` (`seat, task, output, key`) |
+| `prepare <dir> <round> --evidence <dir>` | يجهّز الجولة: نسخ محايد للأدلة + hashes + **حزمة مستقلة لكل حاكم** `judging/<token>/seats/<seat>/` (نسخة صور + brief + rubric + task + `out/`)؛ كراسي المهارات بس بتاخد `measured/` و`project-inventory.json`؛ image seats بـ `compare` بس بتاخد `compare/` بترتيب A/B عشوائي مستقل. لـ `00b` مش محتاج `--evidence`: بياخد أدلة `00` بالحرف **وكمان `measured` بتاع 00**. الناتج: `scoreTasks[]` (`seat, kind, task, output, packageDir, model`) و`compareTasks[]` (`seat, task, output, key, model`). في الوضع السريع: `choiceTasks[]` + `scoreTasks[]` (صور) وكلهم فيهم `model` |
 | `measure <dir> <round> --kind a11y\|behavior --file <json> [--source "…"] [--summary "…"]` | يرفق دليل مقاس آلي (أي JSON object — شوف `evidence-tools.md`) للجولة: يغلّفه في envelope `oumara-ui-rating/measured@1` ويحفظه في `round-XX/measured/<kind>.json` و**ينسخه لحزم كراسي المهارات بس** (`seats/<seat>/measured/`). **اتصل `prepare` قبلها وشغّل الحكام بعدها.** ممنوع على `00b` (بيتنسخ تلقائياً من 00) |
 | `progress <dir> <round>` | قراءة فقط: بيقول مين خلص من الحكام (رد صالح) ومين لسه، ونفس الكلام للمقارنة العمياء — عشان التحديث اللحظي المختصر للمستخدم |
 | `ingest <dir> <round>` | يقرأ `out/result.json` بتاع كل حاكم من حزمته، يتحقق من الـ schema، ينسخ الردود لـ `judges/`، يحسب `summary.json` + نتايج المقارنة (كل حاكم بترتيب A/B بتاعه من `round.json`). لو ناقص، `complete:false` و`pending` بتقول مين الناقص |
@@ -183,7 +186,7 @@ councils <projectRoot>
 | `target <dir> [--round R]` | يفحص الهدف والأرضية والـ blockers والـ gaps والـ behavior pass والسقف، ويكتب `target.json` |
 | `status <dir>` | حالة المجلس + `stage` + `inProgress` (جولة فيها حكام/مقارنة ناقصة) + `next` للاستكمال من مكان التوقف بالظبط: `baseline-00-not-started/judging`، `baseline-00b-not-started/judging`، `noise-pending`، `next-round`، `candidate-judging/ingest/decide`، `behavior-pending/failed`، `paused`، `budget-exhausted`، `achieved`، ومراحل `review-*` |
 | `reset <dir> --yes` | يمسح مجلد المجلس بالكامل (الإعدادات + الجولات + الحكام + التقرير + الصور) بعد موافقة المستخدم الصريحة للبدء من الأول. بدون `--yes` يرفض ويقول الحجم/العدد؛ يرفض المجلدات اللي مش مجلس |
-| `report <dir>` | يبني تقرير تفاعلي ثنائي اللغة (عربي RTL / إنجليزي LTR) من `report-app/dist` في `report/` وينسخ الصور |
+| `report <dir> [--open \| --no-auto-open]` | يبني/يحدّث تقرير تفاعلي ثنائي اللغة (عربي RTL / إنجليزي LTR) من `report-app/dist` في `report/` وينسخ الصور، ويسجّل في `state.report`: `autoOpen` و`generatedAt` و`lastRound` و`path`/`url` — الناتج فيه `autoOpen` و`shouldReopen`. **`--open`**: يعلّم إن التقرير مفتوح (وأول مرة يتفتح) عشان بعد كل جولة يتحدّث ويتفتح/يتعمل reload تلقائيًا؛ **`--no-auto-open`**: يلغي الفتح التلقائي |
 | `cleanup-info <dir>` | قراءة فقط: بيحسب حجم/مكان/عدد الملفات القابلة للمسح في فئتين (`temp`: حزم الحكام والتصوير المؤقت، `evidence`: صور الأدلة في الجولات) + حجم صور التقرير اللي تتسيب — عشان تسأل المستخدم بالأرقام |
 | `cleanup <dir> --scope temp\|evidence\|all --yes` | يمسح الفئات المختارة؛ **يرفض بدون `--yes`** — متشغّلهوش غير بعد موافقة المستخدم الصريحة على السؤال |
 

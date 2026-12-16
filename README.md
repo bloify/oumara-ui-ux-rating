@@ -384,7 +384,7 @@ node scripts/council.mjs <command> [args]
 | `dismiss <dir> --round R --seat S --criterion C --title "…" --reason "…"` | استبعاد blocker غلط بعد التحقق منه |
 | `target <dir> [--round R]` | فحص الهدف والأرضية والـ blockers والـ gaps والـ behavior والسقف |
 | `status <dir>` | فين وقفت بالظبط (`stage` + `inProgress`) والخطوة الجاية (`next`) للاستكمال من غير إعادة |
-| `report <dir>` | بناء تقرير Vue تفاعلي ثنائي اللغة (عربي RTL / إنجليزي LTR، داكن/فاتح) من `report-app/dist` ونسخ الصور |
+| `report <dir> [--open \| --no-auto-open]` | بناء/تحديث تقرير Vue تفاعلي ثنائي اللغة (عربي RTL / إنجليزي LTR، داكن/فاتح) من `report-app/dist` ونسخ الصور. `--open` يسجّل إن التقرير مفتوح عشان بعد كل جولة يتحدّث ويتفتح/يتعمل reload تلقائيًا؛ `--no-auto-open` يلغي الفتح التلقائي |
 | `cleanup-info <dir>` | قراءة فقط: حجم/مكان/عدد الملفات المؤقتة القابلة للمسح + حجم صور التقرير |
 | `cleanup <dir> --scope temp\|evidence\|all --yes` | مسح الصور والكاش المؤقت بعد موافقتك الصريحة فقط |
 
@@ -424,6 +424,7 @@ node scripts/council.mjs ingest .oumara/ui-rating/checkout 00
 | `runType` | `"climb"` | `climb` أو `review` |
 | `panel` | `"dual"` | `image` أو `skill` أو `dual` |
 | `mode` | `"deep"` | `deep` (الوضع العميق) أو `quick` (الوضع السريع: حاكم لكل مؤشر + طلب مستقل لكل مهارة + متوسط عشري + نصائح مدموجة). 10 مؤشرات في الوضعين وللجنتين |
+| `judgeModel` | `"opencode-go/deepseek-v4.1-flash"` | اختياري: موديل حكام المهارات (وحكام الاختيار/طلبات المهارات في السريع). يقبل `"provider/model"` أو `{ provider, model, variant, label }`. `prepare`/`expand` بيرجّعوا `model` جاهز في كل task — يتسجّل ويتحدد في `config.json` ومتنزلش لموديل مجاني لو المستخدم طلب المدفوع. اختياري كمان `imageJudgeModel` لحكام الصور في السريع |
 | `productBrief` | وصف سطرين للمنتج | سياق محايد بيتحط في الـ brief لكل حكام |
 | `project.root` | `"C:/dev/shop"` | مسار المشروع لحكام المهارات |
 | `scope.surfaces` | `[{ "id": "checkout", "name": "إتمام الطلب" }]` | الأسطح المختارة؛ أي `surface` في الـ manifest لازم يكون موجود هنا |

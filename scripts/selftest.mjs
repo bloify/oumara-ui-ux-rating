@@ -566,6 +566,7 @@ function quickConfig(proj, overrides = {}) {
     },
     target: 8.5, floorOffset: 1.5, maxRounds: 3, pauseAfterLosses: 2, noiseFloor: 1.0,
     requireBehaviorPass: true, checkpoint: 'auto',
+    judgeModel: { provider: 'opencode-go', model: 'deepseek-v4.1-flash', label: 'DeepSeek V4.1 Flash 1214 (paid)' },
     protected: [], overrides: ['مفيش خصم على prefers-reduced-motion'],
     seats: [
       { id: 'craft', kind: 'skill', label: 'Craft', connector: 'subagent', skills: ['ui-polish', 'design-tokens', 'ui-ux-pro-max'], owns: ['hierarchy', 'layout', 'typography', 'color_theme', 'consistency'] },
@@ -607,10 +608,12 @@ function scenarioQuickMode() {
   write(cfgPath, quickConfig(proj));
   const init = cli(['init', dir, '--config', cfgPath]);
   assert(init.mode === 'quick' && init.quickPools.hierarchy.length === 3, 'init should expose quick mode + pools');
+  assert(init.judgeModel && init.judgeModel.label === 'DeepSeek V4.1 Flash 1214 (paid)', 'init should expose the configured judgeModel');
 
   // --- baseline 00: prepare → choice judge pending → expand → independent skill requests → ingest
   const prep00 = cli(['prepare', dir, '00', '--evidence', ev00]);
   assert(prep00.mode === 'quick' && prep00.choiceTasks.length === 10, 'quick prepare should create 10 choice tasks (one per indicator)');
+  assert(prep00.choiceTasks.every((t) => t.model === 'opencode-go/deepseek-v4.1-flash'), 'quick choice tasks must carry config.judgeModel as provider/model');
   assert(prep00.scoreTasks.length === 0, 'skill-only quick prepare has no image score tasks');
   assert(cli(['status', dir]).inProgress.phase === 'choice', 'status should show choice phase');
   const beforeChoices = cli(['ingest', dir, '00']);
@@ -630,6 +633,7 @@ function scenarioQuickMode() {
   const exp00 = cli(['expand', dir, '00']);
   const expectedTasks = 9 * 2 + 1;
   assert(exp00.skillTasks.length === expectedTasks && exp00.generated === expectedTasks, `expand should create ${expectedTasks} independent skill tasks (got ${exp00.skillTasks.length})`);
+  assert(exp00.skillTasks.every((t) => t.model === 'opencode-go/deepseek-v4.1-flash'), 'quick skill tasks must carry config.judgeModel');
   const expAgain = cli(['expand', dir, '00']);
   assert(expAgain.generated === 0 && expAgain.skillTasks.length === expectedTasks, 'expand should be idempotent');
   const firstTask = exp00.skillTasks[0];
@@ -718,19 +722,27 @@ function scenarioQuickMode() {
   const rH = rdata.rounds.find((r) => r.round === '00').details['q-skill-hierarchy'].scores.hierarchy;
   assert(rH.bySkill.length === 2 && rH.mergedSuggestions.length === 1 && rH.mergedSuggestions[0].sources.length === 2, 'quick report detail must include all skill results + merged advice');
   assert(rdata.meta.achieved === true && fs.existsSync(pj(dir, 'report', 'index.html')), 'quick report should be achieved and static-output ready');
-  ok('quick report data (mode, 10 indicator judges, bySkill, merged suggestions)');
+  assert(rep.autoOpen === false && rep.shouldReopen === false, 'plain report should not auto-open when it was never opened');
+  const repOpen = cli(['report', dir, '--open']);
+  assert(repOpen.autoOpen === true && repOpen.shouldReopen === true && read(pj(dir, 'state.json')).report.autoOpen === true, 'report --open must mark report.autoOpen');
+  const repRefresh = cli(['report', dir]);
+  assert(repRefresh.autoOpen === true && repRefresh.shouldReopen === true, 'later report refreshes must keep autoOpen=true (to reopen after every round)');
+  const repOff = cli(['report', dir, '--no-auto-open']);
+  assert(repOff.autoOpen === false && read(pj(dir, 'state.json')).report.autoOpen === false, 'report --no-auto-open must clear autoOpen');
+  ok('quick report data (mode, 10 indicator judges, bySkill, merged suggestions) + auto-open tracking');
 
   // --- image-only quick mode: 10 independent image indicator judges, no choices, no expand needed
   const edir = pj(tmp, 'councils', 'quick-image');
   const ekPath = pj(tmp, 'configs', 'quick-image.json');
   write(ekPath, quickConfig(proj, {
-    slug: 'quick-image', panel: 'image',
+    slug: 'quick-image', panel: 'image', imageJudgeModel: 'provider-img/vision-model-x',
     seats: [{ id: 'img', kind: 'image', label: 'Image Judge', connector: 'subagent', compare: false }],
   }));
   const einit = cli(['init', edir, '--config', ekPath]);
   assert(einit.mode === 'quick' && einit.activeSeats.length === 1, 'image quick init ok');
   const eprep = cli(['prepare', edir, '00', '--evidence', ev00]);
   assert(eprep.choiceTasks.length === 0 && eprep.scoreTasks.length === 10, 'image quick prepare should create 10 direct image judge tasks');
+  assert(eprep.scoreTasks.every((t) => t.model === 'provider-img/vision-model-x'), 'quick image tasks must carry config.imageJudgeModel');
   assert(cli(['progress', edir, '00']).phase === 'skills' && cli(['progress', edir, '00']).image.pending.length === 10, 'image quick progress should list 10 pending image indicator judges');
   for (const t of eprep.scoreTasks) {
     write(t.output, {

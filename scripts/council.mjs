@@ -258,6 +258,12 @@ function normalizeConfig(raw) {
   c.runType = c.runType || 'climb';
   c.panel = c.panel || 'dual';
   c.mode = c.mode === undefined ? 'deep' : String(c.mode);
+  const rawJudgeModel = c.judgeModel;
+  const rawImageJudgeModel = c.imageJudgeModel;
+  c.judgeModel = normalizeModelSpec(rawJudgeModel);
+  c.imageJudgeModel = normalizeModelSpec(rawImageJudgeModel);
+  if (rawJudgeModel !== undefined && rawJudgeModel !== null && rawJudgeModel !== '' && !c.judgeModel) c._badJudgeModel = true;
+  if (rawImageJudgeModel !== undefined && rawImageJudgeModel !== null && rawImageJudgeModel !== '' && !c.imageJudgeModel) c._badImageJudgeModel = true;
   c.language = c.language || 'ar-EG';
   c.scope = c.scope || {};
   c.scope.viewports = c.scope.viewports || ['mobile', 'tablet', 'web'];
@@ -306,6 +312,8 @@ function validateConfig(c) {
   if (!['climb', 'review'].includes(c.runType)) errs.push('runType لازم climb أو review.');
   if (!['image', 'skill', 'dual'].includes(c.panel)) errs.push('panel لازم image أو skill أو dual.');
   if (!['deep', 'quick'].includes(c.mode)) errs.push('mode لازم deep (الوضع العميق) أو quick (الوضع السريع).');
+  if (c._badJudgeModel) errs.push('judgeModel لازم يكون نص "provider/model" أو object فيه model (مثلاً "opencode-go/deepseek-v4.1-flash" أو { "provider": "opencode-go", "model": "deepseek-v4.1-flash", "label": "DeepSeek V4.1 Flash 1214 (paid)" }).');
+  if (c._badImageJudgeModel) errs.push('imageJudgeModel لازم يكون نص "provider/model" أو object فيه model.');
   if (typeof c.target !== 'number' || c.target < 0 || c.target > 10) errs.push('target لازم رقم من 0 لـ 10.');
   if (c.floorOffset < 0 || c.floorOffset > 10) errs.push('floorOffset لازم بين 0 و10.');
   if (!Number.isInteger(c.maxRounds) || c.maxRounds < 1) errs.push('maxRounds لازم رقم صحيح >= 1.');
@@ -388,6 +396,47 @@ const QUICK_CHOICE_SCHEMA = 'oumara-ui-rating/skill-choice@1';
 const QUICK_SKILL_SCHEMA = 'oumara-ui-rating/skill-score@1';
 const isQuick = (config) => config.mode === 'quick';
 const roundFor = (config, x) => (isQuick(config) ? round2(x) : round1(x));
+
+// Model pinning for judge subagents.
+// Accepts "provider/model", "provider/model#variant", or { provider, model, variant, label }.
+function normalizeModelSpec(v) {
+  if (v === undefined || v === null) return null;
+  if (typeof v === 'string') {
+    const s = v.trim();
+    if (!s) return null;
+    const hash = s.indexOf('#');
+    const main = hash >= 0 ? s.slice(0, hash) : s;
+    const variant = hash >= 0 ? s.slice(hash + 1).trim() : '';
+    const slash = main.indexOf('/');
+    if (slash > 0) {
+      const provider = main.slice(0, slash).trim();
+      const model = main.slice(slash + 1).trim();
+      if (!provider || !model) return null;
+      return { provider, model, ...(variant ? { variant } : {}), label: s };
+    }
+    return main ? { model: main, ...(variant ? { variant } : {}), label: s } : null;
+  }
+  if (typeof v === 'object' && !Array.isArray(v)) {
+    const provider = String(v.provider || v.providerID || '').trim();
+    const model = String(v.model || v.modelID || '').trim();
+    const variant = String(v.variant || '').trim();
+    if (!model) return null;
+    const ref = `${provider ? provider + '/' : ''}${model}${variant ? '#' + variant : ''}`;
+    const label = String(v.label || '').trim() || ref;
+    return { ...(provider ? { provider } : {}), model, ...(variant ? { variant } : {}), label, ref };
+  }
+  return null;
+}
+function modelRef(spec) {
+  const s = normalizeModelSpec(spec);
+  if (!s) return '';
+  return `${s.provider ? s.provider + '/' : ''}${s.model}${s.variant ? '#' + s.variant : ''}`;
+}
+function resolveJudgeModel(config, kind, seat) {
+  if (kind === 'skill') return (seat && seat.model) || modelRef(config.judgeModel) || '';
+  if (kind === 'image') return (seat && seat.model) || modelRef(config.imageJudgeModel) || '';
+  return (seat && seat.model) || '';
+}
 
 function quickPools(config) {
   const pools = {};
@@ -887,6 +936,7 @@ function cmdInit(pos, flags) {
     ok: true, dir, ...(newCopy ? { requestedDir, keptExisting: requestedDirKept, newCopy: true, copySuffix } : { newCopy: false }),
     ...(reset ? { reset } : {}),
     slug: config.slug, runType: config.runType, panel: config.panel, mode: config.mode || 'deep',
+    judgeModel: config.judgeModel || null, imageJudgeModel: config.imageJudgeModel || null,
     gitExclude: gitExclude || 'مش جوه git repo — مفيش exclude محتاج يتضاف',
     activeSeats: activeSeats(config).map((s) => ({ id: s.id, kind: s.kind, label: s.label, owns: s.owns, skills: s.skills, connector: s.connector })),
     ...(config.mode === 'quick' ? { quickPools: quickPools(config), quickNote: 'الوضع السريع: لكل مؤشر حاكم مستقل؛ prepare بيولّد حزم الاختيار (choiceTasks) وحزم الصور (scoreTasks)؛ بعد اختيار المهارات شغّل expand لتوليد طلبات المهارات المستقلة (skillTasks).' } : {}),
@@ -1200,7 +1250,7 @@ function cmdPrepare(pos, flags) {
         const taskPath = pj(pkgDir, 'task.md');
         writeText(taskPath, renderQuickChoiceTask(crit, qc.pool, { pkgDir }));
         qc.choice = { dir: pkgDir, task: taskPath, output: pj(pkgDir, 'out', 'choice.json') };
-        choiceTasks.push({ criterion: crit, label: c.ar, task: taskPath, output: qc.choice.output, packageDir: pkgDir });
+        choiceTasks.push({ criterion: crit, label: c.ar, task: taskPath, output: qc.choice.output, packageDir: pkgDir, model: modelRef(config.judgeModel) });
       }
       if (config.panel === 'image' || config.panel === 'dual') {
         const seat = quickImageSeat(crit);
@@ -1209,7 +1259,7 @@ function cmdPrepare(pos, flags) {
         const taskPath = pj(pkgDir, 'task.md');
         writeText(taskPath, renderScoreTask(seat, { config, seatDir: pkgDir }));
         qc.image = { dir: pkgDir, task: taskPath, output: pj(pkgDir, 'out', 'result.json'), seat };
-        scoreTasks.push({ seat: seat.id, criterion: crit, kind: 'image', task: taskPath, output: qc.image.output, packageDir: pkgDir });
+        scoreTasks.push({ seat: seat.id, criterion: crit, kind: 'image', task: taskPath, output: qc.image.output, packageDir: pkgDir, model: resolveJudgeModel(config, 'image', null) });
       }
       quick.criteria[crit] = qc;
     }
@@ -1287,11 +1337,11 @@ function cmdPrepare(pos, flags) {
       const cmpTask = pj(cmpDir, 'task.md');
       writeText(cmpTask, renderCompareTask(seat, { config, cmpDir }));
       pkg.compare = { dir: cmpDir, task: cmpTask, output: pj(cmpDir, 'out', 'result.json'), key: { A, B } };
-      compareTasks.push({ seat: seat.id, task: cmpTask, output: pkg.compare.output, key: { A, B } });
+      compareTasks.push({ seat: seat.id, task: cmpTask, output: pkg.compare.output, key: { A, B }, model: resolveJudgeModel(config, 'image', seat) });
     }
 
     packages[seat.id] = pkg;
-    scoreTasks.push({ seat: seat.id, kind: seat.kind, task: taskPath, output: pkg.output, packageDir: seatDir });
+    scoreTasks.push({ seat: seat.id, kind: seat.kind, task: taskPath, output: pkg.output, packageDir: seatDir, model: resolveJudgeModel(config, seat.kind, seat) });
   }
 
   const roundMeta = {
@@ -1384,7 +1434,7 @@ function cmdExpand(pos) {
     qc.expanded = true;
     for (const skill of qc.chosen) {
       const pkg = qc.skills[skill];
-      skillTasks.push({ criterion: c.key, criterionLabel: c.ar, skill, task: pkg.task, output: pkg.output, packageDir: pkg.dir });
+      skillTasks.push({ criterion: c.key, criterionLabel: c.ar, skill, task: pkg.task, output: pkg.output, packageDir: pkg.dir, model: modelRef(config.judgeModel) });
     }
   }
   writeJson(metaPath, meta);
@@ -1928,8 +1978,8 @@ function cmdDecide(pos, flags) {
     reasons, headline: { kept: kept.headline, candidate: cand.headline, delta: roundFor(config, cand.headline - kept.headline) },
     keptRound: state.keptRound, consecutiveLosses: state.consecutiveLosses,
     next: outcome === 'keep'
-      ? 'اعمل behavior pass للجولة دي (behavior command)، وبعدين إما target (لو الهدف اتحقق) أو جولة جديدة.'
-      : (state.consecutiveLosses >= config.pauseAfterLosses ? '⚠ وقفة إجبارية: جولتين ورا بعض من غير قبول. اشرح للمستخدم واقترح خطة جديدة واستناه.' : 'رجّع التغييرات (revert) بالـ commits، ومتصلّحش فوق الخسارة.'),
+      ? 'اعمل behavior pass للجولة دي (behavior command)، وبعدين إما target (لو الهدف اتحقق) أو جولة جديدة. وحدّث التقرير: report <dir> — ولو report.autoOpen شغال افتحه/اعمل reload تلقائيًا.'
+      : (state.consecutiveLosses >= config.pauseAfterLosses ? '⚠ وقفة إجبارية: جولتين ورا بعض من غير قبول. اشرح للمستخدم واقترح خطة جديدة واستناه.' : 'رجّع التغييرات (revert) بالـ commits، ومتصلّحش فوق الخسارة. وحدّث التقرير: report <dir> — ولو report.autoOpen شغال افتحه/اعمل reload تلقائيًا.'),
   }, null, 2));
 }
 
@@ -2107,6 +2157,7 @@ function buildStatus(dir) {
     maxRounds: config.maxRounds, roundsUsed: (state.rounds || []).filter((r) => r.role === 'candidate' && r.decided).length,
     rounds: (state.rounds || []).map((r) => ({ round: r.round, role: r.role, complete: !!r.complete, decided: !!r.decided, kept: !!r.kept, outcome: r.outcome || null, headline: r.headline ?? null, delta: r.delta ?? null, behaviorPass: r.behaviorPass || null })),
     dismissedBlockers: state.dismissedBlockers || [],
+    report: state.report ? { autoOpen: !!state.report.autoOpen, generatedAt: state.report.generatedAt || null, lastRound: state.report.lastRound || null, path: state.report.path || '' } : null,
     achieved: state.status === 'achieved',
     stage: null, next: null, inProgress: null,
   };
@@ -2528,9 +2579,9 @@ function copyDir(src, dst, skipNames = new Set()) {
   }
 }
 
-function cmdReport(pos) {
+function cmdReport(pos, flags) {
   const dir = path.resolve(pos[1] || '');
-  if (!pos[1]) fail('استخدم: council.mjs report <councilDir>');
+  if (!pos[1]) fail('استخدم: council.mjs report <councilDir> [--open | --no-auto-open]');
   const distDir = pj(SKILL_DIR, 'report-app', 'dist');
   if (!exists(pj(distDir, 'index.html'))) fail('نسخة الواجهة المبنية مش موجودة (report-app/dist). شغّل npm run build جوه report-app الأول.');
   const { data, reportDir, copiedFiles } = buildReport(dir);
@@ -2545,8 +2596,26 @@ function cmdReport(pos) {
   const json = JSON.stringify(data).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
   writeText(pj(reportDir, 'report-data.js'), `window.__OUMARA_REPORT__ = ${json};\n`);
   writeJson(pj(reportDir, 'report-data.json'), data);
+
+  // Track whether the report was opened before, so the skill can refresh and reopen it after every round.
+  const reportPath = pj(reportDir, 'index.html');
+  const reportUrl = 'file:///' + reportPath.replace(/\\/g, '/');
+  const statePath = pj(dir, 'state.json');
+  const stateNow = exists(statePath) ? readJsonLoose(statePath) : null;
+  const prevAuto = !!(stateNow && stateNow.report && stateNow.report.autoOpen);
+  const autoOpen = flags.open ? true : (flags['no-auto-open'] || flags.close) ? false : prevAuto;
+  if (stateNow) {
+    stateNow.report = {
+      ...(stateNow.report || {}),
+      path: reportPath, url: reportUrl, autoOpen,
+      generatedAt: nowIso(), lastRound: data.lastRound, lastKeptRound: data.meta.keptRound,
+    };
+    if (flags.open) stateNow.report.openedAt = nowIso();
+    stateNow.updatedAt = nowIso();
+    writeJson(statePath, stateNow);
+  }
   console.log(JSON.stringify({
-    ok: true, report: pj(reportDir, 'index.html'), engine: 'vue', copiedFiles,
+    ok: true, report: reportPath, reportUrl, autoOpen, shouldReopen: autoOpen, engine: 'vue', copiedFiles,
     achieved: data.meta.achieved, keptRound: data.meta.keptRound, rounds: data.rounds.map((r) => r.round),
     gallerySlots: data.gallery.slots.length,
   }, null, 2));
@@ -2586,7 +2655,8 @@ function main() {
   target <dir> [--round R]                           فحص تحقق الهدف والأرضية والـ blockers
   status <dir>                                       حالة المجلس + stage/next للاستكمال من مكان التوقف بالظبط
   reset <dir> --yes                                  مسح المجلس بالكامل للبدء من الأول (بعد موافقة المستخدم الصريحة فقط)
-  report <dir>                                       توليد تقرير Vue تفاعلي (عربي RTL / إنجليزي LTR، داكن/فاتح)
+  report <dir> [--open | --no-auto-open]             توليد/تحديث تقرير Vue تفاعلي (عربي RTL / إنجليزي LTR، داكن/فاتح)
+                                                      --open يعلّم إن التقرير مفتوح (يتفتح/يتعمل reload تلقائياً بعد كل جولة)؛ --no-auto-open يلغي
   cleanup-info <dir>                                 (آخر خطوة) حجم/مكان/عدد الصور والكاش القابل للمسح
   cleanup <dir> --scope temp|evidence|all --yes      مسح الملفات المؤقتة بعد موافقة المستخدم الصريحة فقط
 `);
