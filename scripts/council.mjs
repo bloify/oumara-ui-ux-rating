@@ -658,16 +658,60 @@ function evaluateTarget({ config, state, dir, round }) {
 // ---------------------------------------------------------------------------
 // init
 // ---------------------------------------------------------------------------
+function nextCopyDir(baseDir) {
+  for (let i = 2; i < 1000; i++) {
+    const cand = `${baseDir}-${i}`;
+    if (!exists(cand)) return { dir: cand, suffix: i };
+  }
+  fail('مش لاقي اسم فاضي للنسخة الجديدة جنب المجلد القديم.');
+}
+
 function cmdInit(pos, flags) {
-  const dir = path.resolve(pos[1] || '.');
-  if (!pos[1]) fail('استخدم: council.mjs init <councilDir> --config <config.json>');
-  const cfgPath = flags.config ? path.resolve(flags.config) : null;
+  if (!pos[1]) fail('استخدم: council.mjs init <councilDir> --config <config.json> [--force | --new-copy]');
+  const requestedDir = path.resolve(pos[1]);
+  if (flags.force && flags['new-copy']) fail('اختار واحد بس: --force بيمسح المجلس القديم ويعيد من الأول، و--new-copy بيسيب القديم ويعمل نسخة جديدة.');
+  const cfgPath = flags.config ? path.resolve(String(flags.config)) : null;
   if (!cfgPath) fail('محتاج --config <path>.');
   const raw = readJsonLoose(cfgPath);
-  const config = normalizeConfig(raw);
-  const errs = validateConfig(config);
+  let config = normalizeConfig(raw);
+  let errs = validateConfig(config);
   if (errs.length) fail('config فيه أخطاء:\n- ' + errs.join('\n- '));
-  if (exists(pj(dir, 'state.json')) && !flags.force) fail('المجلد ده فيه state.json بالفعل. استخدم --force لو متأكد إنك عايز تعيد التهيئة.');
+
+  let dir = requestedDir;
+  let requestedDirKept = null, newCopy = false, copySuffix = null, reset = null;
+  const pathExists = exists(dir);
+  if (pathExists && !fs.statSync(dir).isDirectory()) fail(`المسار ${dir} موجود بس مش مجلد.`);
+  const hasState = exists(pj(dir, 'state.json'));
+  const hasConfigOnly = !hasState && exists(pj(dir, 'config.json'));
+  const entries = pathExists ? fs.readdirSync(dir) : [];
+
+  if (flags['new-copy']) {
+    // Keep the old council untouched and start a fresh sibling copy: <dir>-2, <dir>-3, …
+    if (pathExists && entries.length > 0) {
+      const pick = nextCopyDir(dir);
+      requestedDirKept = dir;
+      dir = pick.dir;
+      copySuffix = pick.suffix;
+      newCopy = true;
+      config = { ...config, slug: `${config.slug}-${copySuffix}` };
+      errs = validateConfig(config);
+      if (errs.length) fail('config فيه أخطاء بعد ما اتحدد اسم النسخة الجديدة:\n- ' + errs.join('\n- '));
+    }
+  } else if (hasState) {
+    if (!flags.force) fail('المجلد ده فيه مجلس قديم (state.json). قبل أي حاجة اسأل المستخدم: (1) يكمّل على القديم بـ status <dir>، ولا (2) يمسح القديم ويبدأ من الأول بـ reset <dir> --yes أو init <dir> --config <file> --force، ولا (3) يسيب القديم ويعمل نسخة جديدة بـ init <dir> --config <file> --new-copy.');
+    const stats = dirStats(dir);
+    fs.rmSync(dir, { recursive: true, force: true });
+    reset = { dir, files: stats.files, bytes: stats.bytes, human: fmtBytes(stats.bytes) };
+  } else if (hasConfigOnly && flags.force) {
+    const stats = dirStats(dir);
+    fs.rmSync(dir, { recursive: true, force: true });
+    reset = { dir, files: stats.files, bytes: stats.bytes, human: fmtBytes(stats.bytes) };
+  } else if (hasConfigOnly) {
+    fail('المجلد فيه config.json من غير state.json (تهيئة ناقصة). استخدم --force لإعادة التهيئة من الأول أو --new-copy لنسخة جديدة، أو اختار مجلد تاني.');
+  } else if (pathExists && entries.length > 0) {
+    fail('المجلد موجود وفيه ملفات مش مجلس (مفيش state.json) — مش هيتحذف تلقائي. اختار مجلد تاني أو استخدم --new-copy.');
+  }
+
   ensureDir(dir);
   writeJson(pj(dir, 'config.json'), config);
   const state = {
@@ -680,7 +724,9 @@ function cmdInit(pos, flags) {
   writeText(pj(dir, 'compare-brief.md'), renderCompareBrief(config));
   const gitExclude = ensureOumaraGitExcluded(dir);
   console.log(JSON.stringify({
-    ok: true, dir, slug: config.slug, runType: config.runType, panel: config.panel,
+    ok: true, dir, ...(newCopy ? { requestedDir, keptExisting: requestedDirKept, newCopy: true, copySuffix } : { newCopy: false }),
+    ...(reset ? { reset } : {}),
+    slug: config.slug, runType: config.runType, panel: config.panel,
     gitExclude: gitExclude || 'مش جوه git repo — مفيش exclude محتاج يتضاف',
     activeSeats: activeSeats(config).map((s) => ({ id: s.id, kind: s.kind, label: s.label, owns: s.owns, skills: s.skills, connector: s.connector })),
     next: config.runType === 'climb'
@@ -1065,14 +1111,10 @@ function cmdIngest(pos) {
 // ---------------------------------------------------------------------------
 // progress (read-only) — quick live status of judge replies for one round
 // ---------------------------------------------------------------------------
-function cmdProgress(pos) {
-  const dir = path.resolve(pos[1] || '');
-  const round = pos[2];
-  if (!pos[1] || !validRoundId(round)) fail('استخدم: council.mjs progress <councilDir> <round>');
-  const { config } = loadCouncil(dir);
+function roundProgress(dir, config, round) {
   const rd = roundDir(dir, round);
   const metaPath = pj(rd, 'round.json');
-  if (!exists(metaPath)) fail(`الجولة ${round} مش متجهزة.`);
+  if (!exists(metaPath)) return null;
   const meta = readJsonLoose(metaPath);
   const tokenDir = meta.tokenDir && exists(pj(meta.tokenDir, 'out')) ? meta.tokenDir : pj(dir, 'judging', meta.token);
   const seats = activeSeats(config);
@@ -1097,12 +1139,22 @@ function cmdProgress(pos) {
       (ok ? cmpDone : cmpPending).push({ seat: seat.id, label: seat.label });
     }
   }
-  console.log(JSON.stringify({
-    ok: true, round, total: seats.length,
+  return {
+    round, total: seats.length,
     scores: { done: done.length, total: seats.length, doneSeats: done, pending },
     compare: { done: cmpDone.length, total: cmpDone.length + cmpPending.length, doneSeats: cmpDone, pending: cmpPending },
     complete: pending.length === 0,
-  }, null, 2));
+  };
+}
+
+function cmdProgress(pos) {
+  const dir = path.resolve(pos[1] || '');
+  const round = pos[2];
+  if (!pos[1] || !validRoundId(round)) fail('استخدم: council.mjs progress <councilDir> <round>');
+  const { config } = loadCouncil(dir);
+  const prog = roundProgress(dir, config, round);
+  if (!prog) fail(`الجولة ${round} مش متجهزة.`);
+  console.log(JSON.stringify({ ok: true, ...prog }, null, 2));
 }
 
 // ---------------------------------------------------------------------------
@@ -1450,8 +1502,13 @@ function cmdTarget(pos, flags) {
   console.log(JSON.stringify({ ok: true, ...res, next: res.achieved ? 'الهدف اتحقق! اعمل التقرير النهائي (report).' : res.paused ? '⚠ وقفة إجبارية (جولتين خسارة). اقفل مع المستخدم.' : res.budgetExhausted ? 'السقف خلص. قول للمستخدم إيه اللي لسه ناقص واسأله يكمل ولا لأ.' : 'اشتغل على أضعف المؤشرات في الجولة الجاية.' }, null, 2));
 }
 
-function cmdStatus(pos) {
-  const dir = path.resolve(pos[1] || '');
+function readBehaviorPass(dir, round) {
+  const p = pj(roundDir(dir, round), 'behavior-pass.json');
+  if (!exists(p)) return null;
+  try { return readJsonLoose(p); } catch { return null; }
+}
+
+function buildStatus(dir) {
   const { config, state } = loadCouncil(dir);
   requireState(state);
   const out = {
@@ -1461,31 +1518,174 @@ function cmdStatus(pos) {
     maxRounds: config.maxRounds, roundsUsed: (state.rounds || []).filter((r) => r.role === 'candidate' && r.decided).length,
     rounds: (state.rounds || []).map((r) => ({ round: r.round, role: r.role, complete: !!r.complete, decided: !!r.decided, kept: !!r.kept, outcome: r.outcome || null, headline: r.headline ?? null, delta: r.delta ?? null, behaviorPass: r.behaviorPass || null })),
     dismissedBlockers: state.dismissedBlockers || [],
-    next: null,
+    achieved: state.status === 'achieved',
+    stage: null, next: null, inProgress: null,
   };
+  const finish = (stage, next, extra = {}) => { out.stage = stage; out.next = next; Object.assign(out, extra); return out; };
+  const pendingFromSummary = (sum) => (sum && Array.isArray(sum.pending) && sum.pending.length)
+    ? sum.pending.map((p) => `${p.label || p.seat}${p.reason ? ` (${p.reason})` : ''}`).join('، ')
+    : '';
+  const progressInfo = (round, prog) => ({
+    round, phase: 'judging',
+    scores: { done: prog.scores.done, total: prog.scores.total, pending: prog.scores.pending.map((p) => ({ seat: p.seat, label: p.label, reason: p.reason })) },
+    compare: { done: prog.compare.done, total: prog.compare.total, pending: prog.compare.pending.map((p) => ({ seat: p.seat, label: p.label })) },
+  });
+  const pendingBits = (prog) => {
+    const bits = [];
+    if (prog.scores.pending.length) bits.push(`score: ${prog.scores.pending.map((p) => `${p.label} (${p.reason})`).join('، ')}`);
+    if (prog.compare.pending.length) bits.push(`مقارنة عمياء: ${prog.compare.pending.map((p) => p.label).join('، ')}`);
+    return bits.join(' | ');
+  };
+
   if (config.runType === 'review') {
     const s00 = readSummary(dir, '00');
-    if (!s00) out.next = 'prepare 00 --evidence <capture> (ثم measure لو فيه أدلة) → شغّل الحكام → ingest 00.';
-    else if (!s00.complete) out.next = 'نتيجة 00 ناقصة: كمّل الحكام الناقصين (pending) واعمل ingest 00 تاني.';
-    else {
-      const bp = exists(pj(roundDir(dir, '00'), 'behavior-pass.json'));
-      out.next = (config.requireBehaviorPass && !bp)
-        ? 'سجّل behavior 00 --file checks.json (أو اضبط requireBehaviorPass:false) وبعدها report.'
-        : 'اعمل report وبلّغ المستخدم بالنتائج (وضع مراجعة — بدون تعديل كود).';
+    const prog = roundProgress(dir, config, '00');
+    if (!s00 && !prog) return finish('review-not-started', 'prepare 00 --evidence <capture> (ثم measure لو فيه أدلة) → شغّل الحكام → ingest 00.');
+    if (!s00) {
+      const bits = pendingBits(prog);
+      return finish('review-judging', `جولة 00 متجهزة وحكامها لسه: كمّل الحكام الناقصين${bits ? ` (${bits})` : ''} وبعدين ingest 00.`, { inProgress: progressInfo('00', prog) });
     }
-  } else if (state.noise === null || state.noise === undefined) {
-    const s00 = readSummary(dir, '00'), s00b = readSummary(dir, '00b');
-    out.next = !s00 || !s00.complete ? 'prepare/ingest للجولة 00 (الأساس).' : 'prepare/ingest للجولة 00b (نفس الأدلة، عشان الضوضاء) وبعدين noise.';
-  } else {
-    const keptSum = readSummary(dir, state.keptRound);
-    let t = null;
-    try { t = evaluateTarget({ config, state, dir, round: state.keptRound }); } catch { /* ignore */ }
-    if (t && t.achieved) out.next = 'الهدف متحقق — اعمل report وبلّغ المستخدم.';
-    else if (t && t.paused) out.next = '⚠ وقفة إجبارية: جولتين خسارة. اقفل مع المستخدم واقترح خطة جديدة.';
-    else if (t && t.budgetExhausted) out.next = 'السقف خلص من غير تحقيق الهدف — اعمل report نهائي وقول اللي فاضل.';
-    else out.next = 'اعمل capture للنسخة الجديدة، prepare <جولة> --evidence، شغّل الحكام (score + compare)، ingest، decide.';
+    if (!s00.complete) {
+      const pend = pendingFromSummary(s00);
+      return finish('review-judging', `نتيجة 00 ناقصة: كمّل الحكام الناقصين${pend ? ` (${pend})` : ''} واعمل ingest 00 تاني.`, { inProgress: prog ? progressInfo('00', prog) : { round: '00', phase: 'judging', summaryPending: s00.pending || [] } });
+    }
+    const bp = readBehaviorPass(dir, '00');
+    if (config.requireBehaviorPass !== false && (!bp || bp.status !== 'pass')) {
+      if (!bp) return finish('review-behavior', 'سجّل behavior 00 --file checks.json (أو اضبط requireBehaviorPass:false) وبعدها report.');
+      return finish('review-behavior-failed', 'Behavior pass للجولة 00 نتيجته fail — صلّح العيب وسجّله تاني، وبعدها report.');
+    }
+    try { out.achieved = !!evaluateTarget({ config, state, dir, round: '00' }).achieved; } catch { /* ignore */ }
+    return finish('review-report', 'اعمل report وبلّغ المستخدم بالنتائج (وضع مراجعة — بدون تعديل كود).');
   }
-  console.log(JSON.stringify(out, null, 2));
+
+  // climb — baseline phase
+  if (state.noise === null || state.noise === undefined) {
+    const s00 = readSummary(dir, '00');
+    if (!s00) {
+      const prog = roundProgress(dir, config, '00');
+      if (!prog) return finish('baseline-00-not-started', 'صوّر أدلة الأساس ثم prepare 00 --evidence <capture/r00> → شغّل الحكام → ingest 00.');
+      const bits = pendingBits(prog);
+      return finish('baseline-00-judging', `الأساس 00 متجهز وحكامه لسه: كمّل شغّل الحكام${bits ? ` (${bits})` : ''} ثم ingest 00.`, { inProgress: progressInfo('00', prog) });
+    }
+    if (!s00.complete) {
+      const pend = pendingFromSummary(s00);
+      return finish('baseline-00-judging', `نتيجة الأساس 00 ناقصة: كمّل الحكام الناقصين${pend ? ` (${pend})` : ''} واعمل ingest 00 تاني.`, { inProgress: { round: '00', phase: 'judging', summaryPending: s00.pending || [] } });
+    }
+    const s00b = readSummary(dir, '00b');
+    if (!s00b) {
+      const progB = roundProgress(dir, config, '00b');
+      if (!progB) return finish('baseline-00b-not-started', 'شغّل prepare 00b (نفس أدلة 00 بالحرف، بدون --evidence) → جلسات حكام جديدة → ingest 00b → noise.');
+      const bits = pendingBits(progB);
+      return finish('baseline-00b-judging', `الأساس 00b متجهز وحكامه لسه: كمّل شغّل الحكام${bits ? ` (${bits})` : ''} ثم ingest 00b ثم noise.`, { inProgress: progressInfo('00b', progB) });
+    }
+    if (!s00b.complete) {
+      const pend = pendingFromSummary(s00b);
+      return finish('baseline-00b-judging', `نتيجة 00b ناقصة: كمّل الحكام الناقصين${pend ? ` (${pend})` : ''} واعمل ingest 00b ثم noise.`, { inProgress: { round: '00b', phase: 'judging', summaryPending: s00b.pending || [] } });
+    }
+    return finish('noise-pending', 'الأساس 00 و 00b كاملين — شغّل noise <dir> لحساب هامش الضوضاء.');
+  }
+
+  // climb — noise ready: resume any prepared candidate round that was not decided yet
+  const roundsDir = pj(dir, 'rounds');
+  const diskCandidates = exists(roundsDir)
+    ? fs.readdirSync(roundsDir).map((n) => { const m = n.match(/^round-(.+)$/); return m ? m[1] : null; })
+      .filter((r) => r && validRoundId(r) && r !== '00' && r !== '00b')
+    : [];
+  const inflight = diskCandidates
+    .filter((r) => exists(pj(roundDir(dir, r), 'round.json')) && !exists(pj(roundDir(dir, r), 'decision.json')))
+    .sort((a, b) => orderKey(b) - orderKey(a))[0] || null;
+  if (inflight) {
+    const r = inflight;
+    const prog = roundProgress(dir, config, r);
+    const summary = readSummary(dir, r);
+    if (prog) {
+      const bits = pendingBits(prog);
+      if (bits) {
+        return finish('candidate-judging', `الجولة ${r} لسه ناقصة: كمّل الحكام الناقصين (${bits}) وبعدين ingest ${r}.`, { inProgress: progressInfo(r, prog) });
+      }
+    }
+    if (!summary || !summary.complete) {
+      const pend = pendingFromSummary(summary);
+      return finish('candidate-ingest', `ردود الجولة ${r} جاهزة — اعمل ingest ${r}${pend ? ` (ناقص: ${pend})` : ''} ثم decide ${r}.`, { inProgress: prog ? progressInfo(r, prog) : { round: r, phase: 'ingest' } });
+    }
+    return finish('candidate-decide', `الجولة ${r} نتايجها كاملة — اعمل decide ${r} --changes "…" (ثم behavior/target).`, { inProgress: { round: r, phase: 'decide' } });
+  }
+
+  // climb — nothing in flight: inspect the kept round and remaining budget
+  const keptRound = state.keptRound || '00';
+  const keptSum = readSummary(dir, keptRound);
+  if (!keptSum || !keptSum.complete) return finish('kept-summary-missing', `summary الجولة المحفوظة ${keptRound} مش موجود/ناقص — راجع المجلد أو أعد ingest ${keptRound}.`);
+  let t = null;
+  try { t = evaluateTarget({ config, state, dir, round: keptRound }); } catch { /* ignore */ }
+  out.achieved = !!(t && t.achieved);
+  if (t && t.achieved) return finish('achieved', 'الهدف متحقق — اعمل report وبلّغ المستخدم (أو أعد توليد التقرير لو موجود).');
+  if (t && t.paused) return finish('paused', '⚠ وقفة إجبارية: جولتين خسارة. اقفل مع المستخدم واقترح خطة جديدة.');
+  if (t && t.budgetExhausted) return finish('budget-exhausted', 'السقف خلص من غير تحقيق الهدف — اعمل report نهائي وقول اللي فاضل.');
+  const bp = readBehaviorPass(dir, keptRound);
+  // Baseline 00 is never "kept" by a candidate decision, so its Behavior pass isn't required to start round 01.
+  if (keptRound !== '00' && config.requireBehaviorPass !== false && (!bp || bp.status !== 'pass')) {
+    if (!bp) return finish('behavior-pending', `سجّل Behavior pass للجولة المحفوظة ${keptRound}: behavior <dir> ${keptRound} --file checks.json ثم target <dir>، وبعدها report لو الهدف اتحقق.`);
+    return finish('behavior-failed', `Behavior pass للجولة ${keptRound} نتيجته ${bp.status} — لازم يتعالج (إصلاح في الجولة الجاية أو revert موثّق) قبل ما الهدف يتحقق.`);
+  }
+  const nextR = String(out.roundsUsed + 1).padStart(2, '0');
+  return finish('next-round', `صوّر النسخة الجديدة للجولة ${nextR} ثم prepare <dir> ${nextR} --evidence <capture> → شغّل الحكام (score + compare) → ingest ${nextR} → decide ${nextR}.`);
+}
+
+function cmdStatus(pos) {
+  const dir = path.resolve(pos[1] || '');
+  if (!pos[1]) fail('استخدم: council.mjs status <councilDir>');
+  console.log(JSON.stringify(buildStatus(dir), null, 2));
+}
+
+function cmdCouncils(pos) {
+  const rootArg = path.resolve(pos[1] || process.cwd());
+  let councilsRoot = pj(rootArg, '.oumara', 'ui-rating');
+  if (!exists(councilsRoot) && exists(pj(rootArg, 'config.json'))) councilsRoot = path.dirname(rootArg);
+  const councils = [];
+  if (exists(councilsRoot)) {
+    for (const entry of fs.readdirSync(councilsRoot, { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue;
+      const d = pj(councilsRoot, entry.name);
+      if (!exists(pj(d, 'state.json')) && !exists(pj(d, 'config.json'))) continue;
+      try {
+        const st = buildStatus(d);
+        const stRaw = readJsonLoose(pj(d, 'state.json'));
+        const reportPath = pj(d, 'report', 'index.html');
+        councils.push({
+          dir: d, slug: st.slug, title: st.title, runType: st.runType, panel: st.panel,
+          status: st.status, achieved: !!st.achieved, stage: st.stage, keptRound: st.keptRound,
+          roundsUsed: st.roundsUsed, maxRounds: st.maxRounds, noise: st.noise,
+          updatedAt: stRaw.updatedAt || null, createdAt: stRaw.createdAt || null,
+          hasReport: exists(reportPath), report: exists(reportPath) ? reportPath : null,
+          inProgress: st.inProgress || null, next: st.next,
+        });
+      } catch (e) {
+        councils.push({ dir: d, error: (e && e.message) || String(e) });
+      }
+    }
+  }
+  councils.sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
+  console.log(JSON.stringify({
+    ok: true, projectRoot: rootArg, councilsRoot, count: councils.length, councils,
+    question: councils.length
+      ? 'لقيت شغل قديم للمشروع ده. اسأل المستخدم قبل أي حاجة: «عايز تكمّل على القديم، ولا تمسح القديم وتبدأ من الأول، ولا تسيب القديم وتعمل نسخة جديدة؟» لو اختار يكمل: شغّل status <dir> وكمّل من next بالظبط. لو مسح: بعد موافقة صريحة استخدم reset <dir> --yes أو init <dir> --config <file> --force. لو نسخة جديدة: استخدم init <dir> --config <file> --new-copy. ممنوع تمسح أو تعيد التهيئة من غير رد صريح.'
+      : null,
+  }, null, 2));
+}
+
+function cmdReset(pos, flags) {
+  const dir = path.resolve(pos[1] || '');
+  if (!pos[1]) fail('استخدم: council.mjs reset <councilDir> --yes');
+  if (!exists(dir)) fail(`المجلد مش موجود: ${dir}`);
+  const looksCouncil = exists(pj(dir, 'state.json')) || exists(pj(dir, 'config.json'));
+  if (!looksCouncil) fail('المجلد ده مش مجلس (مفيش state.json ولا config.json) — مش هيتحذف.');
+  const stats = dirStats(dir);
+  if (flags.yes !== true) fail(`إعادة التهيئة من الأول بتمسح المجلس كله (${stats.files} ملف — ${fmtBytes(stats.bytes)}) في ${dir}: الإعدادات والجولات والحكام والتقرير والصور. محتاج موافقة صريحة من المستخدم: استخدم reset <dir> --yes. اعرض عليه الحجم والمكان والعدد قبل ما يسأل.`);
+  fs.rmSync(dir, { recursive: true, force: true });
+  console.log(JSON.stringify({
+    ok: true, removed: { dir, files: stats.files, bytes: stats.bytes, human: fmtBytes(stats.bytes) },
+    note: 'اتمسح المجلس بالكامل. جهّز الإعدادات وابدأ من الأول بـ init.',
+  }, null, 2));
 }
 
 // ---------------------------------------------------------------------------
@@ -1742,7 +1942,7 @@ function cmdReport(pos) {
 // ---------------------------------------------------------------------------
 const COMMANDS = {
   init: cmdInit, inventory: cmdInventory, prepare: cmdPrepare, measure: cmdMeasure, progress: cmdProgress, ingest: cmdIngest, noise: cmdNoise, diff: cmdDiff, decide: cmdDecide,
-  behavior: cmdBehavior, dismiss: cmdDismiss, target: cmdTarget, status: cmdStatus, doctor: cmdDoctor, report: cmdReport,
+  behavior: cmdBehavior, dismiss: cmdDismiss, target: cmdTarget, status: cmdStatus, councils: cmdCouncils, reset: cmdReset, doctor: cmdDoctor, report: cmdReport,
   'cleanup-info': cmdCleanupInfo, cleanup: cmdCleanup,
 };
 
@@ -1754,7 +1954,8 @@ function main() {
 
 الأوامر:
   doctor                                              فحص البيئة والمهارات المتاحة
-  init <dir> --config <file> [--force]               تهيئة مجلس جديد من config.json
+  councils [projectRoot]                              قراءة فقط: المجالس الموجودة في .oumara/ui-rating (للسؤال: استكمال / إعادة / نسخة جديدة)
+  init <dir> --config <file> [--force | --new-copy]  تهيئة مجلس جديد (--force يمسح القديم ويعيد، --new-copy يسيب القديم وينشئ <dir>-2)
   inventory <dir> [--root <projectRoot>]             فحص المشروع (ستاك/راوتس/مكونات/توكنز) → inventory.json
   prepare <dir> <round> --evidence <dir>             تجهيز حزمة حكام عمياء (00 / 00b / 01 / 01r)
   measure <dir> <round> --kind a11y|behavior --file <json> [--source "…"] [--summary "…"]
@@ -1767,7 +1968,8 @@ function main() {
   behavior <dir> <round> --file <checks.json>        تسجيل Behavior pass
   dismiss <dir> --round R --seat S --criterion C --title "…" --reason "…"
   target <dir> [--round R]                           فحص تحقق الهدف والأرضية والـ blockers
-  status <dir>                                       حالة المجلس والخطوة الجاية
+  status <dir>                                       حالة المجلس + stage/next للاستكمال من مكان التوقف بالظبط
+  reset <dir> --yes                                  مسح المجلس بالكامل للبدء من الأول (بعد موافقة المستخدم الصريحة فقط)
   report <dir>                                       توليد تقرير Vue تفاعلي (عربي RTL / إنجليزي LTR، داكن/فاتح)
   cleanup-info <dir>                                 (آخر خطوة) حجم/مكان/عدد الصور والكاش القابل للمسح
   cleanup <dir> --scope temp|evidence|all --yes      مسح الملفات المؤقتة بعد موافقة المستخدم الصريحة فقط

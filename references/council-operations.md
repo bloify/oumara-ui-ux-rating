@@ -110,12 +110,35 @@
 - `image` seat يملك الـ10 مؤشرات تلقائياً. `skill` seat لازم يحدد `skills` و `owns` (المجموع لازم يغطي الـ10). `compare` بيتطبق على image seats بس.
 - `protected`: قرارات محسومة للحكام ما يعيدوش فتحها. `overrides`: استثناءات من الخصم.
 
+## 2ب) الاستكمال من مكان التوقف — مجالس قديمة (استكمال / إعادة / نسخة جديدة)
+
+قبل الـ intake وقبل أي `init` في مشروع فيه شغل قديم، شغّل:
+
+```
+councils <projectRoot>
+```
+
+لو `count > 0` اعرض المجالس بالأرقام (عنوان، نوع، `stage`، آخر جولة محفوظة، الجولات المستخدمة/السقف، `updatedAt`، `next`) واسأل المستخدم صراحةً:
+
+> «لقيت شغل قديم للمشروع ده — تحب تكمّل على القديم، ولا تمسح القديم وتبدأ من الأول، ولا تسيب القديم وتعمل نسخة جديدة؟»
+
+| اختيار المستخدم | اللي يحصل | الأوامر |
+|---|---|---|
+| **1) أكمل على القديم** | استكمال من نفس النقطة بدون إعادة baseline أو جولات خلصت. `status` بيقول `stage` و`inProgress` و`next` بالظبط (مثلاً `candidate-judging` يبعتك لـ `progress`/الحكام الناقصين، `candidate-ingest` لـ `ingest`، `candidate-decide` لـ `decide`، `behavior-pending` لـ `behavior`، `achieved` لـ `report`). | `status <dir>` ثم `progress <dir> <round>` لو فيه جولة ناقصة → نفّذ `next` |
+| **2) امسح القديم وابدأ من الأول** | **بعد موافقة صريحة** (المسح نهائي: config + state + جولات + حكام + تقرير + صور): امسح المجلس وجهّز config جديد واعمل init من الأول، أو استخدم `--force` بعد ما تجهّز الإعداد الجديد. | `reset <dir> --yes` ثم `init <dir> --config <file>`، أو `init <dir> --config <file> --force` |
+| **3) سيب القديم واعمل نسخة جديدة** | القديم يفضل زي ما هو؛ بتنشئ نسخة جديدة فاضية في `<dir>-2` (أو `-3`…) وتبدأ منها. `init` بيرجّع `dir` الجديد و`keptExisting` و`newCopy: true`. | `init .oumara/ui-rating/<slug> --config <file> --new-copy` |
+
+- **ممنوع** `reset --yes` أو `init --force` من غير رد صريح من المستخدم على السؤال الثلاثي. لو المستخدم قال «كمّل» وعنده أكتر من مجلس → اسأله يقصد أنهي رقم.
+- `--new-copy` بيحدّث `slug` في config النسخة الجديدة لـ `<slug>-2` عشان يطابق اسم المجلد؛ لو حابب تغيّر باقي الإعدادات عدّل config قبل `init`.
+- الفرق بين `reset` و`cleanup`: `cleanup` في آخر الشغل بيمسح الكاش/الأدلة بس والتقرير يفضل شغال؛ `reset` بيمسح **المجلس كله** عشان تبدأ من الصفر، وبيحصل بس لو المستخدم اختار «امسح وابدأ من الأول».
+
 ## 3) الأوامر
 
 | الأمر | بيعمل إيه |
 |---|---|
 | `doctor` | يفحص Node والمهارات المتثبتة ويقترح كراسي مهارة |
-| `init <dir> --config <file> [--force]` | يتحقق من config، يكتب config.json + state.json + brief.md + compare-brief.md |
+| `councils [projectRoot]` | قراءة فقط: يلاقي المجالس في `<projectRoot>/.oumara/ui-rating/*` (أو يقبل مسار مجلس) ويرجّع لكل واحد `slug/title/runType/panel/status/achieved/stage/keptRound/roundsUsed/maxRounds/updatedAt/hasReport/next` + سؤال المستخدم الثلاثي. لو مفيش مجالس `count: 0`. |
+| `init <dir> --config <file> [--force \| --new-copy]` | يتحقق من config، يكتب config.json + state.json + brief.md + compare-brief.md. **`--force`**: لو المجلد فيه مجلس قديم (`state.json`) يمسحه بالكامل ويعيد من الأول (بعد موافقة المستخدم الصريحة؛ بيرفض المجلدات اللي مش مجلس). **`--new-copy`**: يسيب القديم زي ما هو وينشئ نسخة جديدة في `<dir>-2` (أو `-3`…) بـ state فاضي و`slug` جديد `<slug>-2`، ويرجّع `dir` الجديد + `keptExisting`. متعارض مع `--force`. |
 | `inventory <dir> [--root <projectRoot>]` | يشغّل `scripts/inventory.mjs` على المشروع (ستاك/راوتس/مكونات/توكنز/سكربتات/أسطح مقترحة) ويكتب `inventory.json` — بيتنسخ تلقائياً لحزم حكام المهارات في `prepare` باسم `project-inventory.json` |
 | `prepare <dir> <round> --evidence <dir>` | يجهّز الجولة: نسخ محايد للأدلة + hashes + **حزمة مستقلة لكل حاكم** `judging/<token>/seats/<seat>/` (نسخة صور + brief + rubric + task + `out/`)؛ كراسي المهارات بس بتاخد `measured/` و`project-inventory.json`؛ image seats بـ `compare` بس بتاخد `compare/` بترتيب A/B عشوائي مستقل. لـ `00b` مش محتاج `--evidence`: بياخد أدلة `00` بالحرف **وكمان `measured` بتاع 00**. الناتج: `scoreTasks[]` (`seat, kind, task, output, packageDir`) و`compareTasks[]` (`seat, task, output, key`) |
 | `measure <dir> <round> --kind a11y\|behavior --file <json> [--source "…"] [--summary "…"]` | يرفق دليل مقاس آلي (أي JSON object — شوف `evidence-tools.md`) للجولة: يغلّفه في envelope `oumara-ui-rating/measured@1` ويحفظه في `round-XX/measured/<kind>.json` و**ينسخه لحزم كراسي المهارات بس** (`seats/<seat>/measured/`). **اتصل `prepare` قبلها وشغّل الحكام بعدها.** ممنوع على `00b` (بيتنسخ تلقائياً من 00) |
@@ -127,7 +150,8 @@
 | `behavior <dir> <round> --file <checks.json>` | يسجّل Behavior pass (الحالة pass/fail مشتقة من checks لو مش محددة) |
 | `dismiss <dir> --round R --seat S --criterion C --title "…" --reason "…"` | يستبعد blocker معين بعد التحقق إنه غلط (العنوان لازم يطابق blocker في summary) |
 | `target <dir> [--round R]` | يفحص الهدف والأرضية والـ blockers والـ gaps والـ behavior pass والسقف، ويكتب `target.json` |
-| `status <dir>` | حالة المجلس + الخطوة الجاية (للاستئناف) |
+| `status <dir>` | حالة المجلس + `stage` + `inProgress` (جولة فيها حكام/مقارنة ناقصة) + `next` للاستكمال من مكان التوقف بالظبط: `baseline-00-not-started/judging`، `baseline-00b-not-started/judging`، `noise-pending`، `next-round`، `candidate-judging/ingest/decide`، `behavior-pending/failed`، `paused`، `budget-exhausted`، `achieved`، ومراحل `review-*` |
+| `reset <dir> --yes` | يمسح مجلد المجلس بالكامل (الإعدادات + الجولات + الحكام + التقرير + الصور) بعد موافقة المستخدم الصريحة للبدء من الأول. بدون `--yes` يرفض ويقول الحجم/العدد؛ يرفض المجلدات اللي مش مجلس |
 | `report <dir>` | يبني تقرير تفاعلي ثنائي اللغة (عربي RTL / إنجليزي LTR) من `report-app/dist` في `report/` وينسخ الصور |
 | `cleanup-info <dir>` | قراءة فقط: بيحسب حجم/مكان/عدد الملفات القابلة للمسح في فئتين (`temp`: حزم الحكام والتصوير المؤقت، `evidence`: صور الأدلة في الجولات) + حجم صور التقرير اللي تتسيب — عشان تسأل المستخدم بالأرقام |
 | `cleanup <dir> --scope temp\|evidence\|all --yes` | يمسح الفئات المختارة؛ **يرفض بدون `--yes`** — متشغّلهوش غير بعد موافقة المستخدم الصريحة على السؤال |

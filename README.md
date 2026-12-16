@@ -27,6 +27,7 @@
 - **يقبل أو يرجّع** كل جولة بقاعدة واضحة وضوضاء محسوبة، مش بمزاج
 - **يعمل Behavior pass** حقيقي بالفعل (كيبورد، فوكس، Escape، ريسبونزيف، فشل الشبكة، Undo)
 - **يسلّمك تقرير تفاعلي ثنائي اللغة** (عربي RTL / إنجليزي LTR، داكن/فاتح) فيه الصور قبل وبعد والرسومات والملاحظات، ويتحفظ كل حاجة عشان تقدر تكمّل في أي وقت
+- **يستكمل من حيث ما وقفت**: لو المشروع فيه شغل قديم، المهارة بتدوّر عليه الأول وبتسألك: تحب **تكمّل على القديم** (من نفس المرحلة بالظبط: حكام ناقصة / ingest / decide / behavior / جولة جديدة / تقرير)، ولا **تمسح القديم وتبدأ من الأول**، ولا **تسيب القديم وتعمل نسخة جديدة** جنبه — ومفيش حاجة بتتمسح غير بموافقتك الصريحة
 
 > [!TIP]
 > المهارة مش بتجيب درجات من عندها ومش بتحكم على شغلها. كل درجة بتيجي من حاكم مستقل، وكل حكم لازم يكون معاه دليل.
@@ -329,6 +330,16 @@ node scripts/selftest.mjs
 | لجنة مزدوجة | `"panel": "dual"` | الاتنين مستقلين، والهدف مطلوب في الاتنين (أو `combined`) |
 | Connector | `seats[].connector` | `subagent` (افتراضي)، `mcp` لأداة خارجية، أو `manual` لحاكم بشري/موديل يدوي |
 
+### عندك شغل قديم؟ استكمال / إعادة / نسخة جديدة
+
+لو فتحت المهارة على مشروع فيه مجلد `.oumara/ui-rating/` قديم، المهارة مش هتبدأ من الأول ولا هتمسح حاجة لوحدها. أول حاجة بتشغّل `council.mjs councils <projectRoot>` وتعرض عليك المجالس الموجودة (العنوان، النوع، المرحلة، آخر جولة محفوظة، الجولات المستخدمة/السقف، والخطوة الجاية)، وبعدها تسألك:
+
+| اختيارك | اللي بيحصل |
+|---|---|
+| **1) أكمل على القديم** | `status <dir>` بيحدد `stage` و`next` بالظبط (حكام ناقصة، ingest، decide، behavior، target، جولة جديدة، report) وتكمّل من نفس النقطة — بدون إعادة baseline ولا جولات خلصت. لو فيه جولة فيها حكام لسه، `progress <dir> <round>` بيقول مين خلص ومين لسه |
+| **2) امسح القديم وابدأ من الأول** | بعد تأكيدك الصريح بس: `reset <dir> --yes` (بيمسح المجلس كله: الإعدادات + الجولات + الحكام + التقرير + الصور) وبعدها `init` جديد، أو `init <dir> --config <file> --force` بعد ما تجهّز الإعدادات الجديدة. المهارة بتقولك الحجم والعدد قبل المسح |
+| **3) سيب القديم واعمل نسخة جديدة** | القديم يفضل زي ما هو، و`init <dir> --config <file> --new-copy` ينشئ `<dir>-2` (أو `-3`…) فاضية بـ `slug` جديد وتكمّل عليها |
+
 <a id="cli"></a>
 
 ## أوامر الـ CLI
@@ -340,7 +351,9 @@ node scripts/council.mjs <command> [args]
 | الأمر | وظيفته |
 |---|---|
 | `doctor` | فحص Node والمهارات المتثبتة واقتراح كراسي مهارة |
-| `init <dir> --config <file>` | التحقق من الإعدادات، إنشاء الحالة والـ briefs |
+| `councils [project_root]` | قراءة فقط: المجالس الموجودة في `.oumara/ui-rating` مع `stage`/`keptRound`/`next` — للسؤال: استكمال / إعادة / نسخة جديدة |
+| `init <dir> --config <file> [--force \| --new-copy]` | التحقق من الإعدادات وإنشاء الحالة والـ briefs؛ `--force` يمسح مجلس قديم في نفس المجلد ويعيد من الأول (بعد موافقة صريحة)، `--new-copy` يسيب القديم وينشئ `<dir>-2` فاضية |
+| `reset <dir> --yes` | مسح المجلس بالكامل للبدء من الأول (بعد موافقة صريحة فقط؛ يرفض المجلدات اللي مش مجلس) |
 | `inventory <dir> [--root <project_root>]` | فحص المشروع (ستاك، راوتس، مكونات مصنّفة، ملفات توكنز، سكربتات، أسطح مقترحة) ← `inventory.json` |
 | `prepare <dir> <round> --evidence <dir>` | أدلة محايدة + حزمة عمياء معزولة لكل حاكم + حزمة مقارنة A/B مستقلة لكل حاكم صور |
 | `measure <dir> <round> --kind a11y\|behavior --file <json>` | إرفاق دليل مقاس لحزم كراسي المهارات بس |
@@ -352,7 +365,7 @@ node scripts/council.mjs <command> [args]
 | `behavior <dir> <round> --file <json>` | تسجيل Behavior pass |
 | `dismiss <dir> --round R --seat S --criterion C --title "…" --reason "…"` | استبعاد blocker غلط بعد التحقق منه |
 | `target <dir> [--round R]` | فحص الهدف والأرضية والـ blockers والـ gaps والـ behavior والسقف |
-| `status <dir>` | فين وقفت والخطوة الجاية |
+| `status <dir>` | فين وقفت بالظبط (`stage` + `inProgress`) والخطوة الجاية (`next`) للاستكمال من غير إعادة |
 | `report <dir>` | بناء تقرير Vue تفاعلي ثنائي اللغة (عربي RTL / إنجليزي LTR، داكن/فاتح) من `report-app/dist` ونسخ الصور |
 | `cleanup-info <dir>` | قراءة فقط: حجم/مكان/عدد الملفات المؤقتة القابلة للمسح + حجم صور التقرير |
 | `cleanup <dir> --scope temp\|evidence\|all --yes` | مسح الصور والكاش المؤقت بعد موافقتك الصريحة فقط |
@@ -502,6 +515,7 @@ node scripts/council.mjs target .oumara/ui-rating/checkout
 | `decide` بيرفض برسالة فيها «مطابقة» | صور الجولة الجديدة مطابقة بالحرف لآخر نسخة محفوظة | صوّر من جديد بعد التعديلات |
 | `ingest` بيرفض رد حاكم (`score بخطوات 0.5 فقط`، `note مطلوبة`، `blocker محتاج why`) | الرد مش مطابق للـ schema | ابعت الأخطاء لنفس الحاكم يصححها؛ ممنوع تعدّل الدرجات بنفسك |
 | `measure` على `00b` مرفوض | `00b` لازم يكون نفس أدلة `00` بالحرف | اعمل `measure 00` قبل `prepare 00b`؛ `00b` بيورث الأدلة تلقائياً |
+| `init` رفض يقول «فيه مجلس قديم (state.json)» | فيه شغل قديم في نفس المجلد | المهارة بتسألك: تكمّل على القديم (`status <dir>`) ولا تمسح وتبدأ من الأول (`reset <dir> --yes` أو `init --force` بعد موافقتك) ولا نسخة جديدة (`init --new-copy`) |
 | `prepare` بيقول surfaces مش موجودة في `scope.surfaces` | فيه `surface` في الـ manifest مش في الإعدادات | ضيفه في `scope.surfaces` أو صحّح الـ id في الـ manifest |
 | أدوات القياس مش متاحة | مفيش allyward ولا متصفح قياس في الجلسة | كمّل بشرائط السلوك وBehavior pass اليدوي، والحكام هيسجّلوا `gaps` بدل التخمين |
 | التقرير فتح من مكان تاني والصور اختفت | الصور في `report/assets/` جنب `index.html` | انقل مجلد `report/` كله مع بعضه |
@@ -552,7 +566,7 @@ docs/assets/             بانر الـ README، لقطة التقرير الح
 
 ## In English (quick overview)
 
-OUMARA UI & UX Rating is a zero-dependency agent skill (Node 18+, any `SKILL.md`-capable coding agent) that rates and improves a product's UI/UX in blind, auditable rounds. It asks for scope and a target (or a round budget), captures full evidence (light/dark, mobile/tablet/web, all states, overlays and behavior strips), and sends it to a fresh council of independent judges: vision models, skill-backed expert subagents that load your installed UI/UX skills and inspect code + live app, or both. Judges score 10 fixed indicators out of 10 with a note, suggestion and evidence each. A double baseline measures judge noise; every candidate round is scored and blind-compared, then kept only when a strict majority prefers it and nothing regresses beyond noise, otherwise reverted. A real behavior pass and a compound target (panel mean + per-indicator floor + no blockers + no gaps + behavior pass) decide when the climb ends. The result is a bilingual interactive report app (Arabic RTL by default, full English LTR switch, dark/light themes) built with Vue 3, shadcn-vue, UISet Web Components, UI SDK, Lucide Vue and Vue Router 4 — shipped prebuilt in `report-app/dist` and copied into `report/` with `council.mjs report`, so it opens offline with before/action/after sliders, score charts, a judge × indicator heatmap, measured evidence and every judge's notes. Read the Arabic sections above for the full guide, or start with [install](#install) and [usage](#usage).
+OUMARA UI & UX Rating is a zero-dependency agent skill (Node 18+, any `SKILL.md`-capable coding agent) that rates and improves a product's UI/UX in blind, auditable rounds. It asks for scope and a target (or a round budget), captures full evidence (light/dark, mobile/tablet/web, all states, overlays and behavior strips), and sends it to a fresh council of independent judges: vision models, skill-backed expert subagents that load your installed UI/UX skills and inspect code + live app, or both. Judges score 10 fixed indicators out of 10 with a note, suggestion and evidence each. A double baseline measures judge noise; every candidate round is scored and blind-compared, then kept only when a strict majority prefers it and nothing regresses beyond noise, otherwise reverted. A real behavior pass and a compound target (panel mean + per-indicator floor + no blockers + no gaps + behavior pass) decide when the climb ends. If the project already has council work, the skill resumes from the exact step where it stopped (`status` reports the stage and next command) — and before touching anything it asks the user whether to continue on the old council, delete it and start over (`reset --yes` / `init --force`, explicit confirmation only), or keep it and start a separate new copy (`init --new-copy` → `<dir>-2`). The result is a bilingual interactive report app (Arabic RTL by default, full English LTR switch, dark/light themes) built with Vue 3, shadcn-vue, UISet Web Components, UI SDK, Lucide Vue and Vue Router 4 — shipped prebuilt in `report-app/dist` and copied into `report/` with `council.mjs report`, so it opens offline with before/action/after sliders, score charts, a judge × indicator heatmap, measured evidence and every judge's notes. Read the Arabic sections above for the full guide, or start with [install](#install) and [usage](#usage).
 
 ## شكر وتقدير
 

@@ -435,11 +435,127 @@ function scenarioReviewAndEdge() {
   ok('decide refuses identical evidence (stderr mentions مطابقة)');
 }
 
+// ===========================================================================
+// Scenario 3 — resume from exact step + existing councils (continue / reset / new copy)
+// ===========================================================================
+function scenarioResumeAndExisting() {
+  const proj = pj(tmp, 'resume-proj');
+  const councilsRoot = pj(proj, '.oumara', 'ui-rating');
+  const dir = pj(councilsRoot, 'resume-demo');
+  const scope = { surfaces: [{ id: 'home', name: 'الرئيسية' }, { id: 'cart', name: 'السلة' }], viewports: ['mobile'], themes: ['light'], states: ['default'], locales: ['ar'] };
+  const cfg = {
+    slug: 'resume-demo', title: 'استكمال تجريبي', runType: 'climb', panel: 'image',
+    productBrief: 'منتج تجريبي لاختبار الاستكمال.', project: {}, scope,
+    target: 8, floorOffset: 1.5, maxRounds: 4, pauseAfterLosses: 2, noiseFloor: 1,
+    seats: [{ id: 'img-r', kind: 'image', label: 'R', model: 'x/y', compare: true }],
+  };
+  const cfgPath = pj(tmp, 'cfg-resume.json'); write(cfgPath, cfg);
+  const first = cli(['init', dir, '--config', cfgPath]);
+  assert(first.newCopy === false, 'first init should not be a copy');
+  const seatR = { id: 'img-r', kind: 'image', label: 'R', owns: ['hierarchy', 'layout', 'typography', 'color_theme', 'consistency', 'behavior', 'affordance', 'copy_rtl', 'a11y', 'responsive'] };
+  const seats = [seatR];
+
+  // 1) resume baseline 00 judging (partial) → ingest → 00b → noise
+  let st = cli(['status', dir]);
+  assert(st.stage === 'baseline-00-not-started', 'fresh status stage: ' + st.stage);
+  const evR0 = makeEvidence('resume-r00', [[15, 40, 90]]);
+  let prep = cli(['prepare', dir, '00', '--evidence', evR0]);
+  st = cli(['status', dir]);
+  assert(st.stage === 'baseline-00-judging' && st.inProgress && st.inProgress.round === '00' && st.inProgress.scores.pending.length === 1, 'status should resume baseline 00 judging: ' + JSON.stringify({ stage: st.stage, inProgress: st.inProgress }));
+  assert(/ingest 00/.test(st.next) && /R/.test(st.next), 'baseline 00 judging next should mention pending seat + ingest: ' + st.next);
+  const prog00 = cli(['progress', dir, '00']);
+  assert(prog00.ok && prog00.scores.pending.length === 1 && prog00.complete === false, 'progress should still work after refactor');
+
+  fillScores(prep, seats, (s) => scoreFor(s, 7));
+  st = cli(['status', dir]);
+  assert(st.stage === 'baseline-00-judging' && st.inProgress.scores.pending.length === 0 && /ingest 00/.test(st.next), 'status after all 00 outputs should point at ingest 00: ' + JSON.stringify({ stage: st.stage, next: st.next }));
+  cli(['ingest', dir, '00']);
+  st = cli(['status', dir]);
+  assert(st.stage === 'baseline-00b-not-started' && /00b/.test(st.next) && /noise/.test(st.next), 'status after ingest 00 should point at 00b: ' + JSON.stringify({ stage: st.stage, next: st.next }));
+
+  prep = cli(['prepare', dir, '00b']);
+  fillScores(prep, seats, (s) => scoreFor(s, 7.5));
+  st = cli(['status', dir]);
+  assert(st.stage === 'baseline-00b-judging' && st.inProgress.round === '00b' && st.inProgress.scores.pending.length === 0 && /ingest 00b/.test(st.next), 'status 00b after outputs should point at ingest 00b: ' + JSON.stringify({ stage: st.stage, next: st.next }));
+  cli(['ingest', dir, '00b']);
+  st = cli(['status', dir]);
+  assert(st.stage === 'noise-pending' && /noise/.test(st.next), 'status before noise should point at noise: ' + JSON.stringify({ stage: st.stage, next: st.next }));
+  cli(['noise', dir]);
+  st = cli(['status', dir]);
+  assert(st.stage === 'next-round' && /01/.test(st.next) && st.achieved === false, 'status after noise should point at round 01: ' + JSON.stringify({ stage: st.stage, next: st.next }));
+
+  // 2) resume candidate round: partial scores → partial compare → ingest → decide → behavior → achieved
+  const evR1 = makeEvidence('resume-r01', [[40, 90, 140]]);
+  prep = cli(['prepare', dir, '01', '--evidence', evR1]);
+  st = cli(['status', dir]);
+  assert(st.stage === 'candidate-judging' && st.inProgress.round === '01' && st.inProgress.scores.pending.length === 1 && st.inProgress.compare.pending.length === 1, 'status should resume candidate 01 before judge outputs: ' + JSON.stringify({ stage: st.stage, inProgress: st.inProgress }));
+  assert(/ingest 01/.test(st.next) && /مقارنة عمياء/.test(st.next), 'candidate 01 next should mention compare + ingest: ' + st.next);
+  fillScores(prep, seats, (s) => scoreFor(s, 8.5)); // scores only, compare still pending
+  st = cli(['status', dir]);
+  assert(st.stage === 'candidate-judging' && st.inProgress.scores.pending.length === 0 && st.inProgress.compare.pending.length === 1 && /مقارنة عمياء/.test(st.next), 'status should flag pending blind compare: ' + JSON.stringify({ stage: st.stage, next: st.next }));
+  fillCompare(dir, '01', prep, 'candidate');
+  st = cli(['status', dir]);
+  assert(st.stage === 'candidate-ingest' && /ingest 01/.test(st.next) && /decide 01/.test(st.next), 'status after outputs should point at ingest then decide: ' + JSON.stringify({ stage: st.stage, next: st.next }));
+  cli(['ingest', dir, '01']);
+  st = cli(['status', dir]);
+  assert(st.stage === 'candidate-decide' && /decide 01/.test(st.next), 'status after ingest should point at decide 01: ' + JSON.stringify({ stage: st.stage, next: st.next }));
+  cli(['decide', dir, '01', '--changes', 'تحسين تجريبي']);
+  st = cli(['status', dir]);
+  assert(st.stage === 'behavior-pending' && /behavior/.test(st.next) && /01/.test(st.next), 'status after keep should point at behavior pass: ' + JSON.stringify({ stage: st.stage, next: st.next }));
+  const chk = pj(tmp, 'checks-resume.json'); write(chk, behaviorChecks());
+  cli(['behavior', dir, '01', '--file', chk]);
+  st = cli(['status', dir]);
+  assert(st.stage === 'achieved' && st.achieved === true && /report/.test(st.next), 'status after behavior should mark achieved + report: ' + JSON.stringify({ stage: st.stage, achieved: st.achieved, next: st.next }));
+  ok('status resumes from exact step (baseline 00/00b, noise, judging/compare, ingest, decide, behavior, achieved)');
+
+  // 3) existing councils discovery + guard
+  const list1 = cli(['councils', proj]);
+  assert(list1.count === 1 && list1.councils[0].slug === 'resume-demo' && list1.councils[0].stage === 'achieved' && list1.councils[0].keptRound === '01' && list1.councils[0].hasReport === false, 'councils discovery mismatch: ' + JSON.stringify(list1.councils));
+  assert(typeof list1.question === 'string' && /تكمّل/.test(list1.question) && /new-copy/.test(list1.question), 'councils should include the 3-way user question');
+  const listByDir = cli(['councils', dir]);
+  assert(listByDir.count >= 1 && listByDir.councils[0].dir === dir, 'councils should also accept a council dir path');
+  const guard = cli(['init', dir, '--config', cfgPath], true);
+  assert(/state\.json/.test(guard.err) && /--new-copy/.test(guard.err) && /reset/.test(guard.err), 're-init on existing council must explain continue/reset/new-copy: ' + guard.err);
+  const conflict = cli(['init', dir, '--config', cfgPath, '--force', '--new-copy'], true);
+  assert(/--force/.test(conflict.err) && /--new-copy/.test(conflict.err), '--force + --new-copy must be refused');
+  const oldStateBefore = read(pj(dir, 'state.json'));
+  ok('councils discovery (count/stage/next/question) + init guard on existing council');
+
+  // 4) new copy keeps the old council untouched and picks <dir>-2 with a fresh slug
+  const cp = cli(['init', dir, '--config', cfgPath, '--new-copy']);
+  const dir2 = dir + '-2';
+  assert(cp.newCopy === true && cp.dir === dir2 && cp.keptExisting === dir && cp.copySuffix === 2, 'new-copy output mismatch: ' + JSON.stringify({ dir: cp.dir, newCopy: cp.newCopy, keptExisting: cp.keptExisting, copySuffix: cp.copySuffix }));
+  assert(read(pj(dir2, 'config.json')).slug === 'resume-demo-2', 'new copy slug should match its suffix');
+  assert(read(pj(dir2, 'state.json')).rounds.length === 0 && read(pj(dir2, 'state.json')).keptRound === null, 'new copy should start with a fresh state');
+  assert(read(pj(dir, 'state.json')).keptRound === '01' && read(pj(dir, 'state.json')).rounds.length === oldStateBefore.rounds.length, 'old council state must stay untouched after new-copy');
+  assert(cli(['status', dir2]).stage === 'baseline-00-not-started', 'new copy should start at baseline 00');
+  assert(cli(['councils', proj]).count === 2, 'councils should list old + new copy');
+  ok('init --new-copy keeps old untouched and creates <dir>-2 with fresh state + slug');
+
+  // 5) reset requires --yes; init --force wipes council dirs only
+  const resetRefused = cli(['reset', dir2], true);
+  assert(/--yes/.test(resetRefused.err) && fs.existsSync(dir2), 'reset without --yes must refuse and keep files');
+  const resetOk = cli(['reset', dir2, '--yes']);
+  assert(resetOk.ok && !fs.existsSync(dir2) && fs.existsSync(dir), 'reset --yes should remove only the target council');
+  const notCouncil = pj(tmp, 'random-folder');
+  write(pj(notCouncil, 'hello.txt'), { hi: true });
+  const resetBad = cli(['reset', notCouncil, '--yes'], true);
+  assert(/مش مجلس/.test(resetBad.err) && fs.existsSync(pj(notCouncil, 'hello.txt')), 'reset must refuse non-council folders');
+  const forceBad = cli(['init', notCouncil, '--config', cfgPath, '--force'], true);
+  assert(/مش مجلس/.test(forceBad.err) && fs.existsSync(pj(notCouncil, 'hello.txt')), 'init --force must refuse folders that are not councils');
+  write(pj(dir, 'marker.txt'), { stale: true });
+  const forced = cli(['init', dir, '--config', cfgPath, '--force']);
+  assert(forced.reset && forced.reset.files > 0 && !fs.existsSync(pj(dir, 'marker.txt')), 'init --force should wipe old council contents first');
+  assert(read(pj(dir, 'state.json')).rounds.length === 0 && cli(['status', dir]).stage === 'baseline-00-not-started', 'init --force should leave a clean fresh council');
+  ok('reset guard (--yes, council only) + init --force wipes only old council dirs');
+}
+
 // ---------- driver ----------
 try {
   tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'oumara-rating-selftest-'));
   scenarioDualClimb();
   scenarioReviewAndEdge();
+  scenarioResumeAndExisting();
   console.log(`\nSELFTEST PASSED (${checks} checks)`);
 } catch (e) {
   console.error(`\nSELFTEST FAILED: ${e && e.message ? e.message : String(e)}`);

@@ -1,6 +1,6 @@
 ---
 name: oumara-ui-ux-rating
-description: "Rates and improves UI/UX in blind, auditable rounds. Asks which surfaces/flows/elements to rate (or all), the goal (target score or number of rounds), then captures full evidence — light/dark, mobile/tablet/web, every state, overlays/drawers and behavior strips — and sends it to a fresh, independent council of 3–5 judges. Judges can be vision subagents (image panel), fresh subagents that load your installed UI/UX skills and audit code + live app (skill panel: ui-ux-pro-max, ui-polish, design-tokens, ux-check, ui-ux-active, ui-ux-passive, motion, arabic-ui, rtl-ui, mobile-native, break-ui, allyward…), or both (dual panel); external/MCP/manual judges use the same JSON protocol. Every judge scores 10 fixed indicators out of 10 with note + suggestion + evidence; target = panel mean ≥ goal + per-indicator floor + no blockers/gaps + behavior pass. Two-pass baseline measures judge noise; every round is a fresh blind score + blind A/B pick, and a round is kept only if a strict majority prefers it with no regression beyond noise — otherwise reverted (never patched forward). Includes an interactive bilingual Arabic-first (RTL) / English (LTR) report app built with Vue 3, shadcn-vue, UISet, UI SDK, Lucide Vue and Vue Router 4 (dark/light themes, prebuilt offline in report-app/dist): before / what changed / after slider, score-per-round line with spread band, per-indicator and per-judge first→last charts, judge × indicator heatmap, judge notes, behavior pass and measured evidence. Speaks Egyptian Arabic and stops to ask 'تقصد كذا ولا كذا؟' whenever anything is ambiguous. Use for: تقييم واجهة، قيّم الشاشات، تقييم UI/UX، تحسين التصميم بجولات، لجنة حكام، حكم على الواجهات، قبل وبعد، درجة من 10، design hillclimb, council review, UI/UX scorecard, screenshot review, rate my app UI, before-after design report."
+description: "Rates and improves UI/UX in blind, auditable rounds. Asks which surfaces/flows/elements to rate (or all), the goal (target score or number of rounds), then captures full evidence — light/dark, mobile/tablet/web, every state, overlays/drawers and behavior strips — and sends it to a fresh, independent council of 3–5 judges. Judges can be vision subagents (image panel), fresh subagents that load your installed UI/UX skills and audit code + live app (skill panel: ui-ux-pro-max, ui-polish, design-tokens, ux-check, ui-ux-active, ui-ux-passive, motion, arabic-ui, rtl-ui, mobile-native, break-ui, allyward…), or both (dual panel); external/MCP/manual judges use the same JSON protocol. Every judge scores 10 fixed indicators out of 10 with note + suggestion + evidence; target = panel mean ≥ goal + per-indicator floor + no blockers/gaps + behavior pass. Two-pass baseline measures judge noise; every round is a fresh blind score + blind A/B pick, and a round is kept only if a strict majority prefers it with no regression beyond noise — otherwise reverted (never patched forward). Includes an interactive bilingual Arabic-first (RTL) / English (LTR) report app built with Vue 3, shadcn-vue, UISet, UI SDK, Lucide Vue and Vue Router 4 (dark/light themes, prebuilt offline in report-app/dist): before / what changed / after slider, score-per-round line with spread band, per-indicator and per-judge first→last charts, judge × indicator heatmap, judge notes, behavior pass and measured evidence. Resumes existing councils from the exact step where work stopped (pending judges, ingest, decide, behavior pass, target, next round, report) and, when old council work exists for the project, asks the user first whether to continue on it, delete it and start over, or keep it and create a new copy. Speaks Egyptian Arabic and stops to ask 'تقصد كذا ولا كذا؟' whenever anything is ambiguous. Use for: تقييم واجهة، قيّم الشاشات، تقييم UI/UX، تحسين التصميم بجولات، لجنة حكام، حكم على الواجهات، قبل وبعد، درجة من 10، design hillclimb, council review, UI/UX scorecard, screenshot review, rate my app UI, before-after design report."
 ---
 
 # OUMARA — UI & UX Rating
@@ -40,6 +40,13 @@ description: "Rates and improves UI/UX in blind, auditable rounds. Asks which su
    - **بوابة المهارات الناقصة (في الـ intake):** اعرض على المستخدم سطر مختصر: «المهارات المساعدة المتاحة عندك: …؛ الناقصة اللي هتقوّي لجنة المهارات: …». وسيب له الاختيار: **(أ) ثبّت الناقص** (بموافقة صريحة خطوة بخطوة: استخدم `find-skills` — `npx skills find "<query>"` ثم `npx skills add <package>` — أو المصدر اللي المستخدم يحدده، وبعد التثبيت أعد `doctor`)، **(ب) كمّل بالمتاح** (كراسي من المهارات المثبتة فقط + باقي الكراسي من الصور)، أو **(ج) لجنة صور فقط**. **ممنوع** تثبيت أي مهارة/حزمة/MCP من غير موافقة صريحة، وممنوع تأليف أوامر تثبيت لمهارة مش عارف مصدرها.
 3. **اعمل جرد مبدئي للمشروع** (لو عندك مسار الكود): `node "<skill-dir>/scripts/inventory.mjs" <projectRoot> --json` → ستاك، راوتس، مكونات (modals/drawers/toasts…)، ملفات التوكنز، أوامر التشغيل/التست، وأسطح مقترحة. (أو بعد `init`: `council.mjs inventory <dir>`.) ده يساعدك تبني جرد الأسطح في الخطوة الجاية — **والجرد النهائي يتأكد مع المستخدم**.
 4. نطاق التقييم: `.oumara/ui-rating/<slug>/` جوه مشروع المستخدم. لو `slug` مش واضح اسأل. **دي مساحة شغل محلية وممنوع تترفع على git** — `init` بيضيف `.oumara/` تلقائياً لـ `.git/info/exclude` (ومش بيعدّل `.gitignore` بتاع المشروع)، وبيقول في ناتجه `gitExclude`.
+5. **شغل قديم واستكمال — قبل الـ intake وقبل أي `init`:** شغّل
+   `node "<skill-dir>/scripts/council.mjs" councils "<projectRoot>"`
+   - لو `count > 0`: اعرض على المستخدم جدول مختصر بالأرقام (العنوان، النوع climb/review، الحالة/الـ `stage`، آخر جولة محفوظة `keptRound`، الجولات المستخدمة/السقف، آخر تحديث، والخطوة الجاية `next`) واسأله صراحةً: **«لقيت شغل قديم للمشروع ده — عايز (1) تكمّل على القديم، ولا (2) تمسح القديم وتبدأ من الأول، ولا (3) تسيب القديم وتعمل نسخة جديدة؟»** استنّى اختياره ومتلمسش أي مجلس قبل رده؛ لو فيه أكتر من مجلس خليه يختار الرقم.
+     - **(1) أكمل على القديم:** شغّل `status "<councilDir>"` وامشي على `next` بالظبط حسب `stage`: حكام ناقصة (`inProgress`/`pending`) → كمّل الناقص بس و`ingest`؛ نتايج كاملة → `decide`؛ بعد keep → `behavior` ثم `target`؛ `achieved`/`budget-exhausted`/`paused` → التقرير أو الوقفة؛ `next-round` → الجولة اللي بعدها. لو محتاج تفاصيل الحكام الحية استخدم `progress <dir> <round>`. **متعتدش baseline ولا جولات خلصت**، وقول للمستخدم هيستكمل منين.
+     - **(2) امسح القديم وابدأ من الأول:** أكد إن المسح نهائي (الإعدادات + الجولات + الحكام + التقرير + الصور). بعد موافقة صريحة: `reset "<councilDir>" --yes` وبعدها intake و`init` جديد، أو بعد ما تجهّز الإعداد الجديد: `init "<councilDir>" --config <file> --force` (بيمسح محتوى المجلس القديم الأول). **ممنوع `reset --yes` أو `--force` من غير رد صريح من المستخدم.**
+     - **(3) سيب القديم واعمل نسخة جديدة:** متلمسش القديم نهائيًا. اعمل intake للإعداد الجديد (أو استخدم نفس `config.json` القديم لو المستخدم قال نفس الإعدادات) وشغّل `init .oumara/ui-rating/<slug> --config <file> --new-copy` — لو المجلد مشغول هينشئ `<slug>-2` (أو `-3`…) تلقائيًا، يحدّث `slug` في config النسخة الجديدة، ويرجّع المسار الجديد في `dir` مع `keptExisting`. كمّل على المسار الجديد ده وسيب القديم زي ما هو.
+   - لو `count === 0` كمّل عادي للـ intake. لو المستخدم طلب «كمّل من حيث ما وقفت» من غير تحديد وهو عنده أكتر من مجلس → اسأله يقصد أنهي واحد.
 
 ## الخطوة 1 — Intake (اسأل كل الأسئلة في رسالة واحدة)
 
@@ -127,14 +134,16 @@ description: "Rates and improves UI/UX in blind, auditable rounds. Asks which su
    - `evidence`: صور الأدلة الأصلية في `rounds/*/evidence` — مسحها يسيب التقرير شغال لكن يمنع إعادة التحكيم من غير تصوير جديد.
    - `report/assets`: سيبة — لو اتمسح صور التقرير تختفي.
    اسأله صراحةً: «نمسح الصور والملفات المؤقتة اللي مش محتاجينها تاني؟ (الحجم: …، المكان: …، العدد: …)». **متمسحش حاجة غير بعد موافقته الصريحة**، وساعتها شغّل `cleanup <dir> --scope temp|evidence|all --yes` وبلّغه اللي اتمسح.
-5. سجّل في ذاكرتك/المشروع لو طلب المستخدم (اختياري). لو المستخدم رجع بعدين → `status <dir>` يكمل من مكانه.
+5. سجّل في ذاكرتك/المشروع لو طلب المستخدم (اختياري). لو المستخدم رجع بعدين → شغّل `councils <projectRoot>` (لو فيه أكتر من مجلس) ثم `status <dir>` وكمّل من `next` بالظبط؛ ولو طلب يبدأ من الأول أو نسخة جديدة اسأله وطبّق خطوة 0 (بند 5).
 
 ## الـ CLI — مرجع سريع
 
 | الأمر | الوظيفة |
 |---|---|
 | `doctor` | فحص المتاح + اقتراح كراسي |
-| `init <dir> --config <file>` | تهيئة المجلس |
+| `councils [projectRoot]` | قراءة فقط: المجالس الموجودة في `.oumara/ui-rating` مع الحالة/المرحلة/الخطوة الجاية — للسؤال: استكمال ولا مسح ولا نسخة جديدة |
+| `init <dir> --config <file>` | تهيئة مجلس جديد (`--force` يمسح مجلس قديم في نفس المجلد ويعيد من الأول بعد موافقة صريحة، `--new-copy` يسيب القديم وينشئ `<dir>-2`) |
+| `reset <dir> --yes` | مسح المجلس بالكامل للبدء من الأول (بعد موافقة المستخدم الصريحة فقط) |
 | `inventory <dir> [--root <projectRoot>]` | فحص المشروع (ستاك/راوتس/مكونات/توكنز/سكربتات) → `inventory.json` وبيتنسخ لحزم حكام المهارات |
 | `prepare <dir> <round> --evidence <dir>` | حزمة حكام عمياء + صور محايدة + مهام + مقارنة (لـ `00b` بدون `--evidence`) |
 | `measure <dir> <round> --kind a11y\|behavior --file <json>` | إرفاق أدلة مقاسة آلية (اختياري لكن موصى به) لحكام المهارات |
@@ -146,7 +155,7 @@ description: "Rates and improves UI/UX in blind, auditable rounds. Asks which su
 | `behavior <dir> <round> --file <json>` | تسجيل Behavior pass |
 | `dismiss <dir> --round R --seat S --criterion C --title "…" --reason "…"` | استبعاد blocker بعد التحقق |
 | `target <dir>` | فحص الهدف/الأرضية/blockers/gaps/behavior/السقف |
-| `status <dir>` | فين وقفت + الخطوة الجاية |
+| `status <dir>` | فين وقفت بالظبط (`stage` + `inProgress`) + الخطوة الجاية (`next`) للاستكمال من غير إعادة |
 | `report <dir>` | تقرير تفاعلي ثنائي اللغة (عربي RTL / إنجليزي LTR) من `report-app/dist` |
 | `cleanup-info <dir>` | قراءة فقط: حجم/مكان/عدد الملفات القابلة للمسح (temp / evidence) + حجم صور التقرير اللي تتسيب |
 | `cleanup <dir> --scope temp\|evidence\|all --yes` | مسح الملفات المؤقتة بعد موافقة المستخدم الصريحة فقط |
