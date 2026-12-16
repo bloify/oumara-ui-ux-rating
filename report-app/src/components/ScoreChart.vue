@@ -93,7 +93,7 @@ function roundRoleTick(i: number): string {
 </script>
 
 <template>
-  <div v-if="!geom.points.length" class="rounded-2xl border border-dashed border-border p-10 text-center text-[13px] text-muted-foreground">
+  <div v-if="!geom.points.length" class="rounded-2xl border border-dashed border-border p-10 text-center text-sm text-muted-foreground">
     {{ t("chartEmpty") }}
   </div>
   <div v-else class="relative" dir="ltr">
@@ -164,17 +164,17 @@ function roundRoleTick(i: number): string {
             :y="geom.ys(p.m.value) - 16"
             text-anchor="middle"
             fill="var(--foreground)"
-            font-size="13"
+            font-size="12"
             font-weight="800"
             class="num"
           >
             {{ fmt(p.m.value) }}
           </text>
         </template>
-        <text :x="p.vx" :y="geom.tickY" text-anchor="middle" :fill="tickColor(p.i)" font-size="13" font-weight="700">
+        <text :x="p.vx" :y="geom.tickY" text-anchor="middle" :fill="tickColor(p.i)" font-size="12" font-weight="700">
           {{ roundTick(p.r.round) }}{{ outcomeMark(p.i) }}
         </text>
-        <text :x="p.vx" :y="geom.tickSubY" text-anchor="middle" fill="var(--muted-foreground)" font-size="10.5" opacity="0.85">
+        <text :x="p.vx" :y="geom.tickSubY" text-anchor="middle" fill="var(--muted-foreground)" font-size="12" opacity="0.9">
           {{ roundRoleTick(p.i) }}
         </text>
       </g>
@@ -200,24 +200,24 @@ function roundRoleTick(i: number): string {
 
     <div
       v-if="hoverPoint && hoverPoint.m"
-      class="pointer-events-none absolute top-1 z-10 w-[212px] -translate-x-1/2 rounded-2xl border border-border bg-popover p-3.5 text-[12px] text-popover-foreground shadow-2xl"
+      class="pointer-events-none absolute top-1 z-10 w-[212px] -translate-x-1/2 rounded-2xl border border-border bg-popover p-3.5 text-xs text-popover-foreground shadow-2xl"
       :style="{ left: `clamp(112px, ${hoverPct}%, calc(100% - 112px))` }"
       :dir="dir"
     >
-      <p class="mb-2 text-[12.5px] font-extrabold">{{ hoverTitle }}</p>
+      <p class="mb-2 text-sm font-extrabold">{{ hoverTitle }}</p>
       <div class="flex items-center justify-between gap-3 border-b border-border/70 pb-2">
         <span class="text-muted-foreground">{{ t("chartTooltipPanel") }}</span>
-        <span class="num text-[15px] font-extrabold text-primary">{{ fmt(hoverPoint.m.value) }}</span>
+        <span class="num text-base font-extrabold text-primary">{{ fmt(hoverPoint.m.value) }}</span>
       </div>
       <div class="mt-2 flex flex-col gap-1">
         <div v-for="s in hoverPoint.m.seats" :key="s.id" class="flex items-center justify-between gap-3">
-          <span class="truncate text-[11.5px] text-muted-foreground">{{ s.label }}</span>
-          <span class="num text-[12px] font-bold">{{ fmt(s.overall) }}</span>
+          <span class="truncate text-xs text-muted-foreground">{{ s.label }}</span>
+          <span class="num text-xs font-bold">{{ fmt(s.overall) }}</span>
         </div>
       </div>
     </div>
 
-    <div class="mt-2 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[11.5px] text-muted-foreground" :dir="dir">
+    <div class="mt-2 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-muted-foreground" :dir="dir">
       <span class="inline-flex items-center gap-2">
         <span class="inline-block h-[3px] w-5 rounded-full bg-gradient-to-r from-[#ff9a4d] to-[#ff6a00]" />
         {{ t("chartLegendAvg") }}

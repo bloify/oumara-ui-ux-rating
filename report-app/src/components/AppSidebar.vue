@@ -31,8 +31,8 @@ const emit = defineEmits<{ (e: "navigate"): void }>()
         <Sparkles class="size-5" />
       </span>
       <span class="flex min-w-0 flex-col leading-tight">
-        <span class="text-[17px] font-extrabold tracking-[0.14em] text-foreground">OUMARA</span>
-        <span class="truncate text-[11px] font-medium text-muted-foreground">{{ t("appTag") }}</span>
+        <span class="text-base font-extrabold tracking-[0.14em] text-foreground">OUMARA</span>
+        <span class="truncate text-xs font-medium text-muted-foreground">{{ t("appTag") }}</span>
       </span>
     </RouterLink>
 
@@ -42,7 +42,7 @@ const emit = defineEmits<{ (e: "navigate"): void }>()
         :key="item.to"
         :to="item.to"
         :aria-current="isActive(item.to) ? 'page' : undefined"
-        class="group flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-[13.5px] font-semibold transition-colors duration-200 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+        class="group flex min-h-11 items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-colors duration-200 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
         :class="
           isActive(item.to)
             ? 'bg-[var(--brand-soft)] text-primary ring-1 ring-inset ring-[var(--brand-border)]'
@@ -57,7 +57,7 @@ const emit = defineEmits<{ (e: "navigate"): void }>()
 
     <div class="mt-auto flex flex-col gap-3">
       <div v-if="report" class="rounded-2xl border border-border/80 bg-muted/40 p-4">
-        <div class="flex items-center gap-2 text-[11px] font-semibold text-muted-foreground">
+        <div class="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
           <CircleDot class="size-3.5 text-primary" />
           <span>{{ t("statCurrentScore") }}</span>
         </div>
@@ -65,11 +65,11 @@ const emit = defineEmits<{ (e: "navigate"): void }>()
           <span class="num text-3xl font-extrabold text-primary">{{ fmt(report.meta.achieved || report.lastRound ? (report.rounds.find((r) => r.round === report!.lastRound)?.headline ?? null) : null) }}</span>
           <span class="num text-xs text-muted-foreground">/ 10</span>
         </div>
-        <div class="mt-1 truncate text-[11px] text-muted-foreground">
+        <div class="mt-1 truncate text-xs text-muted-foreground">
           {{ report.meta.slug }} · {{ report.meta.panel === "dual" ? t("panelImageShort") + " + " + t("panelSkillShort") : report.meta.panel === "image" ? t("panelImageShort") : t("panelSkillShort") }}
         </div>
       </div>
-      <p class="text-[10.5px] leading-relaxed text-muted-foreground/80">{{ t("footerTech") }}</p>
+      <p class="text-xs leading-relaxed text-muted-foreground/80">{{ t("footerTech") }}</p>
     </div>
   </div>
 </template>

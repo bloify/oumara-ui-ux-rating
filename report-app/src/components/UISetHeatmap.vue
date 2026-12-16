@@ -105,7 +105,7 @@ watch(
   color: var(--foreground);
 }
 :deep(.chart-title) {
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 800;
   letter-spacing: -0.01em;
   color: var(--foreground);
@@ -124,7 +124,7 @@ watch(
 :deep(svg text) {
   font-family: var(--font-sans);
   fill: var(--muted-foreground);
-  font-size: 11px;
+  font-size: 12px;
 }
 :deep(svg text:not(.heatmap-scale-label)) {
   fill: var(--foreground);

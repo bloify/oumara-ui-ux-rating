@@ -45,10 +45,14 @@ const delta = computed(() => {
 const chips = computed(() => {
   const m = data.meta
   const out: { key: string; text: string; tone: string }[] = []
-  out.push({ key: "mode", text: m.runType === "climb" ? t("climbLabel") : t("reviewLabel"), tone: "tone-muted" })
-  out.push({ key: "panel", text: panelName(m.panel), tone: "tone-brand" })
+  const modeText = m.mode === "quick" ? t("modeQuickChip") : t("modeDeepChip")
+  out.push({
+    key: "mode",
+    text: last.value ? `${modeText} · ${roundName(last.value.round, last.value.role)}` : modeText,
+    tone: "tone-brand",
+  })
+  out.push({ key: "panel", text: panelName(m.panel), tone: "tone-muted" })
   out.push({ key: "target", text: `${t("statTarget")} ${fmt(m.target)} / 10`, tone: "tone-muted" })
-  if (last.value) out.push({ key: "last", text: roundName(last.value.round, last.value.role), tone: "tone-muted" })
   if (m.noise !== null && m.noise !== undefined) out.push({ key: "noise", text: `${t("statNoise")} ±${fmt(m.noise)}`, tone: "tone-muted" })
   return out
 })
@@ -76,14 +80,53 @@ const kpi = computed(() => {
   }
 })
 
-// Heatmap (last complete round, honors panel filter)
+// Heatmap (last complete round, honors panel filter).
+// Quick mode renders indicators × independent skills so every skill's result is visible.
 const heatmap = computed(() => {
   const found = latestRoundWith(data, (r) => (r.summary && r.summary.complete && r.summary.seats ? r : null))
   if (!found) return null
   const round = found.value
-  const seats = (round.summary.seats ?? []).filter((s) => panel.value === "all" || s.kind === panel.value)
-  // Mirror column order in RTL so the first criterion sits on the right, matching the rest of the page.
+  const seatsAll = round.summary.seats ?? []
+  // Mirror criterion order in RTL so the first criterion sits on the right, matching the rest of the page.
   const ordered = dir.value === "rtl" ? [...data.criteria].reverse() : data.criteria
+  if (data.meta.mode === "quick") {
+    const rows = ordered.map((c) => criterionShortName(c))
+    const skillSeats = seatsAll.filter((s) => s.kind === "skill")
+    const imageSeats = seatsAll.filter((s) => s.kind === "image")
+    const showImage = panel.value === "image" || (panel.value === "all" && data.meta.panel === "image")
+    let columns: string[] = []
+    if (!showImage) {
+      for (const c of ordered) {
+        for (const st of skillSeats) {
+          const d = round.details?.[st.id]?.scores?.[c.key]
+          for (const sk of d?.bySkill || []) if (!columns.includes(sk.skill)) columns.push(sk.skill)
+        }
+      }
+    }
+    if (!columns.length) {
+      const col = t("quickHeatmapImageCol")
+      const cells = ordered.map((c) => {
+        const st = imageSeats.find((x) => (x.owns || []).includes(c.key))
+        return { r: criterionShortName(c), c: col, v: st && st.criteria && st.criteria[c.key] !== undefined ? st.criteria[c.key] : null }
+      })
+      return { round, rows, columns: [col], cells }
+    }
+    const cells = []
+    for (const c of ordered) {
+      const r = criterionShortName(c)
+      for (const sk of columns) {
+        const vals: number[] = []
+        for (const st of skillSeats) {
+          const d = round.details?.[st.id]?.scores?.[c.key]
+          const hit = d?.bySkill?.find((x) => x.skill === sk)
+          if (hit) vals.push(hit.score)
+        }
+        cells.push({ r, c: sk, v: vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null })
+      }
+    }
+    return { round, rows, columns, cells }
+  }
+  const seats = seatsAll.filter((s) => panel.value === "all" || s.kind === panel.value)
   const columns = ordered.map((c) => criterionShortName(c))
   const rows = seats.map((s) => s.label)
   const cells = seats.flatMap((s) =>
@@ -94,6 +137,30 @@ const heatmap = computed(() => {
     })),
   )
   return { round, rows, columns, cells }
+})
+
+// Quick mode: average score per independent skill across the latest complete round.
+const quickSkillStats = computed(() => {
+  if (data.meta.mode !== "quick") return []
+  const found = latestRoundWith(data, (r) => (r.summary && r.summary.complete && r.summary.seats ? r : null))
+  if (!found) return []
+  const round = found.value
+  const map = new Map<string, { skill: string; sum: number; count: number }>()
+  for (const seat of round.summary.seats ?? []) {
+    if (seat.kind !== "skill") continue
+    for (const key of Object.keys(seat.criteria || {})) {
+      const d = round.details?.[seat.id]?.scores?.[key]
+      for (const sk of d?.bySkill || []) {
+        const cur = map.get(sk.skill) || { skill: sk.skill, sum: 0, count: 0 }
+        cur.sum += sk.score
+        cur.count += 1
+        map.set(sk.skill, cur)
+      }
+    }
+  }
+  return [...map.values()]
+    .map((x) => ({ skill: x.skill, avg: x.sum / x.count, count: x.count }))
+    .sort((a, b) => b.avg - a.avg || a.skill.localeCompare(b.skill))
 })
 
 const summaryFacts = computed(() => {
@@ -134,7 +201,7 @@ const prettyGenerated = computed(() => {
   <div class="animate-fade">
     <PageHeader :title="t('overviewTitle')" :subtitle="t('overviewSubtitle')" :eyebrow="t('appTag')">
       <template #actions>
-        <span class="inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-[11.5px] font-bold" :class="statusBadge.cls">
+        <span class="inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-bold" :class="statusBadge.cls">
           <CircleCheck v-if="statusBadge.cls === 'tone-good'" class="size-3.5" />
           <CircleX v-else-if="statusBadge.cls === 'tone-bad'" class="size-3.5" />
           <Flag v-else class="size-3.5" />
@@ -148,16 +215,16 @@ const prettyGenerated = computed(() => {
       <div class="pointer-events-none absolute -top-28 end-[-40px] size-72 rounded-full bg-primary/15 blur-3xl" />
       <div class="relative flex flex-wrap items-start justify-between gap-7">
         <div class="min-w-0 max-w-3xl">
-          <div class="flex flex-wrap items-center gap-2 text-[11px] font-bold text-muted-foreground">
+          <div class="flex flex-wrap items-center gap-2 text-xs font-bold text-muted-foreground">
             <Trophy class="size-3.5 text-primary" />
             <span class="uppercase tracking-[0.16em]">OUMARA UI &amp; UX RATING</span>
             <span class="opacity-50">·</span>
             <span class="num" dir="ltr">{{ data.meta.slug }}</span>
           </div>
-          <h1 class="mt-3 text-2xl font-extrabold leading-tight tracking-tight sm:text-[34px]">{{ data.meta.title }}</h1>
-          <p class="mt-3 text-[13.5px] leading-relaxed text-muted-foreground">{{ data.meta.productBrief }}</p>
+          <h1 class="mt-3 text-2xl font-extrabold leading-tight tracking-tight sm:text-[32px]">{{ data.meta.title }}</h1>
+          <p class="mt-3 text-sm leading-relaxed text-muted-foreground">{{ data.meta.productBrief }}</p>
           <div class="mt-5 flex flex-wrap gap-2">
-            <span v-for="chip in chips" :key="chip.key" class="rounded-full px-2.5 py-1 text-[11.5px] font-semibold" :class="chip.tone">{{ chip.text }}</span>
+            <span v-for="chip in chips" :key="chip.key" class="rounded-full px-2.5 py-1 text-xs font-semibold" :class="chip.tone">{{ chip.text }}</span>
           </div>
         </div>
 
@@ -166,15 +233,15 @@ const prettyGenerated = computed(() => {
             <span class="num text-gradient-brand text-[64px] font-extrabold leading-none">{{ fmt(lastHeadline) }}</span>
             <span class="num text-sm font-semibold text-muted-foreground">/ 10</span>
           </div>
-          <span class="text-[11.5px] text-muted-foreground">{{ t("statLastKept", { round: last ? roundName(last.round, last.role) : "—" }) }}</span>
-          <span v-if="delta !== null" class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11.5px] font-bold" :class="delta > 0 ? 'tone-good' : delta < 0 ? 'tone-bad' : 'tone-muted'">
+          <span class="text-xs text-muted-foreground">{{ t("statLastKept", { round: last ? roundName(last.round, last.role) : "—" }) }}</span>
+          <span v-if="delta !== null" class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold" :class="delta > 0 ? 'tone-good' : delta < 0 ? 'tone-bad' : 'tone-muted'">
             <ArrowUpRight v-if="delta > 0" class="size-3.5" />
             <ArrowDownRight v-else-if="delta < 0" class="size-3.5" />
             <Minus v-else class="size-3.5" />
             <bdi class="num" dir="ltr">{{ delta > 0 ? "+" : "" }}{{ fmt(delta) }}</bdi>
             <span class="font-medium opacity-80">{{ t("statFromBaseline") }}</span>
           </span>
-          <span class="num text-[10.5px] text-muted-foreground/80" dir="ltr">{{ prettyGenerated }}</span>
+          <span class="num text-xs text-muted-foreground/80" dir="ltr">{{ prettyGenerated }}</span>
         </div>
       </div>
     </section>
@@ -191,8 +258,8 @@ const prettyGenerated = computed(() => {
     <Card class="surface mt-4 rounded-2xl border-0 ring-0">
       <CardHeader class="flex flex-wrap items-start justify-between gap-3 pb-2">
         <div>
-          <CardTitle class="text-[17px] font-extrabold">{{ t("chartTitle") }}</CardTitle>
-          <CardDescription class="mt-1 max-w-3xl text-[12px] leading-relaxed">{{ t("chartDesc") }}</CardDescription>
+          <CardTitle class="text-base font-extrabold">{{ t("chartTitle") }}</CardTitle>
+          <CardDescription class="mt-1 max-w-3xl text-xs leading-relaxed">{{ t("chartDesc") }}</CardDescription>
         </div>
         <PanelFilter v-if="dual" v-model:value="panel" />
       </CardHeader>
@@ -205,22 +272,22 @@ const prettyGenerated = computed(() => {
     <div class="mt-4 grid gap-4 xl:grid-cols-2">
       <Card class="surface rounded-2xl border-0 ring-0">
         <CardHeader class="pb-2">
-          <CardTitle class="flex items-center gap-2 text-[16px] font-extrabold">
+          <CardTitle class="flex items-center gap-2 text-base font-extrabold">
             <Gauge class="size-4.5 text-primary" />
             {{ t("dumbbellTitle") }}
           </CardTitle>
-          <CardDescription class="text-[12px]">{{ t("dumbbellSub", { first: first ? roundName(first.round, first.role) : "—", last: last ? roundName(last.round, last.role) : "—" }) }}</CardDescription>
+          <CardDescription class="text-xs">{{ t("dumbbellSub", { first: first ? roundName(first.round, first.role) : "—", last: last ? roundName(last.round, last.role) : "—" }) }}</CardDescription>
         </CardHeader>
         <CardContent><DumbbellChart :panel="panel" /></CardContent>
       </Card>
 
       <Card class="surface rounded-2xl border-0 ring-0">
         <CardHeader class="pb-2">
-          <CardTitle class="flex items-center gap-2 text-[16px] font-extrabold">
+          <CardTitle class="flex items-center gap-2 text-base font-extrabold">
             <Layers class="size-4.5 text-primary" />
             {{ t("judgesTitle") }}
           </CardTitle>
-          <CardDescription class="text-[12px]">{{ t("judgesSub") }}</CardDescription>
+          <CardDescription class="text-xs">{{ t("judgesSub") }}</CardDescription>
         </CardHeader>
         <CardContent><JudgeSeatCards :panel="panel" /></CardContent>
       </Card>
@@ -230,11 +297,11 @@ const prettyGenerated = computed(() => {
     <div class="mt-4 grid gap-4 xl:grid-cols-[1.3fr_.7fr]">
       <Card class="surface rounded-2xl border-0 ring-0">
         <CardHeader class="pb-3">
-          <CardTitle class="flex items-center gap-2 text-[16px] font-extrabold">
+          <CardTitle class="flex items-center gap-2 text-base font-extrabold">
             <Target class="size-4.5 text-primary" />
             {{ t("targetTitle") }}
           </CardTitle>
-          <CardDescription class="text-[12px]">
+          <CardDescription class="text-xs">
             {{ t("targetSub", { target: fmt(data.meta.target), floor: fmt(data.meta.floor), rule: targetRuleLabel(data) }) }}
           </CardDescription>
         </CardHeader>
@@ -243,37 +310,37 @@ const prettyGenerated = computed(() => {
 
       <Card class="surface rounded-2xl border-0 ring-0">
         <CardHeader class="pb-3">
-          <CardTitle class="flex items-center gap-2 text-[16px] font-extrabold">
+          <CardTitle class="flex items-center gap-2 text-base font-extrabold">
             <Activity class="size-4.5 text-primary" />
             {{ t("quickFactsTitle") }}
           </CardTitle>
         </CardHeader>
         <CardContent class="flex flex-col gap-5">
           <div>
-            <p class="text-[11px] font-semibold text-muted-foreground">{{ t("firstToLast") }}</p>
+            <p class="text-xs font-semibold text-muted-foreground">{{ t("firstToLast") }}</p>
             <div class="mt-1.5 flex items-baseline gap-2" dir="ltr">
               <span class="num text-xl font-bold text-muted-foreground/85">{{ fmt(firstHeadline) }}</span>
               <span class="text-muted-foreground/40">→</span>
-              <span class="num text-[30px] font-extrabold leading-none text-primary">{{ fmt(lastHeadline) }}</span>
-              <span v-if="delta !== null" class="num text-[12px] font-bold" :class="delta > 0 ? 'text-[var(--good)]' : delta < 0 ? 'text-[var(--bad)]' : 'text-muted-foreground'">
+              <span class="num text-[32px] font-extrabold leading-none text-primary">{{ fmt(lastHeadline) }}</span>
+              <span v-if="delta !== null" class="num text-xs font-bold" :class="delta > 0 ? 'text-[var(--good)]' : delta < 0 ? 'text-[var(--bad)]' : 'text-muted-foreground'">
                 {{ delta > 0 ? "+" : "" }}{{ fmt(delta) }}
               </span>
             </div>
           </div>
           <div v-if="facts.length" class="flex flex-col gap-3 border-t border-dashed border-border/70 pt-4">
             <div v-for="f in facts" :key="f.label" class="flex items-center justify-between gap-3">
-              <span class="text-[12px] text-muted-foreground">{{ f.label }}</span>
-              <span class="num text-[15px] font-extrabold" :class="f.primary ? 'text-primary' : 'text-foreground'" dir="ltr">{{ f.value }}</span>
+              <span class="text-xs text-muted-foreground">{{ f.label }}</span>
+              <span class="num text-base font-extrabold" :class="f.primary ? 'text-primary' : 'text-foreground'" dir="ltr">{{ f.value }}</span>
             </div>
           </div>
-          <div class="flex flex-wrap items-center gap-2 border-t border-dashed border-border/70 pt-4 text-[11.5px]">
+          <div class="flex flex-wrap items-center gap-2 border-t border-dashed border-border/70 pt-4 text-xs">
             <template v-if="summaryFacts.hasCandidates">
               <span class="rounded-full px-2.5 py-1 font-bold tone-good">{{ t("keptRoundsLabel") }}: {{ summaryFacts.kept }}</span>
               <span class="rounded-full px-2.5 py-1 font-bold tone-bad">{{ t("revertedRoundsLabel") }}: {{ summaryFacts.reverted }}</span>
             </template>
             <span v-else class="text-muted-foreground">{{ t("noRoundsYet") }}</span>
           </div>
-          <div class="flex items-center justify-between gap-3 border-t border-dashed border-border/70 pt-4 text-[11.5px]">
+          <div class="flex items-center justify-between gap-3 border-t border-dashed border-border/70 pt-4 text-xs">
             <span class="text-muted-foreground">{{ t("targetRuleTitle") }}</span>
             <span class="font-bold text-foreground">{{ targetRuleLabel(data) }}</span>
           </div>
@@ -289,12 +356,35 @@ const prettyGenerated = computed(() => {
           :rows="heatmap.rows"
           :columns="heatmap.columns"
           :cells="heatmap.cells"
-          :label="t('heatmapTitle')"
-          :description="t('heatmapSub', { round: roundName(heatmap.round.round, heatmap.round.role) })"
+          :label="data.meta.mode === 'quick' ? t('quickHeatmapTitle') : t('heatmapTitle')"
+          :description="data.meta.mode === 'quick' ? t('quickHeatmapSub', { round: roundName(heatmap.round.round, heatmap.round.role) }) : t('heatmapSub', { round: roundName(heatmap.round.round, heatmap.round.role) })"
           :measure="t('heatmapMeasure')"
           :format="(n: number) => fmt(n)"
         />
-        <div v-else class="rounded-xl border border-dashed border-border p-7 text-center text-[12.5px] text-muted-foreground">{{ t("heatmapEmpty") }}</div>
+        <div v-else class="rounded-xl border border-dashed border-border p-7 text-center text-sm text-muted-foreground">{{ t("heatmapEmpty") }}</div>
+      </CardContent>
+    </Card>
+
+    <!-- Quick mode: average per independent skill -->
+    <Card v-if="quickSkillStats.length" class="surface mt-4 rounded-2xl border-0 ring-0">
+      <CardHeader class="pb-3">
+        <CardTitle class="text-base font-extrabold">{{ t("quickSkillAverageTitle") }}</CardTitle>
+        <CardDescription class="text-xs">
+          {{ t("quickSkillAverageSub", { round: roundName(last?.round ?? "", last?.role) }) }}
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <div class="flex flex-wrap gap-2">
+          <span
+            v-for="s in quickSkillStats"
+            :key="s.skill"
+            class="inline-flex items-center gap-2 rounded-xl border border-border bg-muted/25 px-3 py-2 text-xs"
+          >
+            <span class="font-mono font-bold text-foreground" dir="ltr">{{ s.skill }}</span>
+            <span class="num rounded-lg px-1.5 py-0.5 font-extrabold" :class="s.avg >= 8 ? 'tone-good' : s.avg < 6 ? 'tone-bad' : 'tone-brand'">{{ fmt(s.avg) }}</span>
+            <span class="num text-muted-foreground" dir="ltr">×{{ s.count }}</span>
+          </span>
+        </div>
       </CardContent>
     </Card>
   </div>

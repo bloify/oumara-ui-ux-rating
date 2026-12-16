@@ -82,42 +82,42 @@ function prettyJson(value: unknown): string {
   <section class="surface rounded-2xl p-5 sm:p-6">
     <div class="flex flex-wrap items-start justify-between gap-3">
       <div>
-        <h2 class="flex items-center gap-2 text-[16px] font-extrabold">
+        <h2 class="flex items-center gap-2 text-base font-extrabold">
           <FlaskConical class="size-4.5 text-primary" />
           {{ t("measuredTitle") }}
         </h2>
-        <p class="mt-1.5 max-w-3xl text-[12px] leading-relaxed text-muted-foreground">{{ t("measuredSub") }}</p>
+        <p class="mt-1.5 max-w-3xl text-xs leading-relaxed text-muted-foreground">{{ t("measuredSub") }}</p>
       </div>
     </div>
 
-    <div v-if="!entries.length" class="mt-5 rounded-xl border border-dashed border-border p-7 text-center text-[12.5px] text-muted-foreground">
+    <div v-if="!entries.length" class="mt-5 rounded-xl border border-dashed border-border p-7 text-center text-sm text-muted-foreground">
       {{ t("measuredEmpty") }}
     </div>
 
     <div v-else class="mt-5 flex flex-col gap-7">
       <div v-for="entry in entries" :key="entry.round" class="flex flex-col gap-3">
         <div class="flex flex-wrap items-center gap-2">
-          <h3 class="text-[14px] font-extrabold">{{ roundName(entry.round, entry.role) }}</h3>
-          <span v-if="entry.kept" class="rounded-full px-2 py-0.5 text-[10.5px] font-bold tone-good">{{ t("keptFem") }}</span>
+          <h3 class="text-sm font-extrabold">{{ roundName(entry.round, entry.role) }}</h3>
+          <span v-if="entry.kept" class="rounded-full px-2 py-0.5 text-xs font-bold tone-good">{{ t("keptFem") }}</span>
         </div>
 
         <article v-for="k in entry.kinds" :key="k.kind + entry.round" class="rounded-xl border border-border/80 bg-muted/15 p-4 sm:p-5">
           <div class="flex flex-wrap items-start justify-between gap-2">
             <div>
-              <h4 class="text-[13.5px] font-extrabold">{{ kindLabel(k.kind) }}</h4>
-              <p v-if="summaryOf(k.env)" class="mt-1 text-[12.5px] leading-relaxed text-foreground/90" dir="auto">{{ summaryOf(k.env) }}</p>
+              <h4 class="text-sm font-extrabold">{{ kindLabel(k.kind) }}</h4>
+              <p v-if="summaryOf(k.env)" class="mt-1 text-sm leading-relaxed text-foreground/90" dir="auto">{{ summaryOf(k.env) }}</p>
             </div>
             <div class="flex flex-col items-end gap-1.5">
               <span class="ev-chip" dir="ltr">{{ sourceOf(k.env) }}</span>
-              <span class="text-[10.5px] text-muted-foreground">{{ t("attachedAt") }}: <span dir="ltr">{{ prettyDate(k.env.attachedAt) }}</span></span>
+              <span class="text-xs text-muted-foreground">{{ t("attachedAt") }}: <span dir="ltr">{{ prettyDate(k.env.attachedAt) }}</span></span>
             </div>
           </div>
 
           <template v-if="checksOf(k.env).length">
             <div class="mt-4 overflow-x-auto rounded-xl border border-border/70 bg-background/30">
-              <table class="w-full min-w-[620px] border-collapse text-[12px]">
+              <table class="w-full min-w-[620px] border-collapse text-xs">
                 <thead>
-                  <tr class="text-[10.5px] text-muted-foreground">
+                  <tr class="text-xs text-muted-foreground">
                     <th class="px-3 py-2 text-start font-bold">{{ t("colArea") }}</th>
                     <th class="px-3 py-2 text-start font-bold">{{ t("colCheck") }}</th>
                     <th class="px-3 py-2 text-start font-bold">{{ t("colResult") }}</th>
@@ -127,23 +127,23 @@ function prettyJson(value: unknown): string {
                 <tbody>
                   <tr v-for="(c, i) in checksOf(k.env)" :key="i" class="border-t border-border/55 align-top">
                     <td class="px-3 py-2.5">
-                      <span class="rounded-md border border-border px-1.5 py-0.5 font-mono text-[10.5px] text-muted-foreground" dir="ltr">{{ c.area || "—" }}</span>
+                      <span class="rounded-md border border-border px-1.5 py-0.5 font-mono text-xs text-muted-foreground" dir="ltr">{{ c.area || "—" }}</span>
                     </td>
                     <td class="px-3 py-2.5 font-medium leading-relaxed" dir="auto">
                       <span>{{ c.item || "—" }}</span>
-                      <span v-if="c.note" class="mt-1 block text-[11px] font-normal text-muted-foreground" dir="auto">{{ c.note }}</span>
+                      <span v-if="c.note" class="mt-1 block text-xs font-normal text-muted-foreground" dir="auto">{{ c.note }}</span>
                     </td>
                     <td class="whitespace-nowrap px-3 py-2.5">
-                      <span class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-bold" :class="resClass(c.result)">
+                      <span class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold" :class="resClass(c.result)">
                         <Check v-if="c.result === 'pass'" class="size-3" />
                         <X v-else-if="c.result === 'fail'" class="size-3" />
                         <TriangleAlert v-else-if="c.result === 'warn'" class="size-3" />
                         <Minus v-else class="size-3" />
                         {{ resLabel(c.result) }}
                       </span>
-                      <span v-if="c.severity" class="mt-1 block text-[10px] text-muted-foreground">{{ c.severity }}</span>
+                      <span v-if="c.severity" class="mt-1 block text-xs text-muted-foreground">{{ c.severity }}</span>
                     </td>
-                    <td class="px-3 py-2.5 text-[11.5px] leading-relaxed text-muted-foreground" dir="auto">{{ c.evidence || "—" }}</td>
+                    <td class="px-3 py-2.5 text-xs leading-relaxed text-muted-foreground" dir="auto">{{ c.evidence || "—" }}</td>
                   </tr>
                 </tbody>
               </table>
@@ -151,11 +151,11 @@ function prettyJson(value: unknown): string {
           </template>
 
           <template v-if="measurementsOf(k.env).length">
-            <h5 class="mt-4 text-[12px] font-bold text-foreground/85">{{ t("measurementsTitle") }}</h5>
+            <h5 class="mt-4 text-xs font-bold text-foreground/85">{{ t("measurementsTitle") }}</h5>
             <div class="mt-2 overflow-x-auto rounded-xl border border-border/70 bg-background/30">
-              <table class="w-full min-w-[520px] border-collapse text-[12px]">
+              <table class="w-full min-w-[520px] border-collapse text-xs">
                 <thead>
-                  <tr class="text-[10.5px] text-muted-foreground">
+                  <tr class="text-xs text-muted-foreground">
                     <th class="px-3 py-2 text-start font-bold">{{ t("colName") }}</th>
                     <th class="px-3 py-2 text-start font-bold">{{ t("colValue") }}</th>
                     <th class="px-3 py-2 text-start font-bold">{{ t("colUnit") }}</th>
@@ -170,7 +170,7 @@ function prettyJson(value: unknown): string {
                     <td class="px-3 py-2 text-muted-foreground" dir="ltr">{{ m.unit || "—" }}</td>
                     <td class="px-3 py-2"><span class="ev-chip" dir="ltr">{{ m.selector || "—" }}</span></td>
                     <td class="px-3 py-2">
-                      <span v-if="typeof m.pass === 'boolean'" class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-bold" :class="m.pass ? 'tone-good' : 'tone-bad'">
+                      <span v-if="typeof m.pass === 'boolean'" class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold" :class="m.pass ? 'tone-good' : 'tone-bad'">
                         <Check v-if="m.pass" class="size-3" /><X v-else class="size-3" />
                         {{ m.pass ? t("passWord") : t("failWord") }}
                       </span>
@@ -182,14 +182,14 @@ function prettyJson(value: unknown): string {
             </div>
           </template>
 
-          <p v-if="!checksOf(k.env).length && !measurementsOf(k.env).length" class="mt-3 text-[12px] text-muted-foreground">{{ t("checksEmpty") }}</p>
+          <p v-if="!checksOf(k.env).length && !measurementsOf(k.env).length" class="mt-3 text-xs text-muted-foreground">{{ t("checksEmpty") }}</p>
 
           <details class="group mt-4 rounded-xl border border-border/70 bg-background/25">
-            <summary class="flex cursor-pointer list-none items-center justify-between gap-2 px-3.5 py-2.5 text-[11.5px] font-bold text-muted-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
+            <summary class="flex cursor-pointer list-none items-center justify-between gap-2 px-3.5 py-2.5 text-xs font-bold text-muted-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
               <span class="inline-flex items-center gap-2"><FileJson class="size-3.5" /> {{ t("rawJson") }}</span>
               <ChevronDown class="size-4 transition-transform duration-200 group-open:rotate-180" />
             </summary>
-            <pre class="max-h-80 overflow-auto border-t border-border/60 p-3.5 text-[10.5px] leading-relaxed text-muted-foreground" dir="ltr">{{ prettyJson(k.env) }}</pre>
+            <pre class="max-h-80 overflow-auto border-t border-border/60 p-3.5 text-xs leading-relaxed text-muted-foreground" dir="ltr">{{ prettyJson(k.env) }}</pre>
           </details>
         </article>
       </div>

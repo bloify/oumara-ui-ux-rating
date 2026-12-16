@@ -10,6 +10,7 @@ export interface Seat {
   id: string
   kind: "image" | "skill" | string
   label: string
+  labelEn?: string
   model?: string
   maker?: string
   connector?: string
@@ -25,6 +26,7 @@ export interface SeatStat {
   overall: number
   criteria: Record<string, number>
   owns?: string[]
+  skills?: string[]
 }
 
 export interface IndicatorStat {
@@ -92,12 +94,28 @@ export interface Summary {
   pending?: { seat: string; label?: string; reason?: string }[]
 }
 
+export interface SkillScore {
+  skill: string
+  score: number
+  note: string
+  suggestion: string
+  evidence: string[]
+  confidence?: string
+}
+
+export interface MergedSuggestion {
+  text: string
+  sources: string[]
+}
+
 export interface JudgeScore {
   score: number
   note: string
   suggestion: string
   evidence: string[]
   confidence?: string
+  bySkill?: SkillScore[]
+  mergedSuggestions?: MergedSuggestion[]
 }
 
 export interface JudgeDetail {
@@ -260,6 +278,7 @@ export interface ReportData {
     productBrief: string
     panel: "image" | "skill" | "dual" | string
     runType: "climb" | "review" | string
+    mode?: "deep" | "quick" | string
     language?: string
     target: number
     floor: number
@@ -307,7 +326,15 @@ declare global {
 
 export const report: ReportData | null = typeof window !== "undefined" && window.__OUMARA_REPORT__ ? window.__OUMARA_REPORT__ : null
 
-export function fmt(value: number | null | undefined, digits = 1): string {
+export function isQuick(data: ReportData): boolean {
+  return data.meta.mode === "quick"
+}
+
+export function scorePrecision(data: ReportData = report as ReportData): number {
+  return data?.meta?.mode === "quick" ? 2 : 1
+}
+
+export function fmt(value: number | null | undefined, digits = scorePrecision()): string {
   if (value === null || value === undefined || Number.isNaN(Number(value))) return "—"
   return Number(value).toFixed(digits)
 }

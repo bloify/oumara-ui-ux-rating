@@ -59,9 +59,9 @@ const model = defineModel<string>("value", { default: "all" })
   border: 0;
   background: transparent;
   border-radius: 10px;
-  padding: 6px 14px;
+  padding: 7px 12px;
   font: inherit;
-  font-size: 12.5px;
+  font-size: 14px;
   font-weight: 700;
   line-height: 1.5;
   color: var(--muted-foreground);

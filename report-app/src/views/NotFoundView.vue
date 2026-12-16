@@ -13,7 +13,7 @@ const { t, dir } = useI18n()
         <Compass class="size-6" />
       </div>
       <h1 class="mt-4 text-2xl font-extrabold">{{ t("notFoundTitle") }}</h1>
-      <p class="mt-2 text-[13px] text-muted-foreground">{{ t("notFoundBody") }}</p>
+      <p class="mt-2 text-sm text-muted-foreground">{{ t("notFoundBody") }}</p>
       <Button as-child class="mt-5 h-10 rounded-xl px-4 font-bold">
         <RouterLink to="/" class="inline-flex items-center gap-2">
           <component :is="dir === 'rtl' ? ArrowRight : ArrowLeft" class="size-4" />

@@ -116,7 +116,7 @@ function frameLabel(i: number): string {
       <div v-if="comparable" class="inline-flex rounded-xl border border-border bg-muted/35 p-1" role="group" :aria-label="t('sliderAria')">
         <button
           type="button"
-          class="rounded-lg px-4 py-1.5 text-[12.5px] font-bold transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          class="rounded-lg px-4 py-1.5 text-sm font-bold transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
           :class="showBefore ? 'bg-secondary text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'"
           @click="setPos(100)"
         >
@@ -124,14 +124,14 @@ function frameLabel(i: number): string {
         </button>
         <button
           type="button"
-          class="rounded-lg px-4 py-1.5 text-[12.5px] font-bold transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          class="rounded-lg px-4 py-1.5 text-sm font-bold transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
           :class="!showBefore ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'"
           @click="setPos(0)"
         >
           {{ t("after") }}
         </button>
       </div>
-      <span class="inline-flex items-center gap-1.5 text-[11.5px] text-muted-foreground">
+      <span class="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
         <MoveHorizontal class="size-3.5 shrink-0" />
         {{ comparable ? t("dragHint") : t("singleHint") }}
       </span>
@@ -153,15 +153,15 @@ function frameLabel(i: number): string {
           <img :src="afterFile" :alt="`${t('after')} — ${slot.label}`" class="pointer-events-none absolute inset-0 block h-full w-full object-contain object-top" draggable="false" />
         </div>
 
-        <span class="absolute start-3 top-3 inline-flex rounded-lg border border-border bg-background/80 px-2.5 py-1 text-[11px] font-bold text-foreground backdrop-blur-md">
+        <span class="absolute start-3 top-3 inline-flex rounded-lg border border-border bg-background/80 px-2.5 py-1 text-xs font-bold text-foreground backdrop-blur-md">
           {{ t("before") }} · {{ beforeLabel }}
         </span>
-        <span class="absolute end-3 top-3 inline-flex rounded-lg bg-primary px-2.5 py-1 text-[11px] font-extrabold text-primary-foreground shadow-[0_6px_18px_rgba(255,122,26,0.35)]">
+        <span class="absolute end-3 top-3 inline-flex rounded-lg bg-primary px-2.5 py-1 text-xs font-extrabold text-primary-foreground shadow-[0_6px_18px_rgba(255,122,26,0.35)]">
           {{ t("after") }} · {{ afterLabel }}
         </span>
 
         <div
-          class="absolute inset-y-0 z-10 w-[2px] bg-primary shadow-[0_0_0_1px_rgba(255,122,26,0.25)] outline-none"
+          class="group absolute inset-y-0 z-10 w-[2px] rounded-full bg-primary shadow-[0_0_0_1px_rgba(255,122,26,0.25)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--ring)]"
           :style="{ insetInlineStart: 'var(--pos)' }"
           role="slider"
           tabindex="0"
@@ -174,7 +174,7 @@ function frameLabel(i: number): string {
           @keydown="onKey"
         >
           <span
-            class="absolute left-1/2 top-1/2 grid size-11 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-primary text-primary-foreground shadow-[0_8px_26px_rgba(0,0,0,0.45),0_0_0_6px_rgba(255,122,26,0.22)] transition-transform duration-200 peer-focus-visible:scale-110"
+            class="absolute left-1/2 top-1/2 grid size-11 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-primary text-primary-foreground shadow-[0_8px_26px_rgba(0,0,0,0.45),0_0_0_6px_rgba(255,122,26,0.22)] transition-transform duration-200 group-focus-visible:scale-110 group-focus-visible:ring-[3px] group-focus-visible:ring-[var(--ring)] group-focus-visible:ring-offset-2 group-focus-visible:ring-offset-background"
           >
             <span class="flex items-center" dir="ltr">
               <ChevronLeft class="size-4 -mx-0.5" />
@@ -191,20 +191,20 @@ function frameLabel(i: number): string {
 
     <div class="border-t border-border/70 px-4 py-3.5">
       <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-        <h3 class="text-[13.5px] font-extrabold">{{ slot.label }}</h3>
-        <span class="text-[11.5px] text-muted-foreground">— {{ caption }}</span>
-        <span v-if="slot.kind === 'behavior'" class="rounded-full px-2 py-0.5 text-[10.5px] font-bold tone-brand">{{ t("behaviorStrip") }}</span>
+        <h3 class="text-sm font-extrabold">{{ slot.label }}</h3>
+        <span class="text-xs text-muted-foreground">— {{ caption }}</span>
+        <span v-if="slot.kind === 'behavior'" class="rounded-full px-2 py-0.5 text-xs font-bold tone-brand">{{ t("behaviorStrip") }}</span>
       </div>
-      <p v-if="slot.description" class="mt-1.5 text-[12px] leading-relaxed text-muted-foreground">{{ slot.description }}</p>
-      <p v-if="slot.trigger" class="mt-1 text-[11.5px] text-muted-foreground/85"><span class="font-bold text-foreground/80">{{ t("triggerLabel") }}:</span> {{ slot.trigger }}</p>
+      <p v-if="slot.description" class="mt-1.5 text-xs leading-relaxed text-muted-foreground">{{ slot.description }}</p>
+      <p v-if="slot.trigger" class="mt-1 text-xs text-muted-foreground/85"><span class="font-bold text-foreground/80">{{ t("triggerLabel") }}:</span> {{ slot.trigger }}</p>
 
       <div v-if="maxFrames > 1" class="mt-3 flex flex-wrap items-center gap-1.5">
-        <span class="me-1 text-[11px] text-muted-foreground">{{ t("frameLabel") }}:</span>
+        <span class="me-1 text-xs text-muted-foreground">{{ t("frameLabel") }}:</span>
         <button
           v-for="i in maxFrames"
           :key="i"
           type="button"
-          class="rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          class="rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
           :class="frameIndex === i - 1 ? 'border-[var(--brand-border)] bg-[var(--brand-soft)] text-primary' : 'border-border text-muted-foreground hover:text-foreground'"
           @click="frame = i - 1"
         >

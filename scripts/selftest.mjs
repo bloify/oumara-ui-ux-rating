@@ -95,8 +95,8 @@ function makeEvidence(name, palettes) {
 }
 
 // ---------- fixture project (inventory) ----------
-function makeProject() {
-  const proj = pj(tmp, 'shop');
+function makeProject(name = 'shop') {
+  const proj = pj(tmp, name);
   const w = (rel, txt) => { const p = pj(proj, rel); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, txt, 'utf8'); };
   w('package.json', JSON.stringify({
     name: 'selftest-shop',
@@ -550,12 +550,237 @@ function scenarioResumeAndExisting() {
   ok('reset guard (--yes, council only) + init --force wipes only old council dirs');
 }
 
+// ===========================================================================
+// Scenario 4 — quick mode: one judge per indicator, skill choice once per round,
+// isolated per-skill requests, decimal mean, merged suggestions, quick report
+// ===========================================================================
+function quickConfig(proj, overrides = {}) {
+  return {
+    schema: 'oumara-ui-rating/config@1', slug: 'quick-skill', title: 'تقييم الوضع السريع',
+    runType: 'climb', panel: 'skill', mode: 'quick',
+    productBrief: 'متجر تجريبي لتقييم الوضع السريع.',
+    project: { root: proj, baseUrl: 'http://127.0.0.1:1/', runCommand: 'noop' },
+    scope: {
+      surfaces: [{ id: 'home', name: 'الرئيسية' }, { id: 'cart', name: 'السلة' }],
+      viewports: ['mobile', 'web'], themes: ['light'], states: ['default'], locales: ['ar'], includeBehavior: true,
+    },
+    target: 8.5, floorOffset: 1.5, maxRounds: 3, pauseAfterLosses: 2, noiseFloor: 1.0,
+    requireBehaviorPass: true, checkpoint: 'auto',
+    protected: [], overrides: ['مفيش خصم على prefers-reduced-motion'],
+    seats: [
+      { id: 'craft', kind: 'skill', label: 'Craft', connector: 'subagent', skills: ['ui-polish', 'design-tokens', 'ui-ux-pro-max'], owns: ['hierarchy', 'layout', 'typography', 'color_theme', 'consistency'] },
+      { id: 'beh', kind: 'skill', label: 'Behavior', connector: 'subagent', skills: ['ux-check', 'motion'], owns: ['behavior', 'affordance'] },
+      { id: 'ar', kind: 'skill', label: 'Arabic', connector: 'subagent', skills: ['arabic-ui', 'rtl-ui', 'ux-writing'], owns: ['copy_rtl'] },
+      { id: 'acc', kind: 'skill', label: 'Access', connector: 'subagent', skills: ['mobile-native', 'allyward'], owns: ['a11y', 'responsive'] },
+    ],
+    ...overrides,
+  };
+}
+function writeQuickChoices(prep, pools, { singleCriteria = [], twoPerCrit = true } = {}) {
+  for (const t of prep.choiceTasks) {
+    const pool = pools[t.criterion];
+    const skills = singleCriteria.includes(t.criterion) || !twoPerCrit || pool.length < 2 ? [pool[0]] : [pool[0], pool[1]];
+    write(t.output, { schema: 'oumara-ui-rating/skill-choice@1', criterion: t.criterion, skills, reason: 'اختيار تجربة' });
+  }
+}
+function writeQuickSkillResults(tasks, { high = 8.5, low = 8, singleScore = 7.5, suggestionFor = null } = {}) {
+  const perCrit = {};
+  for (const t of tasks) (perCrit[t.criterion] ||= []).push(t);
+  for (const [crit, arr] of Object.entries(perCrit)) {
+    arr.forEach((t, i) => {
+      const score = arr.length === 1 ? singleScore : i === 0 ? high : low;
+      const suggestion = suggestionFor ? suggestionFor(crit, t.skill, i, arr.length) : `اقتراح ${t.skill} لـ ${crit}`;
+      write(t.output, {
+        schema: 'oumara-ui-rating/skill-score@1', criterion: crit, skill: t.skill, score,
+        note: `ملاحظة ${t.skill} على ${crit}`, suggestion, evidence: ['src/App.tsx:1'],
+        confidence: 'high', blockers: [], gaps: [],
+      });
+    });
+  }
+}
+function scenarioQuickMode() {
+  const proj = makeProject('shop-quick');
+  const ev00 = makeEvidence('q-r00', [[25, 35, 70], [45, 65, 95]]);
+  const ev01 = makeEvidence('q-r01', [[35, 85, 125], [55, 125, 155]]);
+  const dir = pj(tmp, 'councils', 'quick-skill');
+  const cfgPath = pj(tmp, 'configs', 'quick-skill.json');
+  write(cfgPath, quickConfig(proj));
+  const init = cli(['init', dir, '--config', cfgPath]);
+  assert(init.mode === 'quick' && init.quickPools.hierarchy.length === 3, 'init should expose quick mode + pools');
+
+  // --- baseline 00: prepare → choice judge pending → expand → independent skill requests → ingest
+  const prep00 = cli(['prepare', dir, '00', '--evidence', ev00]);
+  assert(prep00.mode === 'quick' && prep00.choiceTasks.length === 10, 'quick prepare should create 10 choice tasks (one per indicator)');
+  assert(prep00.scoreTasks.length === 0, 'skill-only quick prepare has no image score tasks');
+  assert(cli(['status', dir]).inProgress.phase === 'choice', 'status should show choice phase');
+  const beforeChoices = cli(['ingest', dir, '00']);
+  assert(beforeChoices.complete === false && beforeChoices.pending.length === 10, 'ingest before choices should be pending for all 10 indicators');
+
+  // measure BEFORE expand: measured must flow into later skill packages
+  const a11yFile = pj(tmp, 'quick-a11y.json');
+  write(a11yFile, { source: 'selftest', summary: 'a11y', checks: [{ area: 'contrast', item: 'نص', result: 'pass', evidence: '.x' }] });
+  cli(['measure', dir, '00', '--kind', 'a11y', '--file', a11yFile, '--source', 'selftest']);
+
+  // every indicator judge answers the once-per-round question (one criterion picks one skill only)
+  writeQuickChoices(prep00, init.quickPools, { singleCriteria: ['copy_rtl'] });
+  const progExpand = cli(['progress', dir, '00']);
+  assert(progExpand.mode === 'quick' && progExpand.phase === 'expand', 'progress should ask for expand after all choices are in');
+  assert(cli(['status', dir]).inProgress.phase === 'expand', 'status should point to expand phase');
+
+  const exp00 = cli(['expand', dir, '00']);
+  const expectedTasks = 9 * 2 + 1;
+  assert(exp00.skillTasks.length === expectedTasks && exp00.generated === expectedTasks, `expand should create ${expectedTasks} independent skill tasks (got ${exp00.skillTasks.length})`);
+  const expAgain = cli(['expand', dir, '00']);
+  assert(expAgain.generated === 0 && expAgain.skillTasks.length === expectedTasks, 'expand should be idempotent');
+  const firstTask = exp00.skillTasks[0];
+  const firstPkg = firstTask.packageDir;
+  assert(fs.existsSync(pj(firstPkg, 'measured', 'a11y.json')), 'measured attached before expand must be in every skill package');
+  const taskMd = fs.readFileSync(firstTask.task, 'utf8');
+  assert(taskMd.includes(firstTask.skill) && taskMd.includes(`criterion`) && taskMd.includes('مستقل'), 'skill task must be isolated + single-skill + single-criterion');
+  assert(cli(['status', dir]).inProgress.phase === 'skills', 'status should show skills phase after expand');
+
+  // measure AFTER expand: must also be copied into already-generated skill packages
+  const behFile = pj(tmp, 'quick-behavior.json');
+  write(behFile, { source: 'selftest', summary: 'behavior', checks: [{ area: 'keyboard', item: 'Tab', result: 'pass', evidence: 'kbd' }] });
+  const measAfter = cli(['measure', dir, '00', '--kind', 'behavior', '--file', behFile, '--source', 'selftest']);
+  assert(measAfter.inJudgePackages.length === expectedTasks && fs.existsSync(pj(firstPkg, 'measured', 'behavior.json')), 'measure after expand must copy into all expanded skill packages');
+
+  // partial skill results → pending lists missing skill only
+  for (const t of exp00.skillTasks.slice(1)) {
+    write(t.output, {
+      schema: 'oumara-ui-rating/skill-score@1', criterion: t.criterion, skill: t.skill, score: 8,
+      note: 'ملاحظة', suggestion: 'اقتراح', evidence: ['f01.png'], confidence: 'high', blockers: [], gaps: [],
+    });
+  }
+  const partial = cli(['ingest', dir, '00']);
+  assert(partial.complete === false && partial.pending.length === 1, 'quick ingest should wait for the missing skill result');
+  // finish the remaining skill with tailored scores/suggestions:
+  // hierarchy: both skills give the SAME suggestion (must merge into 1 with 2 sources); layout: distinct suggestions
+  writeQuickSkillResults(exp00.skillTasks, {
+    high: 8.5, low: 8, singleScore: 7.5,
+    suggestionFor: (crit, skill, i, n) => crit === 'hierarchy' ? 'وحّد أحجام العناوين في سلم واضح' : crit === 'layout' ? `إصلاح ${i === 0 ? 'المسافات الرأسية' : 'محاذاة الشبكة'} (${skill})` : `اقتراح ${skill} لـ ${crit}`,
+  });
+  const ing00 = cli(['ingest', dir, '00']);
+  assert(ing00.complete === true && ing00.mode === 'quick', 'quick ingest 00 should complete');
+  assert(ing00.headline === 8.18, `quick decimal mean expected 8.18, got ${ing00.headline}`);
+  const sum00 = read(pj(dir, 'rounds', 'round-00', 'summary.json'));
+  assert(sum00.indicators.hierarchy.mean === 8.25, 'indicator mean must be decimal average (8.25), not rounded to 0.5');
+  assert(sum00.seats.length === 10 && sum00.seats.every((s) => s.owns.length === 1), 'quick summary should have 10 indicator units');
+  const detH = read(pj(dir, 'rounds', 'round-00', 'judges', 'q-skill-hierarchy.json'));
+  const hScore = detH.scores.hierarchy;
+  assert(hScore.score === 8.25 && hScore.bySkill.length === 2, 'hierarchy aggregate should keep both skill results + decimal mean');
+  assert(hScore.mergedSuggestions.length === 1 && hScore.mergedSuggestions[0].sources.length === 2, 'duplicate suggestions must be merged with both sources');
+  const detL = read(pj(dir, 'rounds', 'round-00', 'judges', 'q-skill-layout.json'));
+  assert(detL.scores.layout.mergedSuggestions.length === 2, 'distinct suggestions must stay separate');
+  assert(read(pj(dir, 'rounds', 'round-00', 'judges', 'q-skill-copy_rtl.json')).scores.copy_rtl.bySkill.length === 1, 'single-skill choice should remain one skill result');
+  ok('quick prepare/choice/expand/measure/ingest (decimal mean, per-skill results, merged advice)');
+
+  // --- baseline 00b repeats the same quick pipeline; noise uses decimal deltas
+  const prepB = cli(['prepare', dir, '00b']);
+  assert(prepB.choiceTasks.length === 10 && prepB.scoreTasks.length === 0, 'quick 00b prepare should recreate choice tasks');
+  writeQuickChoices(prepB, init.quickPools, { singleCriteria: ['copy_rtl'] });
+  const expB = cli(['expand', dir, '00b']);
+  assert(fs.existsSync(pj(expB.skillTasks[0].packageDir, 'measured', 'a11y.json')), '00b must inherit measured evidence from 00');
+  writeQuickSkillResults(expB.skillTasks, {
+    high: 8.5, low: 8, singleScore: 7.5,
+    suggestionFor: (crit, skill, i) => crit === 'hierarchy' ? 'وحّد أحجام العناوين في سلم واضح' : crit === 'layout' ? `إصلاح ${i === 0 ? 'المسافات الرأسية' : 'محاذاة الشبكة'} (${skill})` : `اقتراح ${skill} لـ ${crit}`,
+  });
+  const ingB = cli(['ingest', dir, '00b']);
+  assert(ingB.complete === true && ingB.headline === 8.18, 'quick 00b headline should match 00');
+  const nz = cli(['noise', dir]);
+  assert(nz.noise === 1 && nz.maxDelta === 0 && read(pj(dir, 'state.json')).keptRound === '00', 'quick noise should use floor 1.0 with identical scores');
+  ok('quick 00b recheck + noise (decimal precision, kept round 00)');
+
+  // --- candidate 01: all criteria with 2 skills, every skill improved → decimal 8.75 → keep → target achieved
+  const prep01 = cli(['prepare', dir, '01', '--evidence', ev01]);
+  writeQuickChoices(prep01, init.quickPools, { singleCriteria: [] });
+  const exp01 = cli(['expand', dir, '01']);
+  assert(exp01.skillTasks.length === 20, 'candidate quick round should create 20 independent skill tasks');
+  writeQuickSkillResults(exp01.skillTasks, { high: 9, low: 8.5, singleScore: 8.5, suggestionFor: (crit, skill) => `تحسين ${skill} لمؤشر ${crit}` });
+  const ing01 = cli(['ingest', dir, '01']);
+  assert(ing01.complete === true && ing01.headline === 8.75, `candidate quick headline expected 8.75, got ${ing01.headline}`);
+  const dec01 = cli(['decide', dir, '01', '--changes', 'إصلاحات الوضع السريع']);
+  assert(dec01.outcome === 'keep' && dec01.computedOutcome === 'keep', 'quick candidate with all indicators improved should be kept');
+  const diff01 = read(pj(dir, 'rounds', 'round-01', 'decision.json')).diff;
+  assert(diff01.seatDeltas.length === 10 && diff01.regressions.length === 0 && diff01.improvements.length === 10, 'quick diff should compare the 10 indicator units');
+  const qb = pj(tmp, 'quick-bp.json');
+  write(qb, behaviorChecks());
+  cli(['behavior', dir, '01', '--file', qb]);
+  const target = cli(['target', dir, '01']);
+  assert(target.achieved === true && target.headline === 8.75, 'quick target should be achieved with decimal mean 8.75');
+  ok('quick candidate round: diff/decide/behavior/target (decimal 8.75 achieved)');
+
+  // --- quick report: meta.mode, 10 indicator judges, per-skill detail + merged suggestions
+  const rep = cli(['report', dir]);
+  assert(rep.ok === true, 'quick report generation failed');
+  const rdata = read(pj(dir, 'report', 'report-data.json'));
+  assert(rdata.meta.mode === 'quick' && rdata.seats.length === 10 && rdata.seats.every((s) => s.id.startsWith('q-skill-')), 'quick report should list 10 indicator judges');
+  const rH = rdata.rounds.find((r) => r.round === '00').details['q-skill-hierarchy'].scores.hierarchy;
+  assert(rH.bySkill.length === 2 && rH.mergedSuggestions.length === 1 && rH.mergedSuggestions[0].sources.length === 2, 'quick report detail must include all skill results + merged advice');
+  assert(rdata.meta.achieved === true && fs.existsSync(pj(dir, 'report', 'index.html')), 'quick report should be achieved and static-output ready');
+  ok('quick report data (mode, 10 indicator judges, bySkill, merged suggestions)');
+
+  // --- image-only quick mode: 10 independent image indicator judges, no choices, no expand needed
+  const edir = pj(tmp, 'councils', 'quick-image');
+  const ekPath = pj(tmp, 'configs', 'quick-image.json');
+  write(ekPath, quickConfig(proj, {
+    slug: 'quick-image', panel: 'image',
+    seats: [{ id: 'img', kind: 'image', label: 'Image Judge', connector: 'subagent', compare: false }],
+  }));
+  const einit = cli(['init', edir, '--config', ekPath]);
+  assert(einit.mode === 'quick' && einit.activeSeats.length === 1, 'image quick init ok');
+  const eprep = cli(['prepare', edir, '00', '--evidence', ev00]);
+  assert(eprep.choiceTasks.length === 0 && eprep.scoreTasks.length === 10, 'image quick prepare should create 10 direct image judge tasks');
+  assert(cli(['progress', edir, '00']).phase === 'skills' && cli(['progress', edir, '00']).image.pending.length === 10, 'image quick progress should list 10 pending image indicator judges');
+  for (const t of eprep.scoreTasks) {
+    write(t.output, {
+      schema: 'oumara-ui-rating/judge-score@1', seat: t.seat,
+      scores: { [t.criterion]: { score: 8.5, note: 'ملاحظة صورة', suggestion: 'اقتراح صورة', evidence: ['f01.png'], confidence: 'high' } },
+      verdict: 'حكم صورة', topFixes: ['إصلاح'], blockers: [], gaps: [],
+    });
+  }
+  const eing = cli(['ingest', edir, '00']);
+  assert(eing.complete === true && eing.headline === 8.5, 'image quick ingest should complete with 10 indicator judges');
+  const esum = read(pj(edir, 'rounds', 'round-00', 'summary.json'));
+  assert(esum.seats.length === 10 && esum.seats.every((s) => s.kind === 'image' && s.owns.length === 1), 'image quick summary should have 10 image indicator units');
+  ok('quick image panel: 10 independent image indicator judges');
+
+  // --- dual quick: skill choice + independent skills + independent image judges on the same 10 indicators
+  const ddir = pj(tmp, 'councils', 'quick-dual');
+  const dkPath = pj(tmp, 'configs', 'quick-dual.json');
+  write(dkPath, quickConfig(proj, {
+    slug: 'quick-dual', panel: 'dual',
+    seats: [{ id: 'img', kind: 'image', label: 'Image Judge', connector: 'subagent', compare: false }, ...quickConfig(proj).seats],
+  }));
+  const dinit = cli(['init', ddir, '--config', dkPath]);
+  const dprep = cli(['prepare', ddir, '00', '--evidence', ev00]);
+  assert(dprep.choiceTasks.length === 10 && dprep.scoreTasks.length === 10, 'dual quick prepare should create 10 choice + 10 image tasks');
+  writeQuickChoices(dprep, dinit.quickPools, { twoPerCrit: false });
+  const dexp = cli(['expand', ddir, '00']);
+  assert(dexp.skillTasks.length === 10, 'dual quick expand should create 10 single-skill tasks');
+  writeQuickSkillResults(dexp.skillTasks, { high: 8.5, low: 8, singleScore: 8.5 });
+  for (const t of dprep.scoreTasks) {
+    write(t.output, {
+      schema: 'oumara-ui-rating/judge-score@1', seat: t.seat,
+      scores: { [t.criterion]: { score: 9, note: 'ملاحظة صورة', suggestion: 'اقتراح صورة', evidence: ['f01.png'], confidence: 'high' } },
+      verdict: 'حكم صورة', topFixes: ['إصلاح'], blockers: [], gaps: [],
+    });
+  }
+  const ding = cli(['ingest', ddir, '00']);
+  const dsum = read(pj(ddir, 'rounds', 'round-00', 'summary.json'));
+  assert(ding.complete === true && dsum.seats.length === 20, 'dual quick summary should contain 10 skill + 10 image indicator units');
+  assert(ding.headline === 8.75 && Math.abs(dsum.indicators.hierarchy.mean - 8.75) < 1e-9, 'dual quick indicator mean should average skill 8.5 and image 9.0 → 8.75');
+  assert(dsum.panels.skill.mean === 8.5 && dsum.panels.image.mean === 9, 'dual quick panels should report separate decimal means');
+  ok('quick dual panel: skills + images both judged per indicator with decimal means');
+}
+
 // ---------- driver ----------
 try {
   tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'oumara-rating-selftest-'));
   scenarioDualClimb();
   scenarioReviewAndEdge();
   scenarioResumeAndExisting();
+  scenarioQuickMode();
   console.log(`\nSELFTEST PASSED (${checks} checks)`);
 } catch (e) {
   console.error(`\nSELFTEST FAILED: ${e && e.message ? e.message : String(e)}`);

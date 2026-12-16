@@ -69,22 +69,23 @@ if (!report) {
       <div class="flex min-h-screen flex-col lg:ps-64">
         <header
           class="sticky top-0 z-20 border-b border-border/70 bg-background/78 backdrop-blur-xl"
+          style="padding-top: env(safe-area-inset-top, 0px)"
         >
           <div class="mx-auto flex h-16 w-full max-w-[1320px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-10">
             <div class="flex min-w-0 items-center gap-2.5">
               <Sheet v-model:open="mobileOpen">
                 <SheetTrigger as-child>
-                  <Button variant="outline" size="icon" class="size-9 rounded-xl lg:hidden" :aria-label="t('openMenu')">
-                    <Menu class="size-4" />
+                  <Button variant="outline" size="icon" class="size-11 rounded-xl lg:hidden" :aria-label="t('openMenu')">
+                    <Menu class="size-5" />
                   </Button>
                 </SheetTrigger>
-                <SheetContent :side="sheetSide" class="w-[280px] p-0 sm:max-w-[300px]" @open-auto-focus="onSheetOpenFocus">
+                <SheetContent :side="sheetSide" class="w-[280px] p-0 pb-[env(safe-area-inset-bottom,0px)] sm:max-w-[300px]" :close-label="t('closeMenu')" @open-auto-focus="onSheetOpenFocus">
                   <SheetTitle class="sr-only">OUMARA</SheetTitle>
                   <SheetDescription class="sr-only">{{ t("mainNav") }}</SheetDescription>
                   <AppSidebar @navigate="mobileOpen = false" />
                 </SheetContent>
               </Sheet>
-              <div class="flex min-w-0 items-center gap-2 text-[13px] font-medium text-muted-foreground">
+              <div class="flex min-w-0 items-center gap-2 text-sm font-medium text-muted-foreground">
                 <span class="hidden font-extrabold tracking-[0.12em] text-primary sm:inline">OUMARA</span>
                 <span class="hidden text-muted-foreground/50 sm:inline">/</span>
                 <span class="truncate text-foreground">{{ currentTitle }}</span>
@@ -94,24 +95,24 @@ if (!report) {
             <div class="flex items-center gap-1.5 sm:gap-2">
               <DropdownMenu>
                 <DropdownMenuTrigger as-child>
-                  <Button variant="outline" size="sm" class="h-9 gap-2 rounded-xl px-2.5 sm:px-3" :aria-label="t('switchLang')">
+                  <Button variant="outline" size="sm" class="h-11 gap-2 rounded-xl px-2.5 sm:px-3" :aria-label="`${locale === 'ar' ? 'العربية' : 'English'} — ${t('switchLangAria')}`">
                     <Languages class="size-4" />
-                    <span class="text-[12.5px] font-bold">{{ locale === "ar" ? "العربية" : "English" }}</span>
+                    <span class="text-xs font-bold">{{ locale === "ar" ? "العربية" : "English" }}</span>
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" class="w-44 rounded-xl">
-                  <DropdownMenuLabel class="text-[11px] text-muted-foreground">
+                  <DropdownMenuLabel class="text-xs text-muted-foreground">
                     {{ locale === "ar" ? "لغة التقرير" : "Report language" }}
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem class="cursor-pointer gap-2 rounded-lg" @click="setLocale('ar')">
                     <span class="flex-1 font-semibold">العربية</span>
-                    <span class="text-[10px] text-muted-foreground">RTL</span>
+                    <span class="text-xs text-muted-foreground">RTL</span>
                     <Check v-if="locale === 'ar'" class="size-4 text-primary" />
                   </DropdownMenuItem>
                   <DropdownMenuItem class="cursor-pointer gap-2 rounded-lg" @click="setLocale('en')">
                     <span class="flex-1 font-semibold">English</span>
-                    <span class="text-[10px] text-muted-foreground">LTR</span>
+                    <span class="text-xs text-muted-foreground">LTR</span>
                     <Check v-if="locale === 'en'" class="size-4 text-primary" />
                   </DropdownMenuItem>
                 </DropdownMenuContent>
@@ -122,12 +123,12 @@ if (!report) {
                   <Button
                     variant="outline"
                     size="icon"
-                    class="size-9 rounded-xl"
+                    class="size-11 rounded-xl"
                     :aria-label="themeLabel"
                     @click="toggleTheme"
                   >
-                    <Sun v-if="theme === 'dark'" class="size-4" />
-                    <Moon v-else class="size-4" />
+                    <Sun v-if="theme === 'dark'" class="size-5" />
+                    <Moon v-else class="size-5" />
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent>{{ themeLabel }}</TooltipContent>
@@ -146,10 +147,10 @@ if (!report) {
 
         <footer class="border-t border-border/60 py-5">
           <div
-            class="mx-auto flex w-full max-w-[1320px] flex-col items-center justify-between gap-2 px-4 text-[11px] text-muted-foreground sm:flex-row sm:px-6 lg:px-10"
+            class="mx-auto flex w-full max-w-[1320px] flex-col items-center justify-between gap-2 px-4 text-xs text-muted-foreground sm:flex-row sm:px-6 lg:px-10"
           >
             <span>{{ t("footerTech") }}</span>
-            <span class="num text-[10.5px] opacity-80">{{ report.generatedAt }}</span>
+            <span class="num text-xs opacity-80">{{ report.generatedAt }}</span>
           </div>
         </footer>
       </div>

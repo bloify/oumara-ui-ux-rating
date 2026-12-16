@@ -1,6 +1,6 @@
 ---
 name: oumara-ui-ux-rating
-description: "Rates and improves UI/UX in blind, auditable rounds. Asks which surfaces/flows/elements to rate (or all), the goal (target score or number of rounds), then captures full evidence — light/dark, mobile/tablet/web, every state, overlays/drawers and behavior strips — and sends it to a fresh, independent council of 3–5 judges. Judges can be vision subagents (image panel), fresh subagents that load your installed UI/UX skills and audit code + live app (skill panel: ui-ux-pro-max, ui-polish, design-tokens, ux-check, ui-ux-active, ui-ux-passive, motion, arabic-ui, rtl-ui, mobile-native, break-ui, allyward…), or both (dual panel); external/MCP/manual judges use the same JSON protocol. Every judge scores 10 fixed indicators out of 10 with note + suggestion + evidence; target = panel mean ≥ goal + per-indicator floor + no blockers/gaps + behavior pass. Two-pass baseline measures judge noise; every round is a fresh blind score + blind A/B pick, and a round is kept only if a strict majority prefers it with no regression beyond noise — otherwise reverted (never patched forward). Includes an interactive bilingual Arabic-first (RTL) / English (LTR) report app built with Vue 3, shadcn-vue, UISet, UI SDK, Lucide Vue and Vue Router 4 (dark/light themes, prebuilt offline in report-app/dist): before / what changed / after slider, score-per-round line with spread band, per-indicator and per-judge first→last charts, judge × indicator heatmap, judge notes, behavior pass and measured evidence. Resumes existing councils from the exact step where work stopped (pending judges, ingest, decide, behavior pass, target, next round, report) and, when old council work exists for the project, asks the user first whether to continue on it, delete it and start over, or keep it and create a new copy. Speaks Egyptian Arabic and stops to ask 'تقصد كذا ولا كذا؟' whenever anything is ambiguous. Use for: تقييم واجهة، قيّم الشاشات، تقييم UI/UX، تحسين التصميم بجولات، لجنة حكام، حكم على الواجهات، قبل وبعد، درجة من 10، design hillclimb, council review, UI/UX scorecard, screenshot review, rate my app UI, before-after design report."
+description: "Rates and improves UI/UX in blind, auditable rounds, in two judging modes explained at intake: Deep Mode (deep — 3–5 expert judges per panel, each loads all its skills once per indicator) and Quick Mode (quick — one judge per indicator asks once per round whether to answer with one skill or more; each chosen skill answers in its own isolated request; indicator score = decimal mean of skill scores; the report shows every skill's result plus deduplicated merged advice; image panel uses one independent image judge per indicator). Both modes keep the same 10 fixed indicators and work for skill and image panels. Asks which surfaces/flows/elements to rate (or all), the goal (target score or number of rounds), then captures full evidence — light/dark, mobile/tablet/web, every state, overlays/drawers and behavior strips — and sends it to a fresh, independent council of 3–5 judges. Judges can be vision subagents (image panel), fresh subagents that load your installed UI/UX skills and audit code + live app (skill panel: ui-ux-pro-max, ui-polish, design-tokens, ux-check, ui-ux-active, ui-ux-passive, motion, arabic-ui, rtl-ui, mobile-native, break-ui, allyward…), or both (dual panel); external/MCP/manual judges use the same JSON protocol. Every judge scores 10 fixed indicators out of 10 with note + suggestion + evidence; target = panel mean ≥ goal + per-indicator floor + no blockers/gaps + behavior pass. Two-pass baseline measures judge noise; every round is a fresh blind score + blind A/B pick, and a round is kept only if a strict majority prefers it with no regression beyond noise — otherwise reverted (never patched forward). Includes an interactive bilingual Arabic-first (RTL) / English (LTR) report app built with Vue 3, shadcn-vue, UISet, UI SDK, Lucide Vue and Vue Router 4 (dark/light themes, prebuilt offline in report-app/dist): before / what changed / after slider, score-per-round line with spread band, per-indicator and per-judge first→last charts, judge × indicator heatmap, judge notes, behavior pass and measured evidence. Resumes existing councils from the exact step where work stopped (pending judges, ingest, decide, behavior pass, target, next round, report) and, when old council work exists for the project, asks the user first whether to continue on it, delete it and start over, or keep it and create a new copy. Speaks Egyptian Arabic and stops to ask 'تقصد كذا ولا كذا؟' whenever anything is ambiguous. Use for: تقييم واجهة، قيّم الشاشات، تقييم UI/UX، تحسين التصميم بجولات، لجنة حكام، حكم على الواجهات، قبل وبعد، درجة من 10، design hillclimb, council review, UI/UX scorecard, screenshot review, rate my app UI, before-after design report."
 ---
 
 # OUMARA — UI & UX Rating
@@ -33,6 +33,21 @@ description: "Rates and improves UI/UX in blind, auditable rounds. Asks which su
 10. **الصدق في التقرير.** متقولش «اتحقق» إلا لو `target` رجّع `achieved: true`. قول اللي اترجع واللي لسه ناقص، وسجّل أي تجاوز يدوي بسببه.
 11. **تحديث لحظي + Checkpoint بين الجولات.** كل ما حاكم يخلص، ابعت للمستخدم سطر واحد قصير جدًا عن اللي بيحصل (مثلاً «✅ الحاكم 1/3 خلص — فاضل 2»). وبين كل جولة واللي بعدها، اقترح على المستخدم يكمل ولا يقف (توصية واضحة + سؤال) واستنّى رده، إلا لو المستخدم قال «لفّ لحد ما توصل» أو `checkpoint: "auto"` (شوف الخطوة 4).
 
+## الوضعين: العميق (deep) ولا السريع (quick) — وضّح للمستخدم في الأول
+
+**لازم تشرح الفرق للمستخدم في الـ intake وتسأله يختار واحد قبل ما تكتب `config.json`.** الاتنين فيهم نفس **10 مؤشرات ثابتة** ونفس قواعد الضوضاء/`decide`/Behavior pass/الهدف المركّب، والاتنين شغالين للجنتين: **المهارات** و**الصور**.
+
+| | الوضع العميق `mode: "deep"` (الافتراضي) | الوضع السريع `mode: "quick"` |
+|---|---|---|
+| **الحكام** | 3–5 كراسي لكل لجنة؛ كل كرسي يملك مجموعة مؤشرات ويحمّل كل مهاراته مرة واحدة ويطلع حكم واحد لكل مؤشر. | لكل مؤشر **حاكم مستقل** (10 مؤشرات). للمهارات: الحاكم بيتسأل **مرة واحدة في الجولة**: «هتجاوب بمهارة واحدة ولا أكتر؟» وبعدها كل مهارة تجاوب في **طلب مستقل معزول**. للصور: **حاكم صور مستقل لكل مؤشر**. |
+| **الدرجة** | درجة كل مؤشر من الكرسي صاحب المؤشر (خطوات 0.5). | للمهارات: **متوسط عشري** (منزلتين، مش متقرّب لـ 0.5) لدرجات المهارات المستقلة. للصور: درجة حاكم الصورة المستقل. |
+| **النصائح** | مقترح واحد لكل مؤشر من الكرسي. | التقرير يعرض **نتيجة كل مهارة لوحدها** (درجة + ملاحظة + مقترح + أدلة) + **كل النصائح** بعد إزالة المتكرر ودمج المتشابه منها مع مصدر كل نصيحة. |
+| **التقرير** | مصفوفة حكام × مؤشرات، وكارت لكل كرسي. | كارت لكل مؤشر + داخله نتائج المهارات المستقلة والنصائح المدموجة، ومصفوفة **مؤشرات × مهارات مستقلة**. |
+| **مناسب لمين** | حكم خبير مدمج متعدد المهارات وعدد طلبات أقل. | شفافية كاملة لكل مهارة ورأي مستقل لكل مؤشر. |
+
+- الوضع بيتحدد في `config.json` (`"mode": "deep"` أو `"mode": "quick"`). **ممنوع تغيير الوضع في نص الـ climb** بدون baseline مزدوج جديد. المجالس القديمة من غير `mode` بتتعامل `deep` تلقائياً.
+- في الوضع السريع، `seats` في الـ config هي **مصادر المهارات**: كل مؤشر لازم يكون له مهارة واحدة على الأقل ضمن skill seats النشطة (الـ CLI بيوزّع المهارات على المؤشرات حسب `owns`).
+
 ## الخطوة 0 — جهّز نفسك
 
 1. اقرأ المرجع اللي هتحتاجه في الخطوة الحالية (مش لازم كله مرة واحدة).
@@ -57,16 +72,19 @@ description: "Rates and improves UI/UX in blind, auditable rounds. Asks which su
 1. **نطاق التقييم:** اختار من الجرد (أرقام) أو «الكل».
 2. **نوع التشغيل:** `climb` (جولات تحسين لحد هدف) ولا `review` (تقييم واحد وتقرير بدون تعديل)؟
 3. **الهدف (لو climb):** درجة الهدف (مثلاً 8.5) + الأرضية (افتراضي 1.5 تحت الهدف) + **عدد الجولات** (سقف، افتراضي 6) + وقفة بعد جولتين خسارة (افتراضي 2). لو المستخدم قال "جولات ثابتة" حدد العدد؛ لو قال "لحد ما أوصل" استخدم الهدف + السقف.
-4. **اللجنة:** صور / مهارات / **مزدوجة** (المرشّح لو الكود متاح) + عدد الحكام (3 أو 5).
-   - **لجنة الصور:** اقترح 3–5 موديلات بتفهم صور من المتاح عند المستخدم (مش من دماغك)، متنوّعة العائلات، ومستبعد عائلة موديلك الأساسي؛ المستخدم يختار.
-   - **لجنة المهارات:** اقترح 3–5 كراسي من المهارات المتثبتة (شوف `skill-bench.md` + `doctor`) بجدول: الكرسي، مهاراته، المؤشرات اللي يملكها.
+4. **وضع الحكم — اختار واعرف الفرق:** اعرض جدول المقارنة اللي فوق باختصار واسأل: **«الوضع العميق (حكام خبراء متعددي المهارات + حكم واحد لكل مؤشر) ولا الوضع السريع (حاكم لكل مؤشر + سؤال مرة واحدة في الجولة: مهارة واحدة ولا أكتر، وكل مهارة تجاوب لوحدها، والتقرير يعرض كل النتائج والنصائح المدموجة)؟»** — 10 مؤشرات ثابتة في الحالتين، والوضعين شغالين للمهارات والصور. حط الاختيار في `mode`.
+5. **اللجنة:** صور / مهارات / **مزدوجة** (المرشّح لو الكود متاح) + عدد الحكام (3 أو 5) في الوضع العميق، أو **مصادر المهارات** (المهارات المتاحة لكل مؤشر) في الوضع السريع.
+   - **لجنة الصور (عميق):** اقترح 3–5 موديلات بتفهم صور من المتاح عند المستخدم (مش من دماغك)، متنوّعة العائلات، ومستبعد عائلة موديلك الأساسي؛ المستخدم يختار.
+   - **لجنة الصور (سريع):** 10 حكام صور مستقلين (واحد لكل مؤشر) — مش محتاج تختار موديلات متعددة.
+   - **لجنة المهارات (عميق):** اقترح 3–5 كراسي من المهارات المتثبتة (شوف `skill-bench.md` + `doctor`) بجدول: الكرسي، مهاراته، المؤشرات اللي يملكها.
+   - **لجنة المهارات (سريع):** اقترح مصدر المهارات لكل مؤشر (المهارات المتاحة للمؤشر الواحد؛ الحاكم هو اللي هيختار منها مرة واحدة في الجولة). نفس بنية `seats` (skills + owns) والـ CLI بيحسب `quickPools`.
    - **connector** لكل كرسي: `subagent` (افتراضي) / `mcp` (أداة خارجية موجودة) / `manual` (حزمة تتسلّم لأي حاكم). لو فيه MCP/API للموديلات متاح، اعرضه.
-5. **التغطية:** المقاسات (موبايل/تابلت/ويب)، الثيمات المتاحة (نهاري/ليلي)، الحالات المطلوبة، اللغة.
-6. **إزاي نشغّل التطبيق/نصوّر** (لو مش واضح من المشروع): رابط، أمر تشغيل، أو لو مش قابل للتشغيل: المستخدم يبعت صور؟
-7. **قرارات محسومة (protected)** وتجاوزات إضافية؟ (الافتراضي: مفيش خصم على `prefers-reduced-motion`.)
-8. **المهارات الناقصة + مراجع بصرية (اختياري):** لو `doctor` لقى مهارات مقترحة ناقصة، اعرض عليه الاختيار (يثبّتها بموافقته / نكمّل بالمتاح / صور فقط) زي ما فوق. واسأل سطر واحد: «تحب نجيب 3–6 مراجع بصرية لنوع الشاشة (Mobbin / Awwwards / `oumara-visual-references`) تستلهم منها الإصلاحات؟» — الافتراضي لأ؛ التفاصيل في `references/reference-sources.md`. المراجع للـ worker بس، **ممنوع** تدخل حزم الحكام أو الدرجات.
+6. **التغطية:** المقاسات (موبايل/تابلت/ويب)، الثيمات المتاحة (نهاري/ليلي)، الحالات المطلوبة، اللغة.
+7. **إزاي نشغّل التطبيق/نصوّر** (لو مش واضح من المشروع): رابط، أمر تشغيل، أو لو مش قابل للتشغيل: المستخدم يبعت صور؟
+8. **قرارات محسومة (protected)** وتجاوزات إضافية؟ (الافتراضي: مفيش خصم على `prefers-reduced-motion`.)
+9. **المهارات الناقصة + مراجع بصرية (اختياري):** لو `doctor` لقى مهارات مقترحة ناقصة، اعرض عليه الاختيار (يثبّتها بموافقته / نكمّل بالمتاح / صور فقط) زي ما فوق. واسأل سطر واحد: «تحب نجيب 3–6 مراجع بصرية لنوع الشاشة (Mobbin / Awwwards / `oumara-visual-references`) تستلهم منها الإصلاحات؟» — الافتراضي لأ؛ التفاصيل في `references/reference-sources.md`. المراجع للـ worker بس، **ممنوع** تدخل حزم الحكام أو الدرجات.
 
-قدّر التكلفة بصراحة (مثلاً 3 حكام صور = 6 نداءات baseline + 6 لكل جولة؛ 4 كراسي مهارات = 8 نداءات baseline + 4 لكل جولة + مقارنة عمياء للصور). لو المستخدم رد مختصر/غامض → **بوابة الغموض**: اسأل قبل أي خطوة.
+قدّر التكلفة بصراحة حسب الوضع (عميق: 3 حكام صور = 6 نداءات baseline + 6 لكل جولة؛ 4 كراسي مهارات = 8 نداءات baseline + 4 لكل جولة + مقارنة عمياء للصور؛ سريع: 10 حكام اختيار خفاف + طلب مستقل لكل (مؤشر × مهارة مختارة) في كل تقييم — و10 حكام صور مستقلين لو لجنة الصور). لو المستخدم رد مختصر/غامض → **بوابة الغموض**: اسأل قبل أي خطوة.
 
 لما توافقوا: اكتب `config.json` (شوف `council-operations.md` للـ schema) واعمل:
 `node "<skill-dir>/scripts/council.mjs" init .oumara/ui-rating/<slug> --config <path>`
@@ -82,17 +100,25 @@ description: "Rates and improves UI/UX in blind, auditable rounds. Asks which su
 ## الخطوة 3 — الـ Baseline المزدوج والضوضاء (climb) أو تقييم واحد (review)
 
 **climb:**
-1. `prepare <dir> 00 --evidence capture/r00` → هيطلع `scoreTasks` (لكل حاكم: `task` و`output` و`packageDir` — حزمة مستقلة `judging/<token>/seats/<seat>/`).
+1. `prepare <dir> 00 --evidence capture/r00`:
+   - **عميق:** بيطلع `scoreTasks` (لكل حاكم: `task` و`output` و`packageDir` — حزمة مستقلة `judging/<token>/seats/<seat>/`).
+   - **سريع:** بيطلع `choiceTasks` (10 حكام اختيار، واحد لكل مؤشر: `task` و`output` حيث `out/choice.json` و`packageDir`) + `scoreTasks` لحكام الصور المستقلين (لو لجنة الصور موجودة).
 2. **أدلة مقاسة آلية (موصى بيها بقوة — شوف `references/evidence-tools.md`):** على نفس النسخة الحالية وقبل تشغيل الحكام، شغّل الأدوات المتاحة (allyward / allyward-browser-audit للـ a11y؛ awwwards MCP / chrome-devtools / Playwright للسلوك والحركة والفلوّات) وارفق النتائج:
-   `measure <dir> 00 --kind a11y|behavior --file <json> --source "<tool>"` → بتتحفظ في حزمة الحكام لحكام المهارات (حكام الصور مش بيشوفوها). لو الأداة مش متاحة → كمّل بشرائط السلوك + Behavior pass وسجّل الناقص.
-3. شغّل **الحكام** (شوف «تشغيل الحكام» تحت) → `ingest <dir> 00`.
-4. `prepare <dir> 00b` (نفس أدلة 00 بالحرف — بدون `--evidence`، **وبياخد كمان نفس `measured` بتاع 00** عشان الحكام يتقيّموا نفس الحزمة بالملي؛ عشان كده اعمل `measure 00` قبل `prepare 00b`، وممنوع `measure` على 00b) → شغّل **جلسات جديدة** → `ingest <dir> 00b`.
+   `measure <dir> 00 --kind a11y|behavior --file <json> --source "<tool>"` → بتتحفظ في حزمة الحكام لحكام المهارات (حكام الصور مش بيشوفوها). في الوضع السريع اعمل `measure` **قبل `expand`** عشان كل حزم المهارات المستقلة تاخد نسخة؛ ولو عملته بعد `expand` الـ CLI بينسخها للحزم الموجودة برضه. لو الأداة مش متاحة → كمّل بشرائط السلوك + Behavior pass وسجّل الناقص.
+3. شغّل **الحكام** (شوف «تشغيل الحكام» تحت):
+   - **عميق:** `scoreTasks` → `ingest <dir> 00`.
+   - **سريع:** (أ) شغّل `choiceTasks` — لكل مؤشر جلسة حاكم مستقلة تقرأ `task` وتجيب مرة واحدة في الجولة: مهارة واحدة ولا أكتر، وتكتب `out/choice.json`. (ب) `expand <dir> 00` → يطلع `skillTasks` (طلب مستقل معزول لكل مؤشر × مهارة مختارة) و`pendingChoices`؛ لازم `pendingChoices` تبقى فاضية (كمّل أي اختيار ناقص وأعد `expand`). (ج) شغّل `skillTasks` و`scoreTasks` — كل واحدة في **جلسة/طلب مستقل** — وبعدين `ingest <dir> 00` (بيحسب المتوسط العشري لكل مؤشر + `bySkill` + النصائح المدموجة).
+4. `prepare <dir> 00b` (نفس أدلة 00 بالحرف — بدون `--evidence`، **وبياخد كمان نفس `measured` بتاع 00** عشان الحكام يتقيّموا نفس الحزمة بالملي؛ عشان كده اعمل `measure 00` قبل `prepare 00b`، وممنوع `measure` على 00b) → في العميق: شغّل **جلسات جديدة**؛ في السريع: أعد نفس خطوات (أ)(ب)(ج) باختيارات وردود **جديدة** → `ingest <dir> 00b`.
 5. `noise <dir>` → بيحسب هامش الضوضاء = أكبر حركة بين التقييمين (بحد أدنى `noiseFloor`) ويخلي `keptRound = 00`.
 
 **review:** `prepare <dir> 00 --evidence capture/r00` → `measure` للأدلة المتاحة → حكام score بس → `ingest <dir> 00` → `behavior` (اختياري) → `report`.
 
 ### تشغيل الحكام (تفاصيل أكتر في `references/council-operations.md`)
 - لكل `scoreTasks[]`: **subagent جديد مستقل** يقرأ `task` بتاعه (جوه حزمته `packageDir`) وينفّذه حرفياً ويكتب JSON في `output` (`out/result.json`). متبعتش له أي حاجة من عندك غير: «اقرأ الملف ده ونفّذه». اختار الموديل المناسب للكرسي (صور: موديل بيفهم صور؛ مهارة: موديل أدوات قوي).
+- **الوضع السريع — `choiceTasks[]`:** لكل مؤشر **جلسة حاكم جديدة مستقلة** تقرأ `task` بتاعها؛ مهمتها الوحيدة إنها تجاوب سؤال الاختيار مرة واحدة في الجولة وتكتب `out/choice.json` (`skills`: مهارة واحدة أو أكتر من `pool` المؤشر). ممنوع تختار مكان الحاكم أو تضيف مهارات مش في القائمة. لو الاختيار مش واضح → الحاكم يختار من القائمة نفسها ويكمّل.
+- **الوضع السريع — `expand`:** بعد ما اختيارات كل المؤشرات توصل، `expand <dir> <round>` بيولّد `skillTasks[]`: كل عنصر (مؤشر × مهارة) له حزمة معزولة خاصة (`task.md`, `brief.md`, `rubric.md`, `shots/`, `measured/`, `project-inventory.json`, `out/result.json`) ومهمته مهارة واحدة ومؤشر واحد بس. **كل عنصر يتشغّل في طلب/جلسة مستقلة تماماً** — ممنوع حاكم/مهارة تشوف رد مهارة تانية أو حزمة تانية؛ الـ CLI هو اللي بيجمّع بعد `ingest`.
+- **الوضع السريع — `scoreTasks[]` (صور):** كل حاكم صورة مستقل يقيّم المؤشر بتاعه بس، ويكتب `out/result.json` بنفس schema حكام الصور.
+- **الوضع السريع — الجمع في `ingest`:** درجة المؤشر = **المتوسط العشري** لدرجات المهارات (بدون تقريب لـ 0.5)، و`ingest` بيحفظ `bySkill` (كل مهارة بدرجتها وملاحظتها ومقترحها وأدلتها وثقتها) و`mergedSuggestions` (النصائح بعد إزالة المتكرر ودمج المتشابه مع `sources`). `pending` بيقول بالظبط مين ناقص: اختيار ولا `expand` ولا مهارة/صورة.
 - شغّلهم بالتوازي. لو رد JSON في الشات، احفظه في `output` بتاعه من غير أي تعديل.
 - **تحديث لحظي مختصر جدًا:** كل ما حاكم يخلص، ابعت للمستخدم سطر واحد بس يوضح اللي بيحصل والمتبقي — من غير درجات ولا تحليل: «✅ الحاكم 1 من 3 خلص (Astra) — فاضل 2». تقدر تعرف مين خلص ومين لسه بالظبط من `progress <dir> <round>` (قراءة فقط). بعد ما الحكام يخلصوا اعمل `ingest`.
 - **المقارنة العمياء** (تظهر في `compareTasks[]` لكل جولة مرشحة): كل صورة حاكم ليها حزمة مقارنة جوه مجلده (`<packageDir>/compare/`) بترتيب A/B عشوائي مستقل؛ شغّل **نداء/جلسة منفصلة** عن الـ score، يقرأ `task` بتاع المقارنة ويكتب في `output` (`compare/out/result.json`). الترتيب (`key`) في `round.json` بس — الإيجنت الأساسي: متبعتوش للحاكم.
@@ -107,8 +133,10 @@ description: "Rates and improves UI/UX in blind, auditable rounds. Asks which su
 2. **نفّذ:** اتّبع `references/fix-routing.md` — جهّز brief إصلاح واضح، وشغّل **worker subagent** (أو أكتر للسطح/المؤشرات) ينفّذ **كل الاقتراحات** في نطاق الأسطح المختارة، يحترم `protected`، وميلمسش برّه النطاق، ويحمّل **المهارات المناسبة لكل نوع إصلاح** من جدول التوجيه (rtl-ui/arabic-ui للعربي، motion للحركة، ui-polish/design-tokens للبصري، allyward للوصول، break-ui للمتانة…). **commit مستقل لكل إصلاح** قابل للعزل (ممنوع git init/commit من غير إذن). متعدّلش على شغل المستخدم غير المتعلق. **لو المستخدم طلب مراجع بصرية:** اجمع 3–6 مراجع لنوع الشاشة (Mobbin MCP / `oumara-visual-references` / Awwwards…) واكتب `references/reference-brief.md` + `sources.json` جوه مجلد المجلس، وابعتها للـ worker مع الـ fix brief كإلهام للأنماط فقط (شوف `references/reference-sources.md`) — مش للحكام ومش للنسخ.
 3. **تحقق:** build/tests/typecheck/لينت المتاح + شوف بعينك. لو فيه كسر → صلّحه قبل التصوير.
 4. **صوّر** نفس المصفوفة (نفس `id`s، أسماء محايدة) في `capture/r<nn>/` → `prepare <dir> <nn> --evidence capture/r<nn>`.
-5. **أرفق الأدلة المقاسة** لنفس النسخة (a11y + behavior — `measure <dir> <nn> …`) زي ما عملت في الـ baseline.
-6. **شغّل الحكام** (score + compare blind — جلسات جديدة) → `ingest <dir> <nn>`.
+5. **أرفق الأدلة المقاسة** لنفس النسخة (a11y + behavior — `measure <dir> <nn> …`) زي ما عملت في الـ baseline (في السريع: قبل `expand` أو بعده — الاتنين بيوصلوا لحزم المهارات).
+6. **شغّل الحكام** (جلسات جديدة):
+   - **عميق:** score + compare blind → `ingest <dir> <nn>`.
+   - **سريع:** `choiceTasks` (اختيار مرة واحدة لكل مؤشر) → `expand <dir> <nn>` → `skillTasks` + `scoreTasks` (كل واحدة طلب مستقل معزول) → `ingest <dir> <nn>`. مفيش مقارنة عمياء في الوضع السريع؛ قرار الـ keep بيعتمد على تحسّن أغلبية وحدات المؤشرات وعلى عدم وجود تراجع > الضوضاء.
 7. **اقضِ:** `decide <dir> <nn> --changes "…" --note "…"`. القرار بيتحسب آلياً:
    - **keep:** مفيش تراجع > الضوضاء + أغلبية الصور فضّلت الجديد في المقارنة العمياء (لو لجنة صور بـ compare) + أغلبية المهارات متوسطها تحسّن (لو لجنة مهارات).
    - **revert:** غير كده. رجّع الـ commits؛ لو فيه إصلاحات منفصلة ناجية، ارجع الخاسر بس وصوّر الباقي كـ `<nn>r` وشغّل الحكام عليه مرة واحدة مقابل نفس النسخة المحفوظة (نفس قاعدة `decide`؛ ممثل `--override keep|revert --reason "…"` للتجاوز اليدوي الموثّق فقط).
@@ -126,7 +154,7 @@ description: "Rates and improves UI/UX in blind, auditable rounds. Asks which su
 
 ## الخطوة 5 — التقرير والختام
 
-1. `node "<skill-dir>/scripts/council.mjs" report .oumara/ui-rating/<slug>` → يبني `report/index.html` من واجهة Vue المبنية في `report-app/dist` (**عربي RTL افتراضي + إنجليزي LTR**، ثيم داكن/فاتح، خط Cairo محلي): نظرة عامة فيها "الدرجة في كل جولة" بخط وشريط مدى + tooltip وفلتر لجنة، KPIs بـ UISet stat، "كل مؤشر في أول وآخر جولة" dumbbell، "كل حاكم..." كروت، مصفوفة حكام × مؤشرات بـ UISet heatmap، الهدف والشروط، **قبل / في النص / بعد** بسلايدر `< >` وفلاتر وفريمات، changelog، **Behavior pass** بجدول الفحوصات، **أدلة مقاسة آلية** (a11y/behavior) لو موجودة، وتفاصيل كل حاكم بملاحظاته وأدلته. الصور بتتنسخ في `report/assets/` والتقرير ستاتيك/أوفلاين شغال لوحده. لو عدّلت `report-app/` شغّل `npm run build` جواه قبل `report`.
+1. `node "<skill-dir>/scripts/council.mjs" report .oumara/ui-rating/<slug>` → يبني `report/index.html` من واجهة Vue المبنية في `report-app/dist` (**عربي RTL افتراضي + إنجليزي LTR**، ثيم داكن/فاتح، خط Cairo محلي): نظرة عامة فيها "الدرجة في كل جولة" بخط وشريط مدى + tooltip وفلتر لجنة، KPIs بـ UISet stat، "كل مؤشر في أول وآخر جولة" dumbbell، "كل حاكم..." كروت، مصفوفة حكام × مؤشرات بـ UISet heatmap، الهدف والشروط، **قبل / في النص / بعد** بسلايدر `< >` وفلاتر وفريمات، changelog، **Behavior pass** بجدول الفحوصات، **أدلة مقاسة آلية** (a11y/behavior) لو موجودة، وتفاصيل كل حاكم بملاحظاته وأدلته. **في الوضع السريع:** الدرجات بتظهر بمنزلتين عشريتين، كارت كل مؤشر فيه **نتائج كل مهارة مستقلة** + **النصائح المدموجة بعد إزالة المتكرر** مع مصادرها، والمصفوفة بتبقى **مؤشرات × مهارات مستقلة**. الصور بتتنسخ في `report/assets/` والتقرير ستاتيك/أوفلاين شغال لوحده. لو عدّلت `report-app/` شغّل `npm run build` جواه قبل `report`.
 2. افتح التقرير للمستخدم: لو أداة المتصفح المتاحة بتعرض ملفات محلية (زي `browser` tabs open path) استخدمها، وإلا `start` على Windows، وادّيه المسار.
 3. ابعت **ملخص شات قصير بالمصري** حسب `references/reporting.md`: القرار النهائي، الدرجات مقابل الهدف، أهم اللي اتغير، المفتوح، ومسار التقرير.
 4. **آخر خطوة خالص — اسأل عن مسح الصور والكاش:** شغّل `cleanup-info <dir>` (قراءة فقط) واعرض على المستخدم: **إجمالي الحجم + مكان كل فئة + عدد الملفات**:
@@ -145,7 +173,8 @@ description: "Rates and improves UI/UX in blind, auditable rounds. Asks which su
 | `init <dir> --config <file>` | تهيئة مجلس جديد (`--force` يمسح مجلس قديم في نفس المجلد ويعيد من الأول بعد موافقة صريحة، `--new-copy` يسيب القديم وينشئ `<dir>-2`) |
 | `reset <dir> --yes` | مسح المجلس بالكامل للبدء من الأول (بعد موافقة المستخدم الصريحة فقط) |
 | `inventory <dir> [--root <projectRoot>]` | فحص المشروع (ستاك/راوتس/مكونات/توكنز/سكربتات) → `inventory.json` وبيتنسخ لحزم حكام المهارات |
-| `prepare <dir> <round> --evidence <dir>` | حزمة حكام عمياء + صور محايدة + مهام + مقارنة (لـ `00b` بدون `--evidence`) |
+| `prepare <dir> <round> --evidence <dir>` | حزمة حكام عمياء + صور محايدة + مهام + مقارنة (لـ `00b` بدون `--evidence`). **سريع:** `choiceTasks` (اختيار لكل مؤشر) + `scoreTasks` (حكام الصور) |
+| `expand <dir> <round>` | **سريع فقط:** تحويل اختيار كل مؤشر (مهارة واحدة أو أكتر) إلى `skillTasks` — طلبات مهارات مستقلة معزولة لكل (مؤشر × مهارة) + `pendingChoices` |
 | `measure <dir> <round> --kind a11y\|behavior --file <json>` | إرفاق أدلة مقاسة آلية (اختياري لكن موصى به) لحكام المهارات |
 | `progress <dir> <round>` | قراءة فقط: مين خلص ومين لسه من الحكام (للتحديث اللحظي المختصر) |
 | `ingest <dir> <round>` | تجميع + تحقق schema + summary |

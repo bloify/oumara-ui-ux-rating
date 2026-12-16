@@ -96,7 +96,7 @@ const failures = computed(() => {
 </script>
 
 <template>
-  <div v-if="!data || !data.targetInfo" class="rounded-2xl border border-dashed border-border p-8 text-center text-[13px] text-muted-foreground">
+  <div v-if="!data || !data.targetInfo" class="rounded-2xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
     {{ t("noTargetInfo") }}
   </div>
   <div v-else class="flex flex-col gap-4">
@@ -111,12 +111,12 @@ const failures = computed(() => {
           <X v-else class="size-3" />
         </span>
         <div class="min-w-0">
-          <p class="text-[13px] font-semibold leading-relaxed text-foreground">{{ row.label }}</p>
-          <p v-if="row.detail" class="mt-1 text-[11.5px] leading-relaxed text-muted-foreground">{{ row.detail }}</p>
+          <p class="text-sm font-semibold leading-relaxed text-foreground">{{ row.label }}</p>
+          <p v-if="row.detail" class="mt-1 text-xs leading-relaxed text-muted-foreground">{{ row.detail }}</p>
         </div>
       </li>
     </ul>
-    <ul v-if="failures.length" class="flex flex-col gap-1.5 rounded-xl border border-[var(--bad-border)] bg-[var(--bad-soft)] p-3.5 text-[12px] leading-relaxed text-[var(--bad)]">
+    <ul v-if="failures.length" class="flex flex-col gap-1.5 rounded-xl border border-[var(--bad-border)] bg-[var(--bad-soft)] p-3.5 text-xs leading-relaxed text-[var(--bad)]">
       <li v-for="(f, i) in failures" :key="i" class="flex items-start gap-2">
         <CircleMinus class="mt-0.5 size-3.5 shrink-0" />
         <span>{{ f }}</span>

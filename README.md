@@ -11,7 +11,22 @@
 
 المهارة شغّالة على أي لغة برمجة وواجهة، ومحتاجة **Node 18+ بس**. مفيش `npm install` ولا أي dependencies للمستخدم — واجهة التقرير (Vue 3 + shadcn-vue + UISet + UI SDK + Lucide Vue + Vue Router 4) مبنية وجاهزة جوه `report-app/dist`.
 
-**فهرس الصفحة:** [بتعمل إيه](#what) · [المؤشرات](#indicators) · [إزاي بتشتغل](#loop) · [التقرير](#report) · [التثبيت](#install) · [أول تشغيل](#usage) · [أوامر الـ CLI](#cli) · [الإعدادات](#config) · [المهارات والـ MCPs](#companions) · [العربي والمصري](#arabic) · [مشاكل شائعة](#faq) · [المساهمة](#contribute) · [English](#english)
+**فهرس الصفحة:** [بتعمل إيه](#what) · [وضعين الحكم](#modes) · [المؤشرات](#indicators) · [إزاي بتشتغل](#loop) · [التقرير](#report) · [التثبيت](#install) · [أول تشغيل](#usage) · [أوامر الـ CLI](#cli) · [الإعدادات](#config) · [المهارات والـ MCPs](#companions) · [العربي والمصري](#arabic) · [مشاكل شائعة](#faq) · [المساهمة](#contribute) · [English](#english)
+
+<a id="modes"></a>
+
+## وضعين للحكم: العميق (deep) والسريع (quick)
+
+المهارة بتسألك في الأول تختار وضع الحكم وتشرحلك الفرق. الاتنين فيهم نفس **10 مؤشرات ثابتة**، ونفس الضوضاء و`decide` وBehavior pass والهدف المركّب، والاتنين شغالين للجنتين: **المهارات** و**الصور**.
+
+| | الوضع العميق `"mode": "deep"` (الافتراضي) | الوضع السريع `"mode": "quick"` |
+|---|---|---|
+| **الحكام** | 3–5 كراسي لكل لجنة؛ كل كرسي بيملك مجموعة مؤشرات ويحمّل كل مهاراته مرة واحدة ويطلع حكم واحد لكل مؤشر | لكل مؤشر **حاكم مستقل**؛ في المهارات بيسأل **مرة واحدة في الجولة**: «هتجاوب بمهارة واحدة ولا أكتر؟» وبعدها كل مهارة تجاوب في **طلب مستقل معزول**؛ وفي الصور حاكم صورة مستقل لكل مؤشر |
+| **الدرجة** | درجة الكرسي لكل مؤشر (خطوات 0.5) | **متوسط عشري** (منزلتين) لدرجات المهارات المستقلة، مش متقرّب لـ 0.5 |
+| **النصائح** | مقترح واحد لكل مؤشر | التقرير يعرض **كل نصائح المهارات** + **النصائح المدموجة** بعد إزالة المتكرر ودمج المتشابه مع مصدر كل نصيحة |
+| **التقرير** | مصفوفة حكام × مؤشرات | كارت لكل مؤشر جواه نتائج المهارات المستقلة + النصائح المدموجة، ومصفوفة **مؤشرات × مهارات مستقلة**، والدرجات بمنزلتين |
+
+**خطوات الوضع السريع في كل تقييم:** `prepare` (حزم اختيار لكل مؤشر + حزم صور) → حكام الاختيار (`choiceTasks`) → `expand` (توليد حزم معزولة لكل مؤشر × مهارة مختارة) → طلبات المهارات المستقلة (`skillTasks`) → `ingest` (المتوسط العشري + `bySkill` + `mergedSuggestions`). التفاصيل الكاملة في [`references/council-operations.md`](references/council-operations.md).
 
 <a id="what"></a>
 
@@ -21,6 +36,7 @@
 
 - **يسألك الأول بالمصري** عن الأسطح اللي عايز تتقيّم (كل الشاشات، أو الـ modals والـ drawers والـ toasts وحالات الـ empty/loading/error والعناصر اللي بتظهر في وقت معين)، وعن الهدف: درجة معينة ولا عدد جولات، وعن الحكام المتاحين
 - **يصوّر دليل كامل**: نهاري وليلي، موبايل وتابلت وويب، كل الحالات، وشرائط سلوك (قبل الفعل، أثناءه، بعده)
+- **يختار وضع الحكم معاك**: الوضع العميق (كراسي خبراء متعددي المهارات) أو الوضع السريع (حاكم لكل مؤشر + مهارة/أكتر كل واحدة في طلب مستقل + متوسط عشري + نصائح مدموجة)
 - **يشغّل لجنة حكام جدد** كل جولة: موديلات بتفهم صور، و/أو agents بيحمّلوا مهارات UI/UX عندك ويفحصوا الكود والتطبيق الشغال، أو الاتنين مع بعض
 - **ياخد من كل حاكم** لكل مؤشر: درجة من 10، ملاحظة، مقترح، ودليل
 - **يصلّح** اللي الحكام لقوه بـ worker subagents، وبعدها يعيد التصوير والتحكيم بجلسات جديدة
@@ -208,6 +224,7 @@ flowchart TD
 - **Behavior pass**: جدول فحوصات آخر جولة محفوظة
 - **تفاصيل الحكام**: تابات للجولات وفلتر للجنة؛ لكل حاكم درجاته وملاحظاته ومقترحاته وأدلته وblockers وgaps، وسبب اختياره في المقارنة العمياء
 - **الإعداد والنطاق**: الأسطح والمقاسات والثيمات والحالات، القرارات المحمية، تجاوزات المالك، هامش الضوضاء، وقاعدة الهدف
+- **لو المجلس في الوضع السريع**: الدرجات بمنزلتين عشريتين (متوسط عشري)، المصفوفة بتبقى **المؤشرات × المهارات المستقلة**، وكارت كل مؤشر فيه **النصائح المدموجة بعد إزالة المتكرر** (مع مصدر كل نصيحة) و**نتائج كل مهارة لوحدها** (درجة + ملاحظة + مقترح + دليل + ثقة)
 
 والسلايدر شغال فعليًا: اسحب الخط البرتقالي أو استخدم أسهم الكيبورد، وبدّل بين `قبل` و`بعد`:
 
@@ -355,8 +372,9 @@ node scripts/council.mjs <command> [args]
 | `init <dir> --config <file> [--force \| --new-copy]` | التحقق من الإعدادات وإنشاء الحالة والـ briefs؛ `--force` يمسح مجلس قديم في نفس المجلد ويعيد من الأول (بعد موافقة صريحة)، `--new-copy` يسيب القديم وينشئ `<dir>-2` فاضية |
 | `reset <dir> --yes` | مسح المجلس بالكامل للبدء من الأول (بعد موافقة صريحة فقط؛ يرفض المجلدات اللي مش مجلس) |
 | `inventory <dir> [--root <project_root>]` | فحص المشروع (ستاك، راوتس، مكونات مصنّفة، ملفات توكنز، سكربتات، أسطح مقترحة) ← `inventory.json` |
-| `prepare <dir> <round> --evidence <dir>` | أدلة محايدة + حزمة عمياء معزولة لكل حاكم + حزمة مقارنة A/B مستقلة لكل حاكم صور |
-| `measure <dir> <round> --kind a11y\|behavior --file <json>` | إرفاق دليل مقاس لحزم كراسي المهارات بس |
+| `prepare <dir> <round> --evidence <dir>` | أدلة محايدة + حزمة عمياء معزولة لكل حاكم + حزمة مقارنة A/B مستقلة لكل حاكم صور. **الوضع السريع:** حزم اختيار لكل مؤشر (`choiceTasks`) + حزم حكام الصور (`scoreTasks`) |
+| `expand <dir> <round>` | **الوضع السريع فقط:** تحويل اختيار كل مؤشر (مهارة واحدة أو أكتر) إلى `skillTasks` — حزم معزولة لكل (مؤشر × مهارة) + `pendingChoices` |
+| `measure <dir> <round> --kind a11y\|behavior --file <json>` | إرفاق دليل مقاس لحزم كراسي/طلبات المهارات بس |
 | `progress <dir> <round>` | قراءة فقط: مين خلص ومين لسه من الحكام (للتحديث اللحظي المختصر) |
 | `ingest <dir> <round>` | التحقق من ردود الحكام وحساب الملخص وحل المقارنة العمياء |
 | `noise <dir>` | حساب هامش الضوضاء من `00` و`00b` |
@@ -381,6 +399,16 @@ node scripts/council.mjs behavior .oumara/ui-rating/checkout 01 --file checks.js
 node scripts/council.mjs target .oumara/ui-rating/checkout
 ```
 
+مثال إضافي للوضع السريع (كل تقييم):
+
+```bash
+node scripts/council.mjs prepare .oumara/ui-rating/checkout 00 --evidence .oumara/ui-rating/checkout/capture/r00
+# شغّل choiceTasks (حاكم مستقل لكل مؤشر) وكتب choice.json لكل واحد
+node scripts/council.mjs expand .oumara/ui-rating/checkout 00
+# شغّل skillTasks (طلب مستقل معزول لكل مؤشر × مهارة) و scoreTasks (حكام الصور) ثم:
+node scripts/council.mjs ingest .oumara/ui-rating/checkout 00
+```
+
 > [!TIP]
 > مش محتاج تكتب الأوامر دي بنفسك. دي اللي الإيجنت بيشغلها في الخلفية، وأنت ترد على الأسئلة وتاخد التقرير.
 
@@ -395,6 +423,7 @@ node scripts/council.mjs target .oumara/ui-rating/checkout
 | `slug` | `"checkout-screen"` | اسم المجلد تحت `.oumara/ui-rating/` |
 | `runType` | `"climb"` | `climb` أو `review` |
 | `panel` | `"dual"` | `image` أو `skill` أو `dual` |
+| `mode` | `"deep"` | `deep` (الوضع العميق) أو `quick` (الوضع السريع: حاكم لكل مؤشر + طلب مستقل لكل مهارة + متوسط عشري + نصائح مدموجة). 10 مؤشرات في الوضعين وللجنتين |
 | `productBrief` | وصف سطرين للمنتج | سياق محايد بيتحط في الـ brief لكل حكام |
 | `project.root` | `"C:/dev/shop"` | مسار المشروع لحكام المهارات |
 | `scope.surfaces` | `[{ "id": "checkout", "name": "إتمام الطلب" }]` | الأسطح المختارة؛ أي `surface` في الـ manifest لازم يكون موجود هنا |
@@ -566,7 +595,7 @@ docs/assets/             بانر الـ README، لقطة التقرير الح
 
 ## In English (quick overview)
 
-OUMARA UI & UX Rating is a zero-dependency agent skill (Node 18+, any `SKILL.md`-capable coding agent) that rates and improves a product's UI/UX in blind, auditable rounds. It asks for scope and a target (or a round budget), captures full evidence (light/dark, mobile/tablet/web, all states, overlays and behavior strips), and sends it to a fresh council of independent judges: vision models, skill-backed expert subagents that load your installed UI/UX skills and inspect code + live app, or both. Judges score 10 fixed indicators out of 10 with a note, suggestion and evidence each. A double baseline measures judge noise; every candidate round is scored and blind-compared, then kept only when a strict majority prefers it and nothing regresses beyond noise, otherwise reverted. A real behavior pass and a compound target (panel mean + per-indicator floor + no blockers + no gaps + behavior pass) decide when the climb ends. If the project already has council work, the skill resumes from the exact step where it stopped (`status` reports the stage and next command) — and before touching anything it asks the user whether to continue on the old council, delete it and start over (`reset --yes` / `init --force`, explicit confirmation only), or keep it and start a separate new copy (`init --new-copy` → `<dir>-2`). The result is a bilingual interactive report app (Arabic RTL by default, full English LTR switch, dark/light themes) built with Vue 3, shadcn-vue, UISet Web Components, UI SDK, Lucide Vue and Vue Router 4 — shipped prebuilt in `report-app/dist` and copied into `report/` with `council.mjs report`, so it opens offline with before/action/after sliders, score charts, a judge × indicator heatmap, measured evidence and every judge's notes. Read the Arabic sections above for the full guide, or start with [install](#install) and [usage](#usage).
+OUMARA UI & UX Rating is a zero-dependency agent skill (Node 18+, any `SKILL.md`-capable coding agent) that rates and improves a product's UI/UX in blind, auditable rounds. It offers two judging modes explained at intake: Deep Mode (3–5 expert judges per panel) and Quick Mode (one judge per indicator asks once per round whether to answer with one skill or more; each chosen skill answers in its own isolated request; indicator score = decimal mean of skill scores; the report shows every skill's result plus deduplicated merged advice, and the image panel uses one independent image judge per indicator; same 10 indicators for both panels). It asks for scope and a target (or a round budget), captures full evidence (light/dark, mobile/tablet/web, all states, overlays and behavior strips), and sends it to a fresh council of independent judges: vision models, skill-backed expert subagents that load your installed UI/UX skills and inspect code + live app, or both. Judges score 10 fixed indicators out of 10 with a note, suggestion and evidence each. A double baseline measures judge noise; every candidate round is scored and blind-compared, then kept only when a strict majority prefers it and nothing regresses beyond noise, otherwise reverted. A real behavior pass and a compound target (panel mean + per-indicator floor + no blockers + no gaps + behavior pass) decide when the climb ends. If the project already has council work, the skill resumes from the exact step where it stopped (`status` reports the stage and next command) — and before touching anything it asks the user whether to continue on the old council, delete it and start over (`reset --yes` / `init --force`, explicit confirmation only), or keep it and start a separate new copy (`init --new-copy` → `<dir>-2`). The result is a bilingual interactive report app (Arabic RTL by default, full English LTR switch, dark/light themes) built with Vue 3, shadcn-vue, UISet Web Components, UI SDK, Lucide Vue and Vue Router 4 — shipped prebuilt in `report-app/dist` and copied into `report/` with `council.mjs report`, so it opens offline with before/action/after sliders, score charts, a judge × indicator heatmap, measured evidence and every judge's notes. Read the Arabic sections above for the full guide, or start with [install](#install) and [usage](#usage).
 
 ## شكر وتقدير
 

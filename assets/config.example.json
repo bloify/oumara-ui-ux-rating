@@ -4,6 +4,7 @@
   "title": "تقييم شاشة إتمام الطلب",
   "runType": "climb",
   "panel": "dual",
+  "mode": "deep",
   "language": "ar-EG",
   "productBrief": "متجر إلكتروني مصري؛ شاشة إتمام الطلب فيها العنوان والدفع وملخص الطلب.",
   "project": {

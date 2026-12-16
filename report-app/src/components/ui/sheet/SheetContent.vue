@@ -18,6 +18,7 @@ interface SheetContentProps extends DialogContentProps {
   class?: HTMLAttributes['class']
   side?: 'top' | 'right' | 'bottom' | 'left'
   showCloseButton?: boolean
+  closeLabel?: string
 }
 
 defineOptions({
@@ -27,6 +28,7 @@ defineOptions({
 const props = withDefaults(defineProps<SheetContentProps>(), {
   side: 'right',
   showCloseButton: true,
+  closeLabel: 'Close',
 })
 const emits = defineEmits<DialogContentEmits>()
 
@@ -51,9 +53,9 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
         data-slot="sheet-close"
         as-child
       >
-        <Button variant="ghost" class="absolute top-3 end-3" size="icon-sm">
+        <Button variant="ghost" class="absolute top-2.5 end-2.5 size-11" size="icon-sm" :aria-label="closeLabel">
           <XIcon />
-          <span class="sr-only">Close</span>
+          <span class="sr-only">{{ closeLabel }}</span>
         </Button>
       </DialogClose>
     </DialogContent>

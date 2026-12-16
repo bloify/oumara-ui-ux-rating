@@ -80,7 +80,7 @@ function onSurfaceChange(v: unknown) {
 
     <div v-if="!slots.length" class="surface rounded-2xl p-10 text-center">
       <div class="mx-auto grid size-12 place-items-center rounded-2xl bg-[var(--brand-soft)] text-primary"><Images class="size-5" /></div>
-      <p class="mt-3 text-[13px] text-muted-foreground">{{ t("emptyGallery") }}</p>
+      <p class="mt-3 text-sm text-muted-foreground">{{ t("emptyGallery") }}</p>
     </div>
 
     <template v-else>
@@ -89,9 +89,9 @@ function onSurfaceChange(v: unknown) {
           <Filter class="size-4" />
         </div>
         <div v-if="surfaces.length > 1" class="flex min-w-[180px] flex-col gap-1.5">
-          <label class="text-[11px] font-semibold text-muted-foreground">{{ t("surfaceLabel") }}</label>
+          <label class="text-xs font-semibold text-muted-foreground">{{ t("surfaceLabel") }}</label>
           <Select :model-value="surfaceId" @update:model-value="onSurfaceChange">
-            <SelectTrigger class="h-10! w-[210px] rounded-xl bg-background/60 text-[12.5px] font-semibold">
+            <SelectTrigger class="h-10! w-[210px] rounded-xl bg-background/60 text-sm font-semibold">
               <SelectValue />
             </SelectTrigger>
             <SelectContent class="rounded-xl">
@@ -101,9 +101,9 @@ function onSurfaceChange(v: unknown) {
           </Select>
         </div>
         <div class="flex min-w-[240px] flex-1 flex-col gap-1.5">
-          <label class="text-[11px] font-semibold text-muted-foreground">{{ t("slotLabel") }}</label>
+          <label class="text-xs font-semibold text-muted-foreground">{{ t("slotLabel") }}</label>
           <Select :model-value="currentSlot?.id" @update:model-value="onSlotChange">
-            <SelectTrigger class="h-10! w-full rounded-xl bg-background/60 text-[12.5px] font-semibold">
+            <SelectTrigger class="h-10! w-full rounded-xl bg-background/60 text-sm font-semibold">
               <SelectValue />
             </SelectTrigger>
             <SelectContent class="max-w-[min(560px,var(--reka-select-content-available-width))] rounded-xl">
@@ -117,7 +117,7 @@ function onSurfaceChange(v: unknown) {
         <div class="flex flex-col gap-4">
           <CompareSlider v-if="currentSlot" :slot="currentSlot" />
           <div v-if="currentSlot && currentSlot.series.length > 1" class="surface rounded-2xl p-4">
-            <div class="mb-3 flex items-center gap-2 text-[12px] font-bold text-foreground/85">
+            <div class="mb-3 flex items-center gap-2 text-xs font-bold text-foreground/85">
               <Images class="size-4 text-primary" />
               {{ t("seriesTitle") }}
             </div>
@@ -132,7 +132,7 @@ function onSurfaceChange(v: unknown) {
                 :class="sr.round === currentSlot.series[currentSlot.series.length - 1].round ? 'border-[var(--brand-border)]' : 'border-border hover:border-border/90'"
               >
                 <img :src="sr.files[0]" :alt="roundName(sr.round)" class="block h-[84px] w-full object-cover object-top" loading="lazy" />
-                <span class="flex items-center justify-between gap-1 px-2.5 py-1.5 text-[11px] font-semibold text-muted-foreground">
+                <span class="flex items-center justify-between gap-1 px-2.5 py-1.5 text-xs font-semibold text-muted-foreground">
                   <span class="truncate">{{ roundName(sr.round) }}</span>
                   <ExternalLink class="size-3 opacity-0 transition-opacity group-hover:opacity-70" />
                 </span>

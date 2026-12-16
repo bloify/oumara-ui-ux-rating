@@ -4,7 +4,7 @@ import { report, fmt, roundByNo, roundName, criterionName, criterionMean } from 
 import { useI18n } from "@/lib/i18n"
 
 const props = defineProps<{ panel: "all" | "image" | "skill" }>()
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const data = report!
 
 const first = roundByNo(data, data.firstRound)
@@ -33,9 +33,9 @@ const lastLabel = computed(() => (last ? roundName(last.round, last.role) : ""))
         :key="row.key"
         class="grid grid-cols-[minmax(118px,180px)_1fr_92px] items-center gap-3 border-b border-dashed border-border/60 py-2.5 last:border-b-0 max-sm:grid-cols-[minmax(98px,1fr)_84px] max-sm:gap-x-2"
       >
-        <div class="min-w-0 text-[12.5px] font-semibold leading-snug text-foreground/90">
-          <span class="block truncate" :title="row.name">{{ row.name }}</span>
-          <span class="num block text-[10px] font-medium tracking-tight text-muted-foreground/80" dir="ltr">{{ row.key }}</span>
+        <div class="min-w-0 text-sm font-semibold leading-snug text-foreground/90">
+          <span class="block truncate" :title="row.name" :dir="locale === 'ar' ? 'rtl' : 'ltr'">{{ row.name }}</span>
+          <span class="num block text-xs font-medium tracking-tight text-muted-foreground/80" dir="ltr">{{ row.key }}</span>
         </div>
         <div class="num relative h-6 max-sm:col-start-1 max-sm:row-start-2 max-sm:col-span-2" dir="ltr">
           <div class="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-border" />
@@ -57,7 +57,7 @@ const lastLabel = computed(() => (last ? roundName(last.round, last.role) : ""))
             <span v-else class="absolute top-1/2 size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-card bg-primary" :style="{ left: `${row.b * 10}%` }" />
           </template>
         </div>
-        <div class="whitespace-nowrap text-end text-[12px] font-bold text-muted-foreground" dir="ltr">
+        <div class="whitespace-nowrap text-end text-xs font-bold text-muted-foreground" dir="ltr">
           <template v-if="row.a !== null && row.b !== null">
             <template v-if="!row.single">
               <span class="text-muted-foreground/80">{{ fmt(row.a) }}</span>
@@ -70,7 +70,7 @@ const lastLabel = computed(() => (last ? roundName(last.round, last.role) : ""))
         </div>
       </div>
     </div>
-    <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">
+    <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
       <span>{{ t("dumbbellSub", { first: firstLabel, last: lastLabel }) }}</span>
       <span class="inline-flex items-center gap-3">
         <span class="inline-flex items-center gap-1.5"><i class="inline-block size-2.5 rounded-full bg-[#8ea0b6]" />{{ firstLabel }}</span>
