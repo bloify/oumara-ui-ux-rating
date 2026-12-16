@@ -614,6 +614,7 @@ function quickConfig(proj, overrides = {}) {
     requireBehaviorPass: true, checkpoint: 'auto',
     judgeModel: { provider: 'opencode-go', model: 'deepseek-v4.1-flash', label: 'DeepSeek V4.1 Flash 1214 (paid)' },
     workerModels: ['opencode-go/hy4-flash', 'opencode-go/subq-savant-1.4-free'],
+    captureModels: ['opencode/hy4-flash-free', 'opencode/flint-v1.1-free'],
     protected: [], overrides: ['مفيش خصم على prefers-reduced-motion'],
     seats: [
       { id: 'craft', kind: 'skill', label: 'Craft', connector: 'subagent', skills: ['ui-polish', 'design-tokens', 'ui-ux-pro-max'], owns: ['hierarchy', 'layout', 'typography', 'color_theme', 'consistency'] },
@@ -667,6 +668,7 @@ function scenarioQuickMode() {
   assert(init.mode === 'quick' && init.quickPools.hierarchy.length === 3, 'init should expose quick mode + pools');
   assert(init.judgeModel && init.judgeModel.label === 'DeepSeek V4.1 Flash 1214 (paid)', 'init should expose the configured judgeModel');
   assert(JSON.stringify((init.workerModels || []).map((m) => m.ref)) === JSON.stringify(['opencode-go/hy4-flash', 'opencode-go/subq-savant-1.4-free']), 'init should expose workerModels with provider/model refs');
+  assert(JSON.stringify((init.captureModels || []).map((m) => m.ref)) === JSON.stringify(['opencode/hy4-flash-free', 'opencode/flint-v1.1-free']), 'init should expose captureModels with provider/model refs');
   assert(init.indicatorsPerJudge === 2, 'quick mode default indicatorsPerJudge must be 2');
   assert(init.quickGroups.length === 5, '10 indicators with 2 per judge must produce 5 groups');
   assert(JSON.stringify(init.quickGroups.map((g) => g.criteria)) === JSON.stringify([['hierarchy', 'layout'], ['typography', 'copy_rtl'], ['color_theme', 'consistency'], ['behavior', 'affordance'], ['a11y', 'responsive']]), 'default pairs must be the natural 5 pairs: ' + JSON.stringify(init.quickGroups.map((g) => g.criteria)));

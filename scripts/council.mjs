@@ -381,6 +381,20 @@ function normalizeConfig(raw) {
       c.workerModels.push(spec);
     }
   }
+  // Capture/inspection helpers (screenshotting + read-only project inspection) should be light/fast/free when available.
+  const rawCaptureModel = c.captureModel;
+  const rawCaptureModels = c.captureModels;
+  c.captureModel = normalizeModelSpec(rawCaptureModel);
+  if (rawCaptureModel !== undefined && rawCaptureModel !== null && rawCaptureModel !== '' && !c.captureModel) c._badCaptureModel = true;
+  c.captureModels = [];
+  if (rawCaptureModels !== undefined && rawCaptureModels !== null) {
+    const list = Array.isArray(rawCaptureModels) ? rawCaptureModels : [rawCaptureModels];
+    for (const item of list) {
+      const spec = normalizeModelSpec(item);
+      if (!spec) { c._badCaptureModels = true; continue; }
+      c.captureModels.push(spec);
+    }
+  }
   c.language = c.language || 'ar-EG';
   c.scope = c.scope || {};
   c.scope.viewports = c.scope.viewports || ['mobile', 'tablet', 'web'];
@@ -434,6 +448,8 @@ function validateConfig(c) {
   if (c._badImageJudgeModel) errs.push('imageJudgeModel لازم يكون نص "provider/model" أو object فيه model.');
   if (c._badWorkerModel) errs.push('workerModel لازم يكون نص "provider/model" أو object فيه model.');
   if (c._badWorkerModels) errs.push('workerModels لازم تكون array من "provider/model" (أو objects فيها model)، وكل عنصر صالح.');
+  if (c._badCaptureModel) errs.push('captureModel لازم يكون نص "provider/model" أو object فيه model.');
+  if (c._badCaptureModels) errs.push('captureModels لازم تكون array من "provider/model" (أو objects فيها model)، وكل عنصر صالح.');
   if (typeof c.target !== 'number' || c.target < 0 || c.target > 10) errs.push('target لازم رقم من 0 لـ 10.');
   if (c.floorOffset < 0 || c.floorOffset > 10) errs.push('floorOffset لازم بين 0 و10.');
   if (!Number.isInteger(c.maxRounds) || c.maxRounds < 1) errs.push('maxRounds لازم رقم صحيح >= 1.');
@@ -1261,6 +1277,7 @@ function cmdInit(pos, flags) {
     slug: config.slug, runType: config.runType, panel: config.panel, mode: config.mode || 'deep',
     judgeModel: config.judgeModel || null, imageJudgeModel: config.imageJudgeModel || null,
     workerModel: config.workerModel || null, workerModels: config.workerModels || [],
+    captureModel: config.captureModel || null, captureModels: config.captureModels || [],
     rubricVersion: RUBRIC_VERSION,
     impeccable: imp ? { version: imp.version, engine: imp.engine, minVersion: IMPECCABLE_MIN_VERSION } : null,
     gitExclude: gitExclude || 'مش جوه git repo — مفيش exclude محتاج يتضاف',
@@ -2661,6 +2678,7 @@ function buildStatus(dir) {
     slug: config.slug, title: config.title, runType: config.runType, panel: config.panel, mode: config.mode || 'deep',
     target: config.target, floor: round1(config.target - config.floorOffset), noise: state.noise,
     workerModel: config.workerModel || null, workerModels: config.workerModels || [],
+    captureModel: config.captureModel || null, captureModels: config.captureModels || [],
     keptRound: state.keptRound, consecutiveLosses: state.consecutiveLosses, status: state.status,
     maxRounds: config.maxRounds, roundsUsed: (state.rounds || []).filter((r) => r.role === 'candidate' && r.decided).length,
     rounds: (state.rounds || []).map((r) => ({ round: r.round, role: r.role, complete: !!r.complete, decided: !!r.decided, kept: !!r.kept, outcome: r.outcome || null, headline: r.headline ?? null, delta: r.delta ?? null, behaviorPass: r.behaviorPass || null })),

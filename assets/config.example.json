@@ -7,6 +7,7 @@
   "mode": "deep",
   "indicatorsPerJudge": 2,
   "workerModels": ["opencode-go/hy4-flash", "opencode-go/subq-savant-1.4-free"],
+  "captureModels": ["opencode/hy4-flash-free", "opencode/flint-v1.1-free"],
   "language": "ar-EG",
   "productBrief": "متجر إلكتروني مصري؛ شاشة إتمام الطلب فيها العنوان والدفع وملخص الطلب.",
   "project": {
