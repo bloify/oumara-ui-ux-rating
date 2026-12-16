@@ -1098,6 +1098,26 @@ function scenarioSuperQuick() {
   assert(ding.complete === true && dsum.seats.length === 4 && dsum.seats.every((s) => s.owns.length === 10), 'super dual summary should contain 4 comprehensive seats each owning 10 indicators');
   assert(dsum.panels.skill.mean === 8 && dsum.panels.image.mean === 9 && ding.headline === 8.5, 'super dual panels should average the 2 judges per panel independently');
   ok('super quick dual panel: superQuickJudges=2 → 2 calls per panel (4 total), each judge scores all 10 indicators');
+
+  // --- fixbrief: compile the complete worker prompt (all judge notes/suggestions/rubric/gate/measured/verification)
+  attachGate(dir, '01', [{ id: 'GX1', severity: 'P1', source: 'critique', heuristic: 2, where: 'src/X.vue:1', what: 'مشكلة تجريبية في التباين', fix: 'ارفع التباين' }]);
+  const behFail = pj(tmp, 'super-beh-fail.json');
+  write(behFail, { source: 'selftest', checks: [{ area: 'slider', item: 'touch-action', result: 'fail', evidence: 'auto' }] });
+  cli(['measure', dir, '01', '--kind', 'behavior', '--file', behFail]);
+  const fb = cli(['fixbrief', dir, '01', '--worker', 'A', '--criteria', 'hierarchy,layout', '--no-commits']);
+  assert(fb.ok === true && fb.round === '01' && fb.worker === 'A' && JSON.stringify(fb.criteria) === JSON.stringify(['hierarchy', 'layout']), 'fixbrief should honor round/worker/criteria flags');
+  assert(fb.counts.criteria === 2 && fb.counts.notes >= 2 && fb.counts.suggestions >= 2 && fb.counts.gateP0P1 === 1, 'fixbrief should report scope + collected notes/suggestions/gate blockers');
+  assert(fs.existsSync(fb.promptFile) && fs.existsSync(fb.feedbackFile), 'fixbrief should write prompt + feedback files');
+  const fbt = fs.readFileSync(fb.promptFile, 'utf8');
+  assert(fbt.startsWith('# 🎯 Worker Execution Prompt') && fbt.includes('## 🎯 الهدف (Goal)') && fbt.includes('Checklist Done/Not done'), 'worker prompt must start with Goal + define completion checklist');
+  assert(fbt.includes('`hierarchy`') && fbt.includes('`layout`') && !fbt.includes('### 2.1 `a11y`'), 'worker prompt should include only the requested criteria');
+  assert(fbt.includes('اقتراح sq-skill-1 لـ hierarchy') && fbt.includes('ملاحظة sq-skill-1 على layout'), 'worker prompt must carry full judge notes/suggestions verbatim');
+  assert(fbt.includes('Anchors') && fbt.includes('يسأل عن') && fbt.includes('دليل مطلوب'), 'worker prompt must embed the full rubric section for its criteria');
+  assert(fbt.includes('GX1') && fbt.includes('مشكلة تجريبية في التباين') && fbt.includes('ارفع التباين'), 'worker prompt must embed open gate findings with fix + where');
+  assert(fbt.includes('[fail] slider — touch-action'), 'worker prompt must embed failing measured evidence');
+  assert(fbt.includes('ممنوع git commit') && fbt.includes('impeccable') && fbt.includes('craft-floor.md'), 'worker prompt must carry commit policy + mandatory impeccable/craft-floor');
+  assert(fbt.includes('prefers-reduced-motion') && fbt.includes('الوضع الحالي'), 'worker prompt must expose overrides + current weak/strong context');
+  ok('fixbrief: self-contained worker prompt (full notes + rubric + gate findings + measured failures + verification + rules)');
 }
 
 // ---------- driver ----------

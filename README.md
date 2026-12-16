@@ -412,6 +412,7 @@ node scripts/council.mjs <command> [args]
 | `diff <dir> <round>` | فرق الدرجات مقابل آخر نسخة محفوظة |
 | `decide <dir> <round> --changes "…" --note "…"` | تطبيق قاعدة Keep / Revert وتحديث الحالة |
 | `behavior <dir> <round> --file <json>` | تسجيل Behavior pass |
+| `fixbrief <dir> [round] [--criteria ...] [--worker label] [--out file] [--no-commits]` | يبني **worker prompt كامل** من الجولة المحقونة: كل ملاحظات واقتراحات الحكام وأدلتهم كما هي + الـ rubric الكامل + بوابة impeccable (findings P0–P3) + الأدلة المقاسة + Behavior pass + سجل الجولات السابقة + المهارات + أوامر وفخاخ التحقق، في `fixes/round-<r>/exec-prompt-<label>.md` — ابعته كنص الـ prompt للـ worker (مش ملخص) |
 | `dismiss <dir> --round R --seat S --criterion C --title "…" --reason "…"` | استبعاد blocker غلط بعد التحقق منه |
 | `dismiss <dir> --round R --gate <findingId> --reason "…"` | استبعاد finding P0/P1 من بوابة الجودة بسبب موثّق |
 | `target <dir> [--round R]` | فحص الهدف والأرضية والـ blockers والـ gaps والـ behavior والسقف |
