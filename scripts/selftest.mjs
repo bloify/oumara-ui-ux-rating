@@ -194,7 +194,9 @@ function scenarioDualClimb() {
 
   const init = cli(['init', dir, '--config', cfgPath]);
   assert(init.activeSeats.length === 4, 'init should activate 4 seats');
-  const seats = read(pj(dir, 'config.json')).seats.filter((s) => s.active);
+  const cfgAll = read(pj(dir, 'config.json'));
+  const seats = cfgAll.seats.filter((s) => s.active);
+  assert(cfgAll.checkpoint === 'ask', 'checkpoint should default to ask');
 
   // inventory
   const inv = cli(['inventory', dir]);
@@ -246,7 +248,11 @@ function scenarioDualClimb() {
   assert(m2.summary && /فحوصات/.test(m2.summary), 'auto-derived summary missing');
   ok('measure 00 (explicit + derived summaries, copied to skill seats only)');
 
+  const prog0 = cli(['progress', dir, '00']);
+  assert(prog0.scores.done === 0 && prog0.complete === false, 'progress should show 0 done before outputs');
   fillScores(prep, seats, (s) => scoreFor(s, 7));
+  const prog1 = cli(['progress', dir, '00']);
+  assert(prog1.scores.done === 4 && prog1.complete === true, 'progress should show all judges done');
   let ing = cli(['ingest', dir, '00']);
   assert(ing.complete, '00 ingest incomplete');
   const sum00 = read(pj(dir, 'rounds', 'round-00', 'summary.json'));
@@ -338,6 +344,15 @@ function scenarioDualClimb() {
   const chk = spawnSync(process.execPath, ['--check', js], { encoding: 'utf8' });
   assert(chk.status === 0, 'inline report JS syntax error: ' + chk.stderr);
   ok('report (HTML, data JSON, rounds 00/01/02/02r, measured, behavior, inline JS)');
+
+  // cleanup-info / cleanup (temp only, with explicit --yes; report assets stay)
+  const cinfo = cli(['cleanup-info', dir]);
+  assert(cinfo.categories.temp.files > 0 && cinfo.categories.reportAssets.files > 0 && cinfo.reclaimable.bytes > 0, 'cleanup-info should report temp & report assets');
+  const crefuse = cli(['cleanup', dir, '--scope', 'temp'], true);
+  assert(/--yes/.test(crefuse.err || crefuse), 'cleanup without --yes must be refused');
+  const cdel = cli(['cleanup', dir, '--scope', 'temp', '--yes']);
+  assert(cdel.removed.files > 0 && !fs.existsSync(pj(dir, 'judging')) && fs.existsSync(pj(dir, 'report', 'assets')), 'cleanup temp should remove judging but keep report assets');
+  ok('cleanup-info (size/count) + cleanup temp (confirm required, report assets kept)');
 }
 
 // ===========================================================================
