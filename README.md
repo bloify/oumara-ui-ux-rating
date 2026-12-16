@@ -3,11 +3,14 @@
 # OUMARA: UI & UX Rating
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-ff7a1a.svg)](LICENSE)
+[![Version 3.2.0](https://img.shields.io/badge/Version-3.2.0-ff7a1a.svg)](CHANGELOG.md)
 [![Node 18+](https://img.shields.io/badge/Node-18%2B-34d399.svg)](https://nodejs.org)
 [![Agent Skill](https://img.shields.io/badge/Agent-Skill-ff7a1a.svg)](#install)
 [![Arabic First](https://img.shields.io/badge/Arabic-RTL-0ea5e9.svg)](#arabic)
 
 مهارة للـ AI coding agents (زي Claude Code وOpenCode وCodex) بتقيّم واجهة منتجك وتحسّنها **بجولات عمياء موثوقة**: لجنة حكام جداد كل جولة بيقيّموا الصور والكود، والإيجنت بيصلّح اللي لقوه، والتغيير ما يتقبلش غير لو الأغلبية فضّلته ومفيش حاجة رجعت لورا. في الآخر بتاخد **تقرير تفاعلي ثنائي اللغة (عربي RTL افتراضي + إنجليزي LTR)** بثيم داكن/فاتح، فيه قبل / في النص / بعد، والدرجات، وملاحظات كل حاكم.
+
+**الإصدار الحالي 3.2.0 (Rubric 3.0):** 10 مؤشرات ثابتة أبرزها `overall_look` بوزن ×2 (حكام شكل عام مستقلين بـ impeccable فقط) + `layout` المدموج، مكتبة **518 نمطًا في 31 تصنيفًا** (UI SDK، AI Elements/وكلاء، سلوكيات تفاعل، جداول، مخططات، نماذج متقدمة…)، اقتراحات Grilling بموافقتك قبل التنفيذ، ترقية المجالس القديمة في نفس المكان بـ `migrate`، وتقرير بوضع مختصر افتراضي. سجل التغييرات الكامل في [`CHANGELOG.md`](CHANGELOG.md).
 
 المهارة شغّالة على أي لغة برمجة وواجهة، ومحتاجة **Node 18+ بس**. مفيش `npm install` ولا أي dependencies للمستخدم — واجهة التقرير (Vue 3 + shadcn-vue + UISet + UI SDK + Lucide Vue + Vue Router 4) مبنية وجاهزة جوه `report-app/dist`.
 
@@ -634,7 +637,9 @@ node scripts/selftest.mjs
 6. ابعت PR واشرح فيه إيه اللي اتغير وليه
 
 ```text
-SKILL.md                 الخطوات اللي الإيجنت بيمشي عليها
+SKILL.md                 الخطوات اللي الإيجنت بيمشي عليها (version 3.2.0)
+CHANGELOG.md             سجل الإصدارات (3.0 Rubric، 3.1 migrate + UI SDK، 3.2 مكتبة 518 نمطًا)
+GLOSSARY.md              مصطلحات المجلس والـ Rubric 3.0 ومكتبة الأنماط
 references/              rubric (3.0)، ui-pattern-library.json/.md + ui-patterns-top.md (مكتبة 518 نمطًا في 31 تصنيفًا
                          61 مصدرًا؛ منها 37 UI SDK و40 AI/agent UI)، ui-behaviors-libraries.md (دليل المكتبات
                          والمصادر والتراخيص)، adr-001-rubric-3-pattern-library.md،
@@ -646,7 +651,6 @@ scripts/council.mjs      الـ CLI الأساسي (بدون dependencies)
 scripts/inventory.mjs    فاحص المشروع
 scripts/pattern-library-doc.mjs  مولّد ملفات مكتبة الأنماط من الـ JSON
 scripts/selftest.mjs     اختبار end-to-end
-GLOSSARY.md              مصطلحات المجلس والـ Rubric 3.0 ومكتبة الأنماط
 report-app/              واجهة التقرير: Vue 3 + shadcn-vue + UISet + UI SDK + Lucide Vue + Vue Router 4
                          (المصدر في src/ والـ dist المبني الجاهز للنسخ وقت report)
 docs/assets/             بانر الـ README، لقطة التقرير الحقيقية، GIF السلايدر، والرسم التوضيحي
