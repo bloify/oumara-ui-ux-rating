@@ -1,0 +1,472 @@
+import { locale, t } from "./i18n"
+
+export interface Criterion {
+  key: string
+  ar: string
+  short: string
+}
+
+export interface Seat {
+  id: string
+  kind: "image" | "skill" | string
+  label: string
+  model?: string
+  maker?: string
+  connector?: string
+  skills?: string[]
+  owns?: string[]
+  compare?: boolean
+}
+
+export interface SeatStat {
+  id: string
+  kind: string
+  label: string
+  overall: number
+  criteria: Record<string, number>
+  owns?: string[]
+}
+
+export interface IndicatorStat {
+  key: string
+  name?: string
+  mean: number
+  min: number
+  max: number
+  spread: number
+  bySeat: { seat: string; kind: string; label: string; score: number }[]
+  panels: { image: number | null; skill: number | null }
+}
+
+export interface Blocker {
+  seat?: string
+  seatLabel?: string
+  kind?: string
+  criterion: string
+  title: string
+  where?: string
+  why?: string
+}
+
+export interface Gap {
+  seat?: string
+  seatLabel?: string
+  kind?: string
+  text: string
+}
+
+export interface CompareSeatResult {
+  pick: "A" | "B" | "tie" | string
+  resolved: "candidate" | "kept" | "tie" | string
+  confidence?: string
+  reason: string
+  perCriterion?: Record<string, { winner?: string; why?: string }> | null
+}
+
+export interface CompareSummary {
+  complete: boolean
+  total: number
+  votesCandidate: number
+  votesKept: number
+  ties: number
+  majorityCandidate: boolean
+  bySeat: Record<string, CompareSeatResult> | null
+}
+
+export interface PanelSummary {
+  mean: number
+  covered: string[]
+  seats: string[]
+}
+
+export interface Summary {
+  complete: boolean
+  headline: number | null
+  panels?: { image: PanelSummary | null; skill: PanelSummary | null } | null
+  indicators?: Record<string, IndicatorStat> | null
+  seats?: SeatStat[] | null
+  blockers?: Blocker[]
+  gaps?: Gap[]
+  compare?: CompareSummary | null
+  measured?: Record<string, { source?: string; summary?: string; attachedAt?: string }> | null
+  pending?: { seat: string; label?: string; reason?: string }[]
+}
+
+export interface JudgeScore {
+  score: number
+  note: string
+  suggestion: string
+  evidence: string[]
+  confidence?: string
+}
+
+export interface JudgeDetail {
+  schema?: string
+  seat: string
+  verdict: string
+  scores: Record<string, JudgeScore>
+  topFixes: string[]
+  blockers: Blocker[]
+  gaps: string[]
+}
+
+export interface Decision {
+  round: string
+  outcome: "keep" | "revert" | string
+  computedOutcome?: string
+  override?: { outcome: string; reason: string } | null
+  reasons: string[]
+  changes?: string
+  note?: string
+  decidedAt?: string
+  noise?: number
+}
+
+export interface BehaviorCheck {
+  area: string
+  item: string
+  result: "pass" | "fail" | "na" | "warn" | string
+  evidence?: string
+  note?: string
+}
+
+export interface BehaviorPass {
+  round?: string
+  status: "pass" | "fail" | string
+  summary?: string
+  by?: string
+  checkedAt?: string
+  checks: BehaviorCheck[]
+}
+
+export interface MeasuredCheck {
+  area?: string
+  item?: string
+  result?: "pass" | "fail" | "warn" | "na" | string
+  severity?: string
+  evidence?: string
+  note?: string
+}
+
+export interface Measurement {
+  name?: string
+  value?: string | number
+  unit?: string
+  selector?: string
+  pass?: boolean
+  note?: string
+}
+
+export interface MeasuredEnvelope {
+  kind?: string
+  source?: string
+  summary?: string
+  attachedAt?: string
+  data?: {
+    source?: string
+    summary?: string
+    checks?: MeasuredCheck[]
+    measurements?: Measurement[]
+    raw?: unknown
+    [key: string]: unknown
+  }
+}
+
+export interface RoundData {
+  round: string
+  label: string
+  role: string
+  kept: boolean
+  decided: boolean
+  headline: number | null
+  complete: boolean
+  summary: Summary
+  details: Record<string, JudgeDetail>
+  compareDetails: Record<string, CompareSeatResult>
+  decision: Decision | null
+  behavior: BehaviorPass | null
+  measured: Record<string, MeasuredEnvelope> | null
+  changes: string
+  note: string
+}
+
+export interface TargetInfo {
+  round?: string
+  achieved: boolean
+  complete?: boolean
+  target: number
+  floor: number
+  targetRule?: string
+  headline?: number | null
+  panels?: Record<string, { mean: number; covered: string[]; pass: boolean; targetMet?: boolean; belowFloor: { criterion: string; mean: number }[] }>
+  belowFloor?: { criterion: string; mean: number }[]
+  activeBlockers?: Blocker[]
+  gaps?: Gap[]
+  behaviorPass?: string
+  failures?: string[]
+  roundsUsed?: number
+  maxRounds?: number
+  budgetExhausted?: boolean
+  paused?: boolean
+}
+
+export interface SlotSeriesItem {
+  round: string
+  label: string
+  kept?: boolean
+  files: string[]
+}
+
+export interface GallerySlot {
+  id: string
+  kind: string
+  surface: string
+  surfaceName?: string
+  label: string
+  viewport: string
+  theme: string
+  state: string
+  description?: string
+  trigger?: string
+  series: SlotSeriesItem[]
+}
+
+export interface ChangelogItem {
+  round: string
+  label: string
+  kept: boolean
+  outcome: string
+  changes: string
+  note: string
+  reasons: string[]
+  override?: { outcome: string; reason: string } | null
+  headline: number | null
+  delta: number | null
+}
+
+export interface NoiseInfo {
+  noise: number
+  maxDelta: number
+  noiseFloor?: number
+  deltas?: { seat: string; criterion: string; a: number; b: number; delta: number }[]
+}
+
+export interface ReportData {
+  schema: string
+  generatedAt: string
+  meta: {
+    title: string
+    slug: string
+    productBrief: string
+    panel: "image" | "skill" | "dual" | string
+    runType: "climb" | "review" | string
+    language?: string
+    target: number
+    floor: number
+    floorOffset?: number
+    targetRule: string
+    maxRounds: number
+    noise: number | null
+    keptRound: string
+    firstRound: string
+    roundsUsed: number
+    achieved: boolean
+    status: string
+    consecutiveLosses?: number
+    requireBehaviorPass?: boolean
+    createdAt?: string
+  }
+  criteria: Criterion[]
+  seats: Seat[]
+  scope: {
+    surfaces?: { id: string; name: string; kind?: string; notes?: string }[]
+    viewports?: string[]
+    themes?: string[]
+    states?: string[]
+    locales?: string[]
+    includeBehavior?: boolean
+  }
+  project?: { root?: string; baseUrl?: string }
+  protected: string[]
+  overrides: string[]
+  targetInfo: TargetInfo | null
+  rounds: RoundData[]
+  firstRound: string
+  lastRound: string
+  gallery: { slots: GallerySlot[] }
+  changelog: ChangelogItem[]
+  noise: NoiseInfo | null
+  dismissedBlockers: { round?: string; seat?: string; criterion?: string; title?: string; reason?: string; at?: string }[]
+}
+
+declare global {
+  interface Window {
+    __OUMARA_REPORT__?: ReportData
+  }
+}
+
+export const report: ReportData | null = typeof window !== "undefined" && window.__OUMARA_REPORT__ ? window.__OUMARA_REPORT__ : null
+
+export function fmt(value: number | null | undefined, digits = 1): string {
+  if (value === null || value === undefined || Number.isNaN(Number(value))) return "—"
+  return Number(value).toFixed(digits)
+}
+
+export function mean(values: number[]): number {
+  return values.reduce((a, b) => a + b, 0) / values.length
+}
+
+export function roundByNo(data: ReportData, round: string | null | undefined): RoundData | null {
+  if (!round) return null
+  return data.rounds.find((r) => r.round === round) ?? null
+}
+
+export function roundName(round: string, role?: string): string {
+  const r = String(round)
+  if (r === "00") return t("roundBaseline")
+  if (r === "00b") return t("roundRecheck")
+  const m = r.match(/^(\d+)(r?)$/)
+  if (!m) return role ? `${role} ${r}` : r
+  return t(m[2] ? "roundSurvivor" : "roundCandidate", { n: Number(m[1]) })
+}
+
+export function roundTick(round: string): string {
+  if (round === "00") return t("roundTickBaseline")
+  const m = String(round).match(/^(\d+)(r?)$/)
+  return m ? `${Number(m[1])}${m[2] ?? ""}` : round
+}
+
+export function criterionName(c: Criterion): string {
+  return locale.value === "ar" ? c.ar : c.short || c.key
+}
+
+export { criterionShortName } from "./i18n"
+
+export function panelName(panel: string | null | undefined): string {
+  switch (panel) {
+    case "all":
+      return t("panelAll")
+    case "image":
+      return t("panelImage")
+    case "skill":
+      return t("panelSkill")
+    case "dual":
+      return t("panelDual")
+    default:
+      return panel ?? "—"
+  }
+}
+
+export function panelShort(panel: string): string {
+  return panel === "image" ? t("panelImageShort") : panel === "skill" ? t("panelSkillShort") : panel
+}
+
+export function kindName(kind: string): string {
+  return kind === "image" ? t("kindImage") : t("kindSkill")
+}
+
+export function confidenceName(value: string | undefined): string {
+  if (value === "high") return t("confHigh")
+  if (value === "low") return t("confLow")
+  return t("confMedium")
+}
+
+const STATE_AR: Record<string, string> = { default: "افتراضي", loading: "تحميل", empty: "فاضي", error: "خطأ", success: "نجاح", disabled: "معطّل", offline: "أوفلاين", "long-content": "محتوى طويل" }
+const STATE_EN: Record<string, string> = { default: "Default", loading: "Loading", empty: "Empty", error: "Error", success: "Success", disabled: "Disabled", offline: "Offline", "long-content": "Long content" }
+
+export function stateName(state: string): string {
+  const map = locale.value === "ar" ? STATE_AR : STATE_EN
+  return map[state] ?? state
+}
+
+const VIEWPORT_AR: Record<string, string> = { mobile: "موبايل", tablet: "تابلت", web: "ويب", desktop: "ديسكتوب" }
+const VIEWPORT_EN: Record<string, string> = { mobile: "Mobile", tablet: "Tablet", web: "Web", desktop: "Desktop" }
+export function viewportName(v: string): string {
+  return (locale.value === "ar" ? VIEWPORT_AR : VIEWPORT_EN)[v] ?? v
+}
+
+const THEME_AR: Record<string, string> = { light: "نهاري", dark: "ليلي", auto: "تلقائي" }
+const THEME_EN: Record<string, string> = { light: "Light", dark: "Dark", auto: "Auto" }
+export function themeName(th: string): string {
+  return (locale.value === "ar" ? THEME_AR : THEME_EN)[th] ?? th
+}
+
+export function effectivePanel(filterPanel: string, data: ReportData): "all" | "image" | "skill" {
+  if (filterPanel !== "all") return filterPanel as "all" | "image" | "skill"
+  return data.meta.panel === "dual" ? "all" : (data.meta.panel as "image" | "skill")
+}
+
+export function isDual(data: ReportData): boolean {
+  return data.meta.panel === "dual"
+}
+
+export function roundMetric(round: RoundData, filterPanel: string, data: ReportData): { value: number; min: number; max: number; seats: SeatStat[] } | null {
+  const sum = round.summary
+  if (!sum || !sum.complete || !sum.seats) return null
+  const panel = effectivePanel(filterPanel, data)
+  if (panel === "all") {
+    const all = sum.seats.map((s) => s.overall)
+    return { value: sum.headline ?? mean(all), min: Math.min(...all), max: Math.max(...all), seats: sum.seats }
+  }
+  const seats = sum.seats.filter((s) => s.kind === panel)
+  if (!seats.length || !sum.indicators) return null
+  const inds: number[] = []
+  for (const c of data.criteria) {
+    const ind = sum.indicators[c.key]
+    if (ind && ind.panels && ind.panels[panel] !== null && ind.panels[panel] !== undefined) inds.push(ind.panels[panel] as number)
+  }
+  if (!inds.length) return null
+  const overalls = seats.map((s) => s.overall)
+  return { value: mean(inds), min: Math.min(...overalls), max: Math.max(...overalls), seats }
+}
+
+export function criterionMean(round: RoundData, key: string, filterPanel: string, data: ReportData): number | null {
+  const sum = round.summary
+  if (!sum || !sum.indicators) return null
+  const ind = sum.indicators[key]
+  if (!ind) return null
+  const panel = effectivePanel(filterPanel, data)
+  if (panel === "all") return ind.mean
+  return ind.panels && ind.panels[panel] !== null && ind.panels[panel] !== undefined ? (ind.panels[panel] as number) : null
+}
+
+export function latestRoundWith<T>(data: ReportData, pick: (r: RoundData) => T | null | undefined): { round: RoundData; value: T } | null {
+  const last = roundByNo(data, data.lastRound)
+  if (last) {
+    const value = pick(last)
+    if (value) return { round: last, value }
+  }
+  for (let i = data.rounds.length - 1; i >= 0; i--) {
+    const r = data.rounds[i]
+    const value = pick(r)
+    if (value) return { round: r, value }
+  }
+  return null
+}
+
+export function scoreClass(score: number): "hi" | "lo" | "" {
+  if (score >= 8) return "hi"
+  if (score < 5) return "lo"
+  return ""
+}
+
+export function roundDisplayLabel(round: RoundData): string {
+  return roundName(round.round, round.role)
+}
+
+export function roundsForChart(data: ReportData): RoundData[] {
+  return data.rounds.filter((r) => r.summary && r.summary.complete)
+}
+
+export function targetRuleLabel(data: ReportData): string {
+  if (data.meta.targetRule === "both-panels" && data.meta.panel === "dual") return t("ruleBoth")
+  if (data.meta.panel === "dual") return t("ruleCombinedDual")
+  return t("ruleSingle")
+}
+
+export function statusKey(data: ReportData): string {
+  if (data.meta.runType === "review") return "statusReview"
+  if (data.meta.achieved) return "statusAchieved"
+  if (data.meta.status === "stopped-budget" || data.meta.status === "stopped") return "statusStopped"
+  return "statusNotYet"
+}

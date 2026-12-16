@@ -1,6 +1,6 @@
 ---
 name: oumara-ui-ux-rating
-description: "Rates and improves UI/UX in blind, auditable rounds. Asks which surfaces/flows/elements to rate (or all), the goal (target score or number of rounds), then captures full evidence — light/dark, mobile/tablet/web, every state, overlays/drawers and behavior strips — and sends it to a fresh, independent council of 3–5 judges. Judges can be vision subagents (image panel), fresh subagents that load your installed UI/UX skills and audit code + live app (skill panel: ui-ux-pro-max, ui-polish, design-tokens, ux-check, ui-ux-active, ui-ux-passive, motion, arabic-ui, rtl-ui, mobile-native, break-ui, allyward…), or both (dual panel); external/MCP/manual judges use the same JSON protocol. Every judge scores 10 fixed indicators out of 10 with note + suggestion + evidence; target = panel mean ≥ goal + per-indicator floor + no blockers/gaps + behavior pass. Two-pass baseline measures judge noise; every round is a fresh blind score + blind A/B pick, and a round is kept only if a strict majority prefers it with no regression beyond noise — otherwise reverted (never patched forward). Includes an interactive Arabic RTL dark HTML report (before / what changed / after slider, score-per-round line with spread band, per-indicator and per-judge first→last charts, judge notes). Speaks Egyptian Arabic and stops to ask 'تقصد كذا ولا كذا؟' whenever anything is ambiguous. Use for: تقييم واجهة، قيّم الشاشات، تقييم UI/UX، تحسين التصميم بجولات، لجنة حكام، حكم على الواجهات، قبل وبعد، درجة من 10، design hillclimb, council review, UI/UX scorecard, screenshot review, rate my app UI, before-after design report."
+description: "Rates and improves UI/UX in blind, auditable rounds. Asks which surfaces/flows/elements to rate (or all), the goal (target score or number of rounds), then captures full evidence — light/dark, mobile/tablet/web, every state, overlays/drawers and behavior strips — and sends it to a fresh, independent council of 3–5 judges. Judges can be vision subagents (image panel), fresh subagents that load your installed UI/UX skills and audit code + live app (skill panel: ui-ux-pro-max, ui-polish, design-tokens, ux-check, ui-ux-active, ui-ux-passive, motion, arabic-ui, rtl-ui, mobile-native, break-ui, allyward…), or both (dual panel); external/MCP/manual judges use the same JSON protocol. Every judge scores 10 fixed indicators out of 10 with note + suggestion + evidence; target = panel mean ≥ goal + per-indicator floor + no blockers/gaps + behavior pass. Two-pass baseline measures judge noise; every round is a fresh blind score + blind A/B pick, and a round is kept only if a strict majority prefers it with no regression beyond noise — otherwise reverted (never patched forward). Includes an interactive bilingual Arabic-first (RTL) / English (LTR) report app built with Vue 3, shadcn-vue, UISet, UI SDK, Lucide Vue and Vue Router 4 (dark/light themes, prebuilt offline in report-app/dist): before / what changed / after slider, score-per-round line with spread band, per-indicator and per-judge first→last charts, judge × indicator heatmap, judge notes, behavior pass and measured evidence. Speaks Egyptian Arabic and stops to ask 'تقصد كذا ولا كذا؟' whenever anything is ambiguous. Use for: تقييم واجهة، قيّم الشاشات، تقييم UI/UX، تحسين التصميم بجولات، لجنة حكام، حكم على الواجهات، قبل وبعد، درجة من 10، design hillclimb, council review, UI/UX scorecard, screenshot review, rate my app UI, before-after design report."
 ---
 
 # OUMARA — UI & UX Rating
@@ -119,7 +119,7 @@ description: "Rates and improves UI/UX in blind, auditable rounds. Asks which su
 
 ## الخطوة 5 — التقرير والختام
 
-1. `node "<skill-dir>/scripts/council.mjs" report .oumara/ui-rating/<slug>` → يبني `report/index.html` (داكن + برتقالي RTL: "الدرجة في كل جولة" بخط وشريط مدى + tooltip، "كل مؤشر في أول وآخر جولة" dumbbell، "كل حاكم..." كروت، الهدف والشروط، **قبل / في النص / بعد** بسلايدر `< >` وفلاتر وفريمات، changelog، **Behavior pass** بجدول الفحوصات، **أدلة مقاسة آلية** (a11y/behavior) لو موجودة، وتفاصيل كل حاكم بملاحظاته وأدلته). الصور بتتنسخ في `report/assets/` — التقرير يفضل شغال لوحده.
+1. `node "<skill-dir>/scripts/council.mjs" report .oumara/ui-rating/<slug>` → يبني `report/index.html` من واجهة Vue المبنية في `report-app/dist` (**عربي RTL افتراضي + إنجليزي LTR**، ثيم داكن/فاتح، خط Cairo محلي): نظرة عامة فيها "الدرجة في كل جولة" بخط وشريط مدى + tooltip وفلتر لجنة، KPIs بـ UISet stat، "كل مؤشر في أول وآخر جولة" dumbbell، "كل حاكم..." كروت، مصفوفة حكام × مؤشرات بـ UISet heatmap، الهدف والشروط، **قبل / في النص / بعد** بسلايدر `< >` وفلاتر وفريمات، changelog، **Behavior pass** بجدول الفحوصات، **أدلة مقاسة آلية** (a11y/behavior) لو موجودة، وتفاصيل كل حاكم بملاحظاته وأدلته. الصور بتتنسخ في `report/assets/` والتقرير ستاتيك/أوفلاين شغال لوحده. لو عدّلت `report-app/` شغّل `npm run build` جواه قبل `report`.
 2. افتح التقرير للمستخدم: لو أداة المتصفح المتاحة بتعرض ملفات محلية (زي `browser` tabs open path) استخدمها، وإلا `start` على Windows، وادّيه المسار.
 3. ابعت **ملخص شات قصير بالمصري** حسب `references/reporting.md`: القرار النهائي، الدرجات مقابل الهدف، أهم اللي اتغير، المفتوح، ومسار التقرير.
 4. **آخر خطوة خالص — اسأل عن مسح الصور والكاش:** شغّل `cleanup-info <dir>` (قراءة فقط) واعرض على المستخدم: **إجمالي الحجم + مكان كل فئة + عدد الملفات**:
@@ -147,7 +147,7 @@ description: "Rates and improves UI/UX in blind, auditable rounds. Asks which su
 | `dismiss <dir> --round R --seat S --criterion C --title "…" --reason "…"` | استبعاد blocker بعد التحقق |
 | `target <dir>` | فحص الهدف/الأرضية/blockers/gaps/behavior/السقف |
 | `status <dir>` | فين وقفت + الخطوة الجاية |
-| `report <dir>` | تقرير HTML |
+| `report <dir>` | تقرير تفاعلي ثنائي اللغة (عربي RTL / إنجليزي LTR) من `report-app/dist` |
 | `cleanup-info <dir>` | قراءة فقط: حجم/مكان/عدد الملفات القابلة للمسح (temp / evidence) + حجم صور التقرير اللي تتسيب |
 | `cleanup <dir> --scope temp\|evidence\|all --yes` | مسح الملفات المؤقتة بعد موافقة المستخدم الصريحة فقط |
 
@@ -163,6 +163,7 @@ oumara-ui-ux-rating/
   references/  rubric.md · arabic-egyptian.md · capture-matrix.md · evidence-tools.md · skill-bench.md ·
                fix-routing.md · reference-sources.md · council-operations.md · reporting.md
   assets/      brief-template.md · compare-brief-template.md · judge-score-image.md · judge-score-skill.md ·
-               judge-compare-image.md · report-template.html · config.example.json
+               judge-compare-image.md · config.example.json
   scripts/     council.mjs · inventory.mjs · selftest.mjs
+  report-app/  Vue 3 + shadcn-vue + UISet + UI SDK + Lucide Vue + Vue Router 4 (المصدر + dist المبني)
 ```

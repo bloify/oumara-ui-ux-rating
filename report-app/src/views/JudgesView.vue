@@ -1,0 +1,191 @@
+<script setup lang="ts">
+import { computed, ref, watch } from "vue"
+import { Gavel, Bot, Sparkles, Quote, Check, X, TriangleAlert, Info, Eye } from "lucide-vue-next"
+import PageHeader from "@/components/PageHeader.vue"
+import PanelFilter from "@/components/PanelFilter.vue"
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { useI18n } from "@/lib/i18n"
+import {
+  report,
+  roundName,
+  criterionName,
+  kindName,
+  scoreClass,
+  confidenceName,
+  fmt,
+  isDual,
+} from "@/lib/report"
+import type { Criterion, Seat } from "@/lib/report"
+
+const { t, locale } = useI18n()
+const data = report!
+const dual = isDual(data)
+
+const roundIds = computed(() => data.rounds.map((r) => r.round))
+const selectedRound = ref<string>(data.rounds.some((r) => r.round === data.lastRound) ? data.lastRound : (roundIds.value[roundIds.value.length - 1] ?? ""))
+const panel = ref<"all" | "image" | "skill">("all")
+
+const round = computed(() => data.rounds.find((r) => r.round === selectedRound.value) ?? data.rounds[0] ?? null)
+const critMap = computed(() => Object.fromEntries(data.criteria.map((c) => [c.key, c])) as Record<string, Criterion>)
+
+const seats = computed<Seat[]>(() => {
+  if (!dual || panel.value === "all") return data.seats
+  return data.seats.filter((s) => s.kind === panel.value)
+})
+
+watch(roundIds, (ids) => {
+  if (!ids.includes(selectedRound.value) && ids.length) selectedRound.value = ids[ids.length - 1]
+})
+
+function overallOf(seatId: string): number | null {
+  const s = round.value?.summary?.seats?.find((x) => x.id === seatId)
+  return s ? s.overall : null
+}
+function critName(key: string): string {
+  const c = critMap.value[key]
+  return c ? criterionName(c) : key
+}
+function badgeClass(score: number): string {
+  const c = scoreClass(score)
+  return c === "hi" ? "tone-good" : c === "lo" ? "tone-bad" : "tone-brand"
+}
+function chosenText(resolved: string): string {
+  if (resolved === "candidate") return t("choseCandidate")
+  if (resolved === "kept") return t("choseKept")
+  return t("choseTie")
+}
+function onRoundChange(v: unknown) {
+  if (typeof v === "string") selectedRound.value = v
+}
+</script>
+
+<template>
+  <div class="animate-fade">
+    <PageHeader :title="t('judgesPageTitle')" :subtitle="t('judgesSubtitle')" :eyebrow="t('judgeNotesTitle')" />
+
+    <div class="surface mb-4 flex flex-col gap-3 rounded-2xl p-4">
+      <Tabs :model-value="selectedRound" @update:model-value="onRoundChange">
+        <TabsList class="grid h-auto! w-full grid-cols-2 gap-1.5 rounded-xl bg-muted/35 p-1.5 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
+          <TabsTrigger
+            v-for="rid in roundIds"
+            :key="rid"
+            :value="rid"
+            class="h-9 w-full justify-center rounded-lg px-3.5 text-[12.5px] font-bold text-muted-foreground transition-colors hover:text-foreground data-[state=active]:bg-primary! data-[state=active]:text-primary-foreground! data-[state=active]:shadow-[0_6px_16px_rgba(255,122,26,0.28)] sm:w-auto"
+          >
+            {{ roundName(rid, data.rounds.find((r) => r.round === rid)?.role) }}
+          </TabsTrigger>
+        </TabsList>
+      </Tabs>
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <PanelFilter v-if="dual" v-model:value="panel" />
+        <p class="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground">
+          <Info class="size-3.5 shrink-0" />
+          {{ t("notesLangHint") }}
+        </p>
+      </div>
+    </div>
+
+    <div v-if="!seats.length" class="surface rounded-2xl p-10 text-center text-[13px] text-muted-foreground">{{ t("noJudges") }}</div>
+
+    <div v-else class="flex flex-col gap-4">
+      <article v-for="seat in seats" :key="seat.id" class="surface rounded-2xl p-5 sm:p-6">
+        <template v-if="round && round.details && round.details[seat.id]">
+          <header class="flex flex-wrap items-start justify-between gap-4">
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <h2 class="text-[16px] font-extrabold">{{ seat.label }}</h2>
+                <span class="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10.5px] font-bold" :class="seat.kind === 'image' ? 'tone-brand' : 'tone-good'">
+                  <Bot v-if="seat.kind === 'image'" class="size-3" />
+                  <Sparkles v-else class="size-3" />
+                  {{ kindName(seat.kind) }}
+                </span>
+                <span v-if="seat.maker" class="rounded-full border border-border px-2 py-0.5 text-[10.5px] text-muted-foreground">{{ seat.maker }}</span>
+              </div>
+              <div class="mt-2 flex flex-wrap items-center gap-1.5">
+                <span v-if="seat.model" class="ev-chip" dir="ltr">{{ seat.model }}</span>
+                <span v-for="skill in seat.skills || []" :key="skill" class="ev-chip" dir="ltr">{{ skill }}</span>
+              </div>
+            </div>
+            <div class="text-end">
+              <div class="num text-[32px] font-extrabold leading-none text-primary" dir="ltr">{{ fmt(overallOf(seat.id)) }}</div>
+              <div class="mt-1 text-[10.5px] text-muted-foreground">{{ t("judgeAverage") }}</div>
+            </div>
+          </header>
+
+          <div class="mt-4 flex items-start gap-2.5 rounded-xl border-s-[3px] border-[var(--primary)] bg-muted/25 px-3.5 py-3 text-[13px] leading-relaxed">
+            <Quote class="mt-1 size-3.5 shrink-0 text-primary/70" />
+            <p dir="auto">{{ round.details[seat.id].verdict }}</p>
+          </div>
+
+          <div class="mt-4 flex flex-col">
+            <div
+              v-for="key in seat.owns || []"
+              :key="key"
+              class="grid gap-x-4 gap-y-2 border-t border-dashed border-border/60 py-3.5 first:border-t-0 first:pt-1.5 sm:grid-cols-[172px_1fr]"
+            >
+              <div class="flex items-start gap-2.5">
+                <span class="num grid h-8 min-w-11 shrink-0 place-items-center rounded-lg px-1.5 text-[12.5px] font-extrabold" :class="badgeClass(round.details[seat.id].scores[key]?.score ?? 0)">
+                  {{ fmt(round.details[seat.id].scores[key]?.score) }}
+                </span>
+                <div class="min-w-0 pt-0.5">
+                  <p class="text-[12.5px] font-bold leading-snug text-foreground/90">{{ critName(key) }}</p>
+                  <p class="num text-[10px] font-medium text-muted-foreground/75" dir="ltr">{{ key }}</p>
+                </div>
+              </div>
+              <div v-if="round.details[seat.id].scores[key]" class="min-w-0">
+                <p class="text-[13px] leading-relaxed text-foreground/90" dir="auto">{{ round.details[seat.id].scores[key].note }}</p>
+                <p class="mt-1.5 text-[12px] leading-relaxed text-muted-foreground" dir="auto">
+                  <span class="font-bold text-foreground/80">{{ t("suggestion") }}</span>
+                  {{ round.details[seat.id].scores[key].suggestion }}
+                </p>
+                <div class="mt-2 flex flex-wrap items-center gap-1.5">
+                  <span v-for="ev in round.details[seat.id].scores[key].evidence || []" :key="ev" class="ev-chip" dir="auto">{{ ev }}</span>
+                  <span class="ev-chip">{{ t("confidence") }} {{ confidenceName(round.details[seat.id].scores[key].confidence) }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div v-if="round.details[seat.id].topFixes?.length" class="mt-4 rounded-xl border border-border/70 bg-muted/15 p-4">
+            <h3 class="text-[12px] font-extrabold text-foreground/85">{{ t("topFixes") }}</h3>
+            <ol class="mt-2 flex list-decimal flex-col gap-1.5 ps-5 text-[12.5px] leading-relaxed text-muted-foreground marker:font-bold marker:text-primary">
+              <li v-for="(fix, i) in round.details[seat.id].topFixes" :key="i" dir="auto">{{ fix }}</li>
+            </ol>
+          </div>
+
+          <div v-for="(b, i) in round.details[seat.id].blockers || []" :key="`b-${i}`" class="tone-bad mt-3 flex items-start gap-2 rounded-xl px-3.5 py-2.5 text-[12px] leading-relaxed">
+            <TriangleAlert class="mt-0.5 size-3.5 shrink-0" />
+            <span dir="auto"><b>{{ critName(b.criterion) }}:</b> {{ b.title }} <template v-if="b.where">({{ b.where }})</template> — {{ b.why }}</span>
+          </div>
+
+          <div v-if="round.details[seat.id].gaps?.length" class="tone-warn mt-3 flex items-start gap-2 rounded-xl px-3.5 py-2.5 text-[12px] leading-relaxed">
+            <Info class="mt-0.5 size-3.5 shrink-0" />
+            <span dir="auto"><b>{{ t("gapsTitle") }}</b> {{ round.details[seat.id].gaps.join(" • ") }}</span>
+          </div>
+
+          <div v-if="round.compareDetails && round.compareDetails[seat.id]" class="mt-3 flex items-start gap-2 rounded-xl border border-border/70 bg-background/30 px-3.5 py-2.5 text-[12px] leading-relaxed text-muted-foreground">
+            <Eye class="mt-0.5 size-3.5 shrink-0 text-primary/80" />
+            <span dir="auto">
+              <b class="text-foreground/85">{{ t("compareBlind") }}</b>
+              {{ t("picked", { pick: round.compareDetails[seat.id].pick }) }} → {{ chosenText(round.compareDetails[seat.id].resolved) }}
+              ({{ confidenceName(round.compareDetails[seat.id].confidence) }}) — {{ round.compareDetails[seat.id].reason }}
+            </span>
+          </div>
+        </template>
+
+        <template v-else>
+          <header class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="text-[15px] font-extrabold">{{ seat.label }}</h2>
+              <span class="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10.5px] font-bold" :class="seat.kind === 'image' ? 'tone-brand' : 'tone-good'">
+                <Bot v-if="seat.kind === 'image'" class="size-3" /><Sparkles v-else class="size-3" />
+                {{ kindName(seat.kind) }}
+              </span>
+            </div>
+          </header>
+          <p class="mt-3 text-[12.5px] text-muted-foreground">{{ t("noResponse") }}</p>
+        </template>
+      </article>
+    </div>
+  </div>
+</template>

@@ -41,7 +41,10 @@
           task.md, out/result.json
   capture/                  (اختياري) مجلدات التصوير المؤقتة
   report/
-    index.html              التقرير النهائي
+    index.html              التقرير النهائي (ستاتيك، يفتح أوفلاين)
+    app/                    حزمة Vue المبنية (JS + CSS + خطوط محلية)
+    report-data.js|json     بيانات التقرير (window.__OUMARA_REPORT__)
+    favicon.svg
     assets/rounds/<round>/… الصور المنسوخة
 ```
 
@@ -125,7 +128,7 @@
 | `dismiss <dir> --round R --seat S --criterion C --title "…" --reason "…"` | يستبعد blocker معين بعد التحقق إنه غلط (العنوان لازم يطابق blocker في summary) |
 | `target <dir> [--round R]` | يفحص الهدف والأرضية والـ blockers والـ gaps والـ behavior pass والسقف، ويكتب `target.json` |
 | `status <dir>` | حالة المجلس + الخطوة الجاية (للاستئناف) |
-| `report <dir>` | يبني `report/index.html` بالصور والرسومات |
+| `report <dir>` | يبني تقرير تفاعلي ثنائي اللغة (عربي RTL / إنجليزي LTR) من `report-app/dist` في `report/` وينسخ الصور |
 | `cleanup-info <dir>` | قراءة فقط: بيحسب حجم/مكان/عدد الملفات القابلة للمسح في فئتين (`temp`: حزم الحكام والتصوير المؤقت، `evidence`: صور الأدلة في الجولات) + حجم صور التقرير اللي تتسيب — عشان تسأل المستخدم بالأرقام |
 | `cleanup <dir> --scope temp\|evidence\|all --yes` | يمسح الفئات المختارة؛ **يرفض بدون `--yes`** — متشغّلهوش غير بعد موافقة المستخدم الصريحة على السؤال |
 

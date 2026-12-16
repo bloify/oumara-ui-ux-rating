@@ -7,9 +7,9 @@
 [![Agent Skill](https://img.shields.io/badge/Agent-Skill-ff7a1a.svg)](#install)
 [![Arabic First](https://img.shields.io/badge/Arabic-RTL-0ea5e9.svg)](#arabic)
 
-مهارة للـ AI coding agents (زي Claude Code وOpenCode وCodex) بتقيّم واجهة منتجك وتحسّنها **بجولات عمياء موثوقة**: لجنة حكام جداد كل جولة بيقيّموا الصور والكود، والإيجنت بيصلّح اللي لقوه، والتغيير ما يتقبلش غير لو الأغلبية فضّلته ومفيش حاجة رجعت لورا. في الآخر بتاخد **تقرير HTML عربي RTL** فيه قبل / في النص / بعد، والدرجات، وملاحظات كل حاكم.
+مهارة للـ AI coding agents (زي Claude Code وOpenCode وCodex) بتقيّم واجهة منتجك وتحسّنها **بجولات عمياء موثوقة**: لجنة حكام جداد كل جولة بيقيّموا الصور والكود، والإيجنت بيصلّح اللي لقوه، والتغيير ما يتقبلش غير لو الأغلبية فضّلته ومفيش حاجة رجعت لورا. في الآخر بتاخد **تقرير تفاعلي ثنائي اللغة (عربي RTL افتراضي + إنجليزي LTR)** بثيم داكن/فاتح، فيه قبل / في النص / بعد، والدرجات، وملاحظات كل حاكم.
 
-المهارة شغّالة على أي لغة برمجة وواجهة، ومحتاجة **Node 18+ بس**. مفيش `npm install` ولا أي dependencies.
+المهارة شغّالة على أي لغة برمجة وواجهة، ومحتاجة **Node 18+ بس**. مفيش `npm install` ولا أي dependencies للمستخدم — واجهة التقرير (Vue 3 + shadcn-vue + UISet + UI SDK + Lucide Vue + Vue Router 4) مبنية وجاهزة جوه `report-app/dist`.
 
 **فهرس الصفحة:** [بتعمل إيه](#what) · [المؤشرات](#indicators) · [إزاي بتشتغل](#loop) · [التقرير](#report) · [التثبيت](#install) · [أول تشغيل](#usage) · [أوامر الـ CLI](#cli) · [الإعدادات](#config) · [المهارات والـ MCPs](#companions) · [العربي والمصري](#arabic) · [مشاكل شائعة](#faq) · [المساهمة](#contribute) · [English](#english)
 
@@ -26,7 +26,7 @@
 - **يصلّح** اللي الحكام لقوه بـ worker subagents، وبعدها يعيد التصوير والتحكيم بجلسات جديدة
 - **يقبل أو يرجّع** كل جولة بقاعدة واضحة وضوضاء محسوبة، مش بمزاج
 - **يعمل Behavior pass** حقيقي بالفعل (كيبورد، فوكس، Escape، ريسبونزيف، فشل الشبكة، Undo)
-- **يسلّمك تقرير HTML** عربي RTL فيه الصور قبل وبعد والرسومات والملاحظات، ويتحفظ كل حاجة عشان تقدر تكمّل في أي وقت
+- **يسلّمك تقرير تفاعلي ثنائي اللغة** (عربي RTL / إنجليزي LTR، داكن/فاتح) فيه الصور قبل وبعد والرسومات والملاحظات، ويتحفظ كل حاجة عشان تقدر تكمّل في أي وقت
 
 > [!TIP]
 > المهارة مش بتجيب درجات من عندها ومش بتحكم على شغلها. كل درجة بتيجي من حاكم مستقل، وكل حكم لازم يكون معاه دليل.
@@ -38,7 +38,7 @@
 - **الضوضاء محسوبة**: نفس الأدلة بتتقيّم مرتين في البداية، والفرق بينهم هو هامش الضوضاء اللي بيتسامح معاه
 - **قرار Keep / Revert آلي**: الجولة اللي تخسر تترجع بالـ commits، وممنوع «ترقيع» الخسارة
 - **أدلة مش تقديرات**: لو فيه أدوات قياس متاحة (فحص وصول حتمي، hover census، motion DNA، فحص تدفق) بتتحول لأدلة مقاسة توصل لحكام المهارات
-- **عربي أولاً**: الحوار معاك بالمصري، والتقرير عربي RTL، والمهارة بتفهم العربي من غير تشكيل
+- **عربي أولاً**: الحوار معاك بالمصري، والتقرير عربي RTL افتراضيًا مع تبديل كامل لإنجليزي LTR، والمهارة بتفهم العربي من غير تشكيل
 
 <a id="indicators"></a>
 
@@ -76,7 +76,7 @@ flowchart TD
     D -- Keep --> E["٥. Behavior pass"]
     D -- Revert --> F["رجوع الـ commits"]
     E --> G{"الهدف اتحقق؟"}
-    G -- أيوه --> H["٦. تقرير HTML"]
+    G -- أيوه --> H["٦. تقرير تفاعلي عربي/إنجليزي"]
     G -- لسه --> I["جولة جديدة"]
     F --> I
     I --> B
@@ -189,22 +189,24 @@ flowchart TD
 
 ## التقرير: قبل / في النص / بعد
 
-[![لقطة من تقرير HTML الحقيقي](docs/assets/report-preview.png)](docs/assets/report-preview.png)
+[![لقطة من التقرير التفاعلي الحقيقي](docs/assets/report-preview.png)](docs/assets/report-preview.png)
 
 *لقطة حقيقية من التقرير اللي بتولده المهارة: تقييم تجريبي لشاشة إتمام الطلب في متجر «لمّة»، 3 جولات مرشحة (اتقبلت، اترجعت، اتقبلت) والنتيجة 8.7 من 10. اضغط على الصورة تفتح بالحجم الكامل.*
 
-التقرير بيتولد في `report/index.html` مع مجلد `report/assets/`، ويفضل شغال لوحده من غير إنترنت. فيه:
+التقرير بيتولد في `report/index.html` مع `report/app/` (الحزمة المبنية والخطوط) و`report/report-data.js` و`report/assets/`، ويفضل شغال لوحده أوفلاين من غير إنترنت. دي واجهة **Vue 3** كاملة مبنية بـ **shadcn-vue + UISet (Web Components) + UI SDK + Lucide Vue + Vue Router 4**، وفيها:
 
-- **ملخص النتيجة**: الدرجة الحالية، الهدف، هل اتحقق، وعدد الجولات
+- **لغتين واتجاهين**: عربي RTL افتراضي وإنجليزي LTR كامل من قائمة اللغة في الهيدر، مع ثيم داكن/فاتح — والاختيار بيتحفظ. عناوين الصفحات والمؤشرات والقوائم كلها مترجمة؛ كلام الحكام وملاحظاتهم بيفضل بلغته الأصلية.
+- **نظرة عامة**: الدرجة الحالية، الهدف، هل اتحقق، والجولات في كروت KPI بـ `uiset-stat`، وملخص سريع للهدف والتقنيات
 - **الدرجة في كل جولة**: خط برتقالي للمتوسط وشريط شفاف لمدى الحكام، مع tooltip فيه درجة كل حاكم، وفلتر للجنة (الكل / صور / مهارات)
 - **كل مؤشر في أول وآخر جولة**: dumbbell لكل مؤشر من العشرة
 - **كل حاكم في أول وآخر جولة**: كارت لكل حاكم بتغييره
+- **مصفوفة الحكام × المؤشرات**: heatmap تفاعلي بـ `uiset-heatmap` بألوان البراند، مع تبديل عرض **مخطط / جدول** (والأعمدة بتتعكس تلقائيًا في RTL)
 - **الهدف والشروط**: كل شرط أخد ✓ ولا ✗ بنفس القاعدة اللي اتحسب بيها القرار
-- **قبل / في النص / بعد**: سلايدر بمقبض `< >` تسحبه أو تستخدم الأسهم، فلاتر للسطح والمقاس والثيم والحالة، فريمات لشرائط السلوك، وصور الجولات الوسيطة
-- **في النص**: changelog كل جولة: اتقبلت ولا اترجعت، إيه اللي اتغير، وليه
+- **قبل / في النص / بعد**: سلايدر بمقبض `< >` تسحبه أو تستخدم الأسهم، فلاتر (Select) للعنصر/الحالة، فريمات لشرائط السلوك، وصور الجولات الوسيطة، مع تايملاين changelog لكل جولة: اتقبلت ولا اترجعت، إيه اللي اتغير، وليه
 - **أدلة مقاسة آلية**: جداول checks وmeasurements بأسماء الأدوات والقياسات، مع JSON خام قابل للفتح
 - **Behavior pass**: جدول فحوصات آخر جولة محفوظة
-- **تفاصيل الحكام**: لكل جولة، كل حاكم بدرجاته وملاحظاته ومقترحاته وأدلته وblockers وgaps، وسبب اختياره في المقارنة العمياء
+- **تفاصيل الحكام**: تابات للجولات وفلتر للجنة؛ لكل حاكم درجاته وملاحظاته ومقترحاته وأدلته وblockers وgaps، وسبب اختياره في المقارنة العمياء
+- **الإعداد والنطاق**: الأسطح والمقاسات والثيمات والحالات، القرارات المحمية، تجاوزات المالك، هامش الضوضاء، وقاعدة الهدف
 
 والسلايدر شغال فعليًا: اسحب الخط البرتقالي أو استخدم أسهم الكيبورد، وبدّل بين `قبل` و`بعد`:
 
@@ -213,7 +215,7 @@ flowchart TD
 <details>
 <summary>رسم توضيحي مبسّط لمكونات التقرير</summary>
 
-![رسم توضيحي لتقرير HTML](docs/assets/report-wireframe.svg)
+![رسم توضيحي لمكونات التقرير](docs/assets/report-wireframe.svg)
 
 </details>
 
@@ -223,7 +225,7 @@ flowchart TD
 
 ### المطلوب قبل ما تبدأ
 
-- **Node.js 18 أو أحدث** (الـ CLI بدون أي dependencies)
+- **Node.js 18 أو أحدث** (الـ CLI بدون أي dependencies، والتقرير جاي مبني جاهز في `report-app/dist`)
 - **agent** بيقرأ ملفات `SKILL.md` ويقدر يشغّل subagents بجلسات جديدة، زي Claude Code أو OpenCode أو Codex-style agents
 - **git** اختياري: محتاجينه بس لو عايز commit لكل إصلاح وقدرة على الرجوع
 - **مهارات وأدوات إضافية** اختيارية خالص: لجنة المهارات والأدلة المقاسة بيشتغلوا لما تكون متاحة عندك (التفاصيل في [المهارات والـ MCPs](#companions))
@@ -312,7 +314,7 @@ node scripts/selftest.mjs
 | مهارات ناقصة ومراجع | «ثبّت الناقص» أو «كمّل بالمتاح»، و«عايز مراجع Mobbin تستلهم منها الإصلاحات» |
 | قرارات محمية | «اللوجو واللون البرتقالي ممنوع يتغيروا» |
 
-بعد ما توافق، الإيجنت يكتب `config.json` (نموذج كامل في [`assets/config.example.json`](assets/config.example.json)) ويبدأ الشغل. كل حاجة بتتخزن في مشروعك تحت `.oumara/ui-rating/<slug>/`، والتقرير النهائي في `.oumara/ui-rating/<slug>/report/index.html`.
+بعد ما توافق، الإيجنت يكتب `config.json` (نموذج كامل في [`assets/config.example.json`](assets/config.example.json)) ويبدأ الشغل. كل حاجة بتتخزن في مشروعك تحت `.oumara/ui-rating/<slug>/`، والتقرير النهائي التفاعلي (عربي/إنجليزي) في `.oumara/ui-rating/<slug>/report/index.html`.
 
 **`.oumara/` عمره ما يترفع على git:** أول ما المجلس يتبني، `init` بيضيفه تلقائيًا في `.git/info/exclude` بتاع المشروع (من غير ما يلمس `.gitignore`)، والـ workers بيعملوا commits بمسارات محددة مش `git add -A`. وفي **آخر الشغل خالص** المهارة تسألك: «نمسح الصور والكاش اللي مش محتاجينها تاني؟» وتقولك الحجم والمكان والعدد قبل أي مسح — ومفيش حاجة بتتمسح غير بموافقتك، وصور التقرير النهائي بتفضل مكانها عشان التقرير يشتغل.
 
@@ -351,7 +353,7 @@ node scripts/council.mjs <command> [args]
 | `dismiss <dir> --round R --seat S --criterion C --title "…" --reason "…"` | استبعاد blocker غلط بعد التحقق منه |
 | `target <dir> [--round R]` | فحص الهدف والأرضية والـ blockers والـ gaps والـ behavior والسقف |
 | `status <dir>` | فين وقفت والخطوة الجاية |
-| `report <dir>` | بناء `report/index.html` ونسخ الصور |
+| `report <dir>` | بناء تقرير Vue تفاعلي ثنائي اللغة (عربي RTL / إنجليزي LTR، داكن/فاتح) من `report-app/dist` ونسخ الصور |
 | `cleanup-info <dir>` | قراءة فقط: حجم/مكان/عدد الملفات المؤقتة القابلة للمسح + حجم صور التقرير |
 | `cleanup <dir> --scope temp\|evidence\|all --yes` | مسح الصور والكاش المؤقت بعد موافقتك الصريحة فقط |
 
@@ -483,7 +485,7 @@ node scripts/council.mjs target .oumara/ui-rating/checkout
 
 ## العربي والمصري في المهارة
 
-- **الحوار كله بالمصري**: الأسئلة، الملخصات، والتقرير عربي RTL بلغة واضحة
+- **الحوار كله بالمصري**: الأسئلة والملخصات بالمصري، والتقرير عربي RTL افتراضي بلغة واضحة مع نسخة إنجليزي LTR كاملة
 - **بوابة الغموض**: لو أي حاجة مش واضحة 100%، المهارة تقف وتسأل: «تقصد كذا ولا كذا ولا كذا؟» قبل أي تصوير أو تعديل
 - **من غير تشكيل**: المهارة متعودة إنك بتكتب عربي من غير تشكيل، وبتطبّع النص تلقائياً قبل أي مطابقة (تشكيل، تطويل، أ/إ/آ ← ا، ى ← ي، ة ↔ ه، أرقام عربية ← غربية)
 - **مفيش خصم على غياب التشكيل**: نصوص الواجهة من غير تشكيل عادية؛ الخصم بس لو غيابه يخلق لبس حقيقي في المعنى
@@ -513,7 +515,7 @@ node scripts/council.mjs target .oumara/ui-rating/checkout
 عايز تعدّل حاجة أو تضيف كرسي مهارة جديد؟
 
 1. اعمل fork واستنسخ الريبو
-2. عدّل `SKILL.md` أو الملفات في `references/` أو `assets/` أو `scripts/`
+2. عدّل `SKILL.md` أو الملفات في `references/` أو `assets/` أو `scripts/`، أو واجهة التقرير في `report-app/src`
 3. شغّل الاختبار الكامل قبل أي PR:
 
 ```bash
@@ -521,16 +523,28 @@ node scripts/selftest.mjs
 ```
 
 4. لو غيّرت سلوك الـ CLI، ضيف check في `scripts/selftest.mjs` يغطيه
-5. ابعت PR واشرح فيه إيه اللي اتغير وليه
+5. لو غيّرت حاجة في `report-app/src`، لازم تبني الواجهة وتحدّث `report-app/dist` قبل الـ commit:
+
+```bash
+cd report-app
+npm install
+npm run build
+cd ..
+node scripts/selftest.mjs
+```
+
+6. ابعت PR واشرح فيه إيه اللي اتغير وليه
 
 ```text
 SKILL.md                 الخطوات اللي الإيجنت بيمشي عليها
 references/              rubric، العربي والمصري، التصوير، الأدلة المقاسة، المهارات، توجيه الإصلاح،
                          مصادر المراجع البصرية (reference-sources.md)، التشغيل، التقارير
-assets/                  قوالب briefs وprompts الحكام وقالب التقرير ونموذج config
+assets/                  قوالب briefs وprompts الحكام ونموذج config
 scripts/council.mjs      الـ CLI الأساسي (بدون dependencies)
 scripts/inventory.mjs    فاحص المشروع
 scripts/selftest.mjs     اختبار end-to-end
+report-app/              واجهة التقرير: Vue 3 + shadcn-vue + UISet + UI SDK + Lucide Vue + Vue Router 4
+                         (المصدر في src/ والـ dist المبني الجاهز للنسخ وقت report)
 docs/assets/             بانر الـ README، لقطة التقرير الحقيقية، GIF السلايدر، والرسم التوضيحي
 ```
 
@@ -538,7 +552,7 @@ docs/assets/             بانر الـ README، لقطة التقرير الح
 
 ## In English (quick overview)
 
-OUMARA UI & UX Rating is a zero-dependency agent skill (Node 18+, any `SKILL.md`-capable coding agent) that rates and improves a product's UI/UX in blind, auditable rounds. It asks for scope and a target (or a round budget), captures full evidence (light/dark, mobile/tablet/web, all states, overlays and behavior strips), and sends it to a fresh council of independent judges: vision models, skill-backed expert subagents that load your installed UI/UX skills and inspect code + live app, or both. Judges score 10 fixed indicators out of 10 with a note, suggestion and evidence each. A double baseline measures judge noise; every candidate round is scored and blind-compared, then kept only when a strict majority prefers it and nothing regresses beyond noise, otherwise reverted. A real behavior pass and a compound target (panel mean + per-indicator floor + no blockers + no gaps + behavior pass) decide when the climb ends. The result is a self-contained Arabic RTL HTML report with before/action/after sliders, score charts, measured evidence and every judge's notes. Read the Arabic sections above for the full guide, or start with [install](#install) and [usage](#usage).
+OUMARA UI & UX Rating is a zero-dependency agent skill (Node 18+, any `SKILL.md`-capable coding agent) that rates and improves a product's UI/UX in blind, auditable rounds. It asks for scope and a target (or a round budget), captures full evidence (light/dark, mobile/tablet/web, all states, overlays and behavior strips), and sends it to a fresh council of independent judges: vision models, skill-backed expert subagents that load your installed UI/UX skills and inspect code + live app, or both. Judges score 10 fixed indicators out of 10 with a note, suggestion and evidence each. A double baseline measures judge noise; every candidate round is scored and blind-compared, then kept only when a strict majority prefers it and nothing regresses beyond noise, otherwise reverted. A real behavior pass and a compound target (panel mean + per-indicator floor + no blockers + no gaps + behavior pass) decide when the climb ends. The result is a bilingual interactive report app (Arabic RTL by default, full English LTR switch, dark/light themes) built with Vue 3, shadcn-vue, UISet Web Components, UI SDK, Lucide Vue and Vue Router 4 — shipped prebuilt in `report-app/dist` and copied into `report/` with `council.mjs report`, so it opens offline with before/action/after sliders, score charts, a judge × indicator heatmap, measured evidence and every judge's notes. Read the Arabic sections above for the full guide, or start with [install](#install) and [usage](#usage).
 
 ## شكر وتقدير
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // OUMARA UI & UX Rating — council CLI (zero dependencies, Node 18+)
 // Deterministic bookkeeping for: blind judging packages, ingestion, noise, diffs,
-// keep/revert decisions, blockers, target checks, and the HTML report.
+// keep/revert decisions, blockers, target checks, and the bilingual Vue report.
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -1506,8 +1506,9 @@ function cmdDoctor(pos, flags) {
   }
   const available = BENCH_SKILLS.filter((s) => installed[s]);
   const missing = BENCH_SKILLS.filter((s) => !installed[s]);
-  const templateMissing = ['brief-template.md', 'compare-brief-template.md', 'judge-score-image.md', 'judge-score-skill.md', 'judge-compare-image.md', 'report-template.html']
+  const templateMissing = ['brief-template.md', 'compare-brief-template.md', 'judge-score-image.md', 'judge-score-skill.md', 'judge-compare-image.md']
     .filter((f) => !exists(pj(ASSETS_DIR, f)));
+  const reportDistOk = exists(pj(SKILL_DIR, 'report-app', 'dist', 'index.html'));
   const seatRecommended = {
     craft: ['ui-polish', 'design-tokens', 'ui-ux-pro-max', 'impeccable'],
     behavior: ['ux-check', 'ui-ux-active', 'ui-ux-passive', 'motion', 'review-animations'],
@@ -1522,7 +1523,7 @@ function cmdDoctor(pos, flags) {
   const referenceSkills = ['oumara-visual-references', 'find-skills', 'icons8', 'ouch', 'asset-check'].filter((s) => installed[s]);
   const out = {
     node: process.version, nodeOk: Number(process.versions.node.split('.')[0]) >= 18,
-    skillDir: SKILL_DIR, templatesMissing: templateMissing,
+    skillDir: SKILL_DIR, templatesMissing: templateMissing, reportDistOk,
     benchAvailable: available, benchMissing: missing,
     suggestedSeats: suggested,
     suggestedSeatsMissing: suggestedMissing,
@@ -1701,24 +1702,39 @@ function cmdCleanup(pos, flags) {
   }, null, 2));
 }
 
+function copyDir(src, dst, skipNames = new Set()) {
+  ensureDir(dst);
+  for (const entry of fs.readdirSync(src, { withFileTypes: true })) {
+    if (skipNames.has(entry.name)) continue;
+    const s = pj(src, entry.name);
+    const d = pj(dst, entry.name);
+    if (entry.isDirectory()) copyDir(s, d, skipNames);
+    else if (entry.isFile()) copyFile(s, d);
+  }
+}
+
 function cmdReport(pos) {
   const dir = path.resolve(pos[1] || '');
   if (!pos[1]) fail('استخدم: council.mjs report <councilDir>');
+  const distDir = pj(SKILL_DIR, 'report-app', 'dist');
+  if (!exists(pj(distDir, 'index.html'))) fail('نسخة الواجهة المبنية مش موجودة (report-app/dist). شغّل npm run build جوه report-app الأول.');
   const { data, reportDir, copiedFiles } = buildReport(dir);
-  const tpl = readAsset('report-template.html');
-  const json = JSON.stringify(data).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
-  const html = tpl.replace(/__TITLE__/g, escapeHtml(data.meta.title)).replace('__OUMARA_REPORT_DATA__', json);
   ensureDir(reportDir);
-  writeText(pj(reportDir, 'index.html'), html);
+  // Refresh the built Vue app files on every run, keeping report/assets/rounds intact.
+  for (const name of ['index.html', 'report-data.js', 'report-data.json', 'favicon.svg', 'app']) {
+    const target = pj(reportDir, name);
+    if (exists(target)) fs.rmSync(target, { recursive: true, force: true });
+  }
+  // Never copy any demo "assets" folder from dist — real images were already copied into report/assets/rounds.
+  copyDir(distDir, reportDir, new Set(['assets']));
+  const json = JSON.stringify(data).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
+  writeText(pj(reportDir, 'report-data.js'), `window.__OUMARA_REPORT__ = ${json};\n`);
+  writeJson(pj(reportDir, 'report-data.json'), data);
   console.log(JSON.stringify({
-    ok: true, report: pj(reportDir, 'index.html'), copiedFiles,
+    ok: true, report: pj(reportDir, 'index.html'), engine: 'vue', copiedFiles,
     achieved: data.meta.achieved, keptRound: data.meta.keptRound, rounds: data.rounds.map((r) => r.round),
     gallerySlots: data.gallery.slots.length,
   }, null, 2));
-}
-
-function escapeHtml(s) {
-  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
 // ---------------------------------------------------------------------------
@@ -1752,7 +1768,7 @@ function main() {
   dismiss <dir> --round R --seat S --criterion C --title "…" --reason "…"
   target <dir> [--round R]                           فحص تحقق الهدف والأرضية والـ blockers
   status <dir>                                       حالة المجلس والخطوة الجاية
-  report <dir>                                       توليد تقرير HTML (قبل/في النص/بعد + رسومات)
+  report <dir>                                       توليد تقرير Vue تفاعلي (عربي RTL / إنجليزي LTR، داكن/فاتح)
   cleanup-info <dir>                                 (آخر خطوة) حجم/مكان/عدد الصور والكاش القابل للمسح
   cleanup <dir> --scope temp|evidence|all --yes      مسح الملفات المؤقتة بعد موافقة المستخدم الصريحة فقط
 `);

@@ -325,25 +325,33 @@ function scenarioDualClimb() {
   assert(tDone.achieved === true, 'target should be achieved after dismissal: ' + JSON.stringify(tDone.failures));
   ok('dismiss (diacritics + alef normalized) → target achieved');
 
-  // report
+  // report (Vue 3 + shadcn-vue + UISet + UI SDK static build in report-app/dist)
   const rep = cli(['report', dir]);
+  assert(rep.engine === 'vue', 'report engine should be vue, got: ' + rep.engine);
   const html = fs.readFileSync(rep.report, 'utf8');
+  assert(html.includes('<div id="app">') && html.includes('report-data.js') && html.includes('./app/'), 'report HTML should load the built Vue app + report-data.js');
   assert(!html.includes('__OUMARA_REPORT_DATA__') && !html.includes('__TITLE__'), 'placeholders left in report HTML');
-  const dm = html.match(/<script id="report-data" type="application\/json">([\s\S]*?)<\/script>/);
-  assert(dm, 'report-data script missing');
+  assert(!/type="module"/.test(html) && /<script defer src="\.\/app\/index-[^"]+\.js"><\/script>/.test(html), 'report should use a classic deferred script so file:// works');
+  const appDir = pj(dir, 'report', 'app');
+  const appJs = fs.existsSync(appDir) ? fs.readdirSync(appDir).find((f) => /^index-.*\.js$/.test(f)) : null;
+  assert(appJs && fs.statSync(pj(appDir, appJs)).size > 500000, 'report app bundle missing or too small');
+  assert(fs.readdirSync(appDir).some((f) => /\.woff2$/.test(f)), 'report app fonts should be bundled locally');
+  assert(fs.existsSync(pj(dir, 'report', 'favicon.svg')), 'report favicon missing');
+  const dataJs = fs.readFileSync(pj(dir, 'report', 'report-data.js'), 'utf8');
+  const dm = dataJs.match(/^window\.__OUMARA_REPORT__ = ([\s\S]*);\s*$/);
+  assert(dm, 'report-data.js should assign window.__OUMARA_REPORT__');
   const data = JSON.parse(dm[1]);
+  assert(JSON.stringify(JSON.parse(fs.readFileSync(pj(dir, 'report', 'report-data.json'), 'utf8'))) === JSON.stringify(data), 'report-data.json should match report-data.js');
   const rounds = data.rounds.map((r) => r.round);
   assert(['00', '01', '02', '02r'].every((r) => rounds.includes(r)), 'report rounds missing: ' + rounds.join(','));
   const r00 = data.rounds.find((r) => r.round === '00');
   const r02r = data.rounds.find((r) => r.round === '02r');
   assert(r00.measured && r00.measured.a11y && r00.measured.a11y.data.checks.length === 2, 'report round 00 measured.a11y missing');
   assert(r02r.behavior && r02r.behavior.checks.length === 2, 'report round 02r behavior checks missing');
-  const inline = html.match(/<script>\n([\s\S]*?)\n<\/script>\s*<\/body>/);
-  assert(inline, 'inline report script not found');
-  const js = pj(tmp, 'extracted-report.js'); fs.writeFileSync(js, inline[1], 'utf8');
-  const chk = spawnSync(process.execPath, ['--check', js], { encoding: 'utf8' });
-  assert(chk.status === 0, 'inline report JS syntax error: ' + chk.stderr);
-  ok('report (HTML, data JSON, rounds 00/01/02/02r, measured, behavior, inline JS)');
+  assert(rep.copiedFiles > 0 && fs.existsSync(pj(dir, 'report', 'assets', 'rounds')), 'report gallery assets missing');
+  const doc = cli(['doctor']);
+  assert(doc.reportDistOk === true, 'doctor should report reportDistOk=true');
+  ok('report (Vue dist, report-data.js/json, rounds 00/01/02/02r, measured, behavior, doctor dist check)');
 
   // cleanup-info / cleanup (temp only, with explicit --yes; report assets stay)
   const cinfo = cli(['cleanup-info', dir]);
@@ -389,9 +397,10 @@ function scenarioReviewAndEdge() {
   assert(tR.achieved === true, 'review target should stay achieved after behavior pass: ' + JSON.stringify(tR.failures));
   ok('review behavior pass recorded + target still achieved');
   const repR = cli(['report', dirR]);
-  const htmlR = fs.readFileSync(repR.report, 'utf8');
-  const dR = JSON.parse(htmlR.match(/<script id="report-data" type="application\/json">([\s\S]*?)<\/script>/)[1]);
+  const dataJsR = fs.readFileSync(pj(dirR, 'report', 'report-data.js'), 'utf8');
+  const dR = JSON.parse(dataJsR.match(/^window\.__OUMARA_REPORT__ = ([\s\S]*);\s*$/)[1]);
   assert(dR.rounds.length === 1 && dR.meta.achieved === true, 'review report should have 1 achieved round');
+  assert(fs.existsSync(repR.report) && fs.existsSync(pj(dirR, 'report', 'app')), 'review report files missing');
   ok('review report works with a single round');
 
   // --- climb edge: identical evidence before decide must be refused ---
