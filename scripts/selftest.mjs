@@ -908,6 +908,198 @@ function scenarioQuickMode() {
   ok('mandatory impeccable: doctor requiredSkills + init refuses skill panel when missing/old (image-only stays allowed)');
 }
 
+// ===========================================================================
+// Scenario 5 — Super Quick (quick + quickVariant "super"): one comprehensive judge
+// per panel call, fixed skill bundle, embedded blind A/B compare for images
+// ===========================================================================
+function superSkillResult(seatId, base) {
+  const scores = {};
+  for (const k of CRITERIA_ALL_SELFTEST) {
+    scores[k] = { score: base, note: `ملاحظة ${seatId} على ${k}`, suggestion: `اقتراح ${seatId} لـ ${k}`, evidence: ['src/App.tsx:1'], confidence: 'high' };
+  }
+  return {
+    schema: 'oumara-ui-rating/judge-score@1', seat: seatId, scores,
+    verdict: `حكم Super Quick ${seatId}`, topFixes: ['إصلاح أول', 'إصلاح تاني'], blockers: [], gaps: [],
+    impeccable: { ...QUICK_IMPECCABLE, findings: [] },
+  };
+}
+function superImageResult(seatId, base, compare = null) {
+  const scores = {};
+  for (const k of CRITERIA_ALL_SELFTEST) {
+    scores[k] = { score: base, note: `ملاحظة صورة ${k}`, suggestion: `اقتراح صورة ${k}`, evidence: ['f01.png'], confidence: 'high' };
+  }
+  return {
+    schema: 'oumara-ui-rating/judge-score@1', seat: seatId, scores,
+    verdict: `حكم صورة ${seatId}`, topFixes: ['إصلاح'], blockers: [], gaps: [],
+    ...(compare ? { compare } : {}),
+  };
+}
+const CRITERIA_ALL_SELFTEST = ['hierarchy', 'layout', 'typography', 'color_theme', 'consistency', 'behavior', 'affordance', 'copy_rtl', 'a11y', 'responsive'];
+
+function scenarioSuperQuick() {
+  const proj = makeProject('shop-super');
+  const ev00 = makeEvidence('sq-r00', [[20, 40, 70], [50, 70, 100]]);
+  const ev01 = makeEvidence('sq-r01', [[40, 90, 130], [60, 130, 160]]);
+
+  // --- config validation: bad variant / deep+super / judges out of range are refused
+  const bad1 = pj(tmp, 'configs', 'super-bad1.json');
+  write(bad1, quickConfig(proj, { slug: 'super-bad1', quickVariant: 'turbo' }));
+  const e1 = cli(['init', pj(tmp, 'councils', 'super-bad1'), '--config', bad1], true);
+  assert(/quickVariant/.test(e1.err), 'invalid quickVariant must be refused');
+  const bad2 = pj(tmp, 'configs', 'super-bad2.json');
+  write(bad2, quickConfig(proj, { slug: 'super-bad2', mode: 'deep', quickVariant: 'super' }));
+  const e2 = cli(['init', pj(tmp, 'councils', 'super-bad2'), '--config', bad2], true);
+  assert(/quickVariant/.test(e2.err), 'quickVariant with mode deep must be refused');
+  const bad3 = pj(tmp, 'configs', 'super-bad3.json');
+  write(bad3, quickConfig(proj, { slug: 'super-bad3', quickVariant: 'super', superQuickJudges: 4 }));
+  const e3 = cli(['init', pj(tmp, 'councils', 'super-bad3'), '--config', bad3], true);
+  assert(/superQuickJudges/.test(e3.err), 'superQuickJudges > 3 must be refused');
+
+  // --- skill panel: 1 comprehensive call per evaluation, fixed bundle, baseline noise → candidate keep
+  const dir = pj(tmp, 'councils', 'super-skill');
+  const cfgPath = pj(tmp, 'configs', 'super-skill.json');
+  write(cfgPath, quickConfig(proj, {
+    slug: 'super-skill', quickVariant: 'super', superQuickJudges: 1,
+    superQuickSkills: ['ui-polish', 'allyward'],
+  }));
+  const init = cli(['init', dir, '--config', cfgPath]);
+  assert(init.mode === 'quick' && init.quickVariant === 'super' && init.superQuickJudges === 1, 'init should expose Super Quick variant + judges');
+  assert(JSON.stringify(init.superQuickSkills) === JSON.stringify(['ui-polish', 'allyward']), 'init should expose the configured superQuickSkills bundle');
+  assert(init.activeSeats.length === 1 && init.activeSeats[0].id === 'sq-skill-1' && init.activeSeats[0].owns.length === 10, 'Super Quick skill panel should produce 1 comprehensive seat owning all 10 indicators');
+  assert(!init.quickGroups && !!init.superQuickNote, 'Super Quick init should not expose grouped quick tasks');
+
+  const prep00 = cli(['prepare', dir, '00', '--evidence', ev00]);
+  assert(prep00.mode === 'quick' && prep00.quickVariant === 'super', 'super prepare should report quickVariant super');
+  assert(prep00.scoreTasks.length === 1 && !prep00.choiceTasks && prep00.compareTasks.length === 0, 'Super Quick prepare should generate 1 direct comprehensive score task and no choice/compare tasks');
+  assert(prep00.scoreTasks[0].model === 'opencode-go/deepseek-v4.1-flash', 'super skill task must carry judgeModel');
+  const sqPkg = prep00.scoreTasks[0].packageDir;
+  const sqTask = fs.readFileSync(prep00.scoreTasks[0].task, 'utf8');
+  assert(!/\{\{[A-Z_]+\}\}/.test(sqTask) && sqTask.includes('استثناء العزل') && sqTask.includes('ui-polish') && sqTask.includes('allyward') && sqTask.includes('impeccable'), 'super skill task must load the fixed bundle + impeccable with the isolation exception and no placeholders');
+  assert(fs.existsSync(pj(sqPkg, 'impeccable', 'gate.json')), 'gate auto-attached/copied into super skill package');
+  const prog0 = cli(['progress', dir, '00']);
+  assert(prog0.quickVariant === 'super' && prog0.scores.pending.length === 1 && prog0.compare.total === 0, 'super progress should list the 1 pending comprehensive judge');
+  const expErr = cli(['expand', dir, '00'], true);
+  assert(/expand/.test(expErr.err), 'expand must be refused for Super Quick');
+
+  write(prep00.scoreTasks[0].output, superSkillResult('sq-skill-1', 7.5));
+  const ing0 = cli(['ingest', dir, '00']);
+  assert(ing0.complete === true && ing0.headline === 7.5 && ing0.quickVariant === 'super', 'super quick 00 ingest should complete with headline 7.5');
+  const sum0 = read(pj(dir, 'rounds', 'round-00', 'summary.json'));
+  assert(sum0.seats.length === 1 && sum0.seats[0].owns.length === 10 && sum0.quickVariant === 'super', 'super summary should have 1 seat owning all 10 indicators');
+
+  const measFile = pj(tmp, 'super-a11y.json');
+  write(measFile, { source: 'selftest', checks: [{ area: 'contrast', item: 'CTA', result: 'pass', evidence: '4.8:1' }] });
+  cli(['measure', dir, '00', '--kind', 'a11y', '--file', measFile]);
+  assert(fs.existsSync(pj(sqPkg, 'measured', 'a11y.json')), 'measured a11y must be copied into super skill package');
+
+  const prep00b = cli(['prepare', dir, '00b']);
+  assert(prep00b.scoreTasks.length === 1 && prep00b.scoreTasks[0].seat === 'sq-skill-1', '00b should create fresh super judge package');
+  assert(fs.existsSync(pj(prep00b.scoreTasks[0].packageDir, 'measured', 'a11y.json')) && fs.existsSync(pj(prep00b.scoreTasks[0].packageDir, 'impeccable', 'gate.json')), '00b super package must inherit measured + gate from 00');
+  write(prep00b.scoreTasks[0].output, superSkillResult('sq-skill-1', 7.5));
+  const ingB = cli(['ingest', dir, '00b']);
+  assert(ingB.complete === true && ingB.headline === 7.5, 'super quick 00b ingest should match 00');
+  const nz = cli(['noise', dir]);
+  assert(nz.mode === 'quick' && nz.quickVariant === 'super' && nz.noise === 1 && nz.maxDelta === 0, 'super noise should be computed per criterion (floor 1 when identical)');
+  assert(read(pj(dir, 'state.json')).keptRound === '00', 'super baseline noise should keep round 00');
+
+  const prep01 = cli(['prepare', dir, '01', '--evidence', ev01]);
+  assert(prep01.scoreTasks.length === 1 && prep01.scoreTasks[0].seat === 'sq-skill-1', 'candidate super round should keep 1 comprehensive skill call');
+  const st01 = cli(['status', dir]);
+  assert(st01.stage === 'candidate-judging' && st01.inProgress.quickVariant === 'super', 'status should show super candidate judging with the pending comprehensive judge');
+  write(prep01.scoreTasks[0].output, superSkillResult('sq-skill-1', 8.5));
+  const ing01 = cli(['ingest', dir, '01']);
+  assert(ing01.complete === true && ing01.headline === 8.5, 'super candidate ingest should complete at 8.5');
+  const dec01 = cli(['decide', dir, '01', '--changes', 'إصلاحات Super Quick']);
+  assert(dec01.outcome === 'keep' && dec01.computedOutcome === 'keep', 'super candidate improvement should be kept');
+  const sbp = pj(tmp, 'super-bp.json');
+  write(sbp, behaviorChecks());
+  cli(['behavior', dir, '01', '--file', sbp]);
+  const tgt = cli(['target', dir, '01']);
+  assert(tgt.achieved === true && tgt.headline === 8.5 && tgt.gateBlockers.length === 0, 'super quick target should be achieved at 8.5');
+
+  const rep = cli(['report', dir]);
+  assert(rep.ok === true, 'super quick report generation failed');
+  const rdata = read(pj(dir, 'report', 'report-data.json'));
+  assert(rdata.meta.mode === 'quick' && rdata.meta.quickVariant === 'super' && rdata.meta.superQuick.judges === 1, 'super report meta should expose quickVariant super + judges');
+  assert(rdata.seats.length === 1 && rdata.seats[0].id === 'sq-skill-1' && rdata.seats[0].owns.length === 10, 'super report should list 1 comprehensive skill judge owning all 10 indicators');
+  const d01 = rdata.rounds.find((r) => r.round === '01').details['sq-skill-1'];
+  assert(Object.keys(d01.scores).length === 10 && !d01.scores.hierarchy.bySkill, 'super report detail should show plain per-criterion scores (no per-skill breakdown)');
+  ok('super quick skill panel: 1 call/eval, fixed bundle, baseline double + noise, keep + target + report');
+
+  // --- image panel: 1 image call embeds the blind A/B compare; missing compare is rejected until supplied
+  const idir = pj(tmp, 'councils', 'super-image');
+  const ikPath = pj(tmp, 'configs', 'super-image.json');
+  write(ikPath, quickConfig(proj, {
+    slug: 'super-image', panel: 'image', quickVariant: 'super', superQuickJudges: 1,
+    imageJudgeModel: 'provider-img/vision-model-x',
+    seats: [{ id: 'img', kind: 'image', label: 'Image Judge', connector: 'subagent', compare: true }],
+  }));
+  const iinit = cli(['init', idir, '--config', ikPath]);
+  assert(iinit.activeSeats.length === 1 && iinit.activeSeats[0].id === 'sq-image-1' && iinit.activeSeats[0].compare === true, 'super image panel should produce 1 comprehensive image seat with compare');
+  const iprep00 = cli(['prepare', idir, '00', '--evidence', ev00]);
+  assert(iprep00.scoreTasks.length === 1 && iprep00.scoreTasks[0].model === 'provider-img/vision-model-x' && iprep00.compareEmbedded === false, 'super image baseline should create 1 image task with imageJudgeModel and no compare');
+  const iTask00 = fs.readFileSync(iprep00.scoreTasks[0].task, 'utf8');
+  assert(!/\{\{[A-Z_]+\}\}/.test(iTask00) && iTask00.includes('مش مطلوبة') && !iTask00.includes('"compare": {'), 'baseline image super task must say compare is not required and have no placeholders');
+  write(iprep00.scoreTasks[0].output, superImageResult('sq-image-1', 8));
+  const iing0 = cli(['ingest', idir, '00']);
+  assert(iing0.complete === true && iing0.headline === 8 && iing0.compare === null, 'super image baseline ingest should complete without compare');
+  const iprep00b = cli(['prepare', idir, '00b']);
+  write(iprep00b.scoreTasks[0].output, superImageResult('sq-image-1', 8));
+  const iingB = cli(['ingest', idir, '00b']);
+  assert(iingB.complete === true, 'super image 00b ingest ok');
+  cli(['noise', idir]);
+
+  const iprep01 = cli(['prepare', idir, '01', '--evidence', ev01]);
+  assert(iprep01.scoreTasks.length === 1 && iprep01.compareEmbedded === true && iprep01.compareTasks.length === 0, 'super image candidate should embed compare in the same single call (no separate compare task)');
+  const iTask01 = fs.readFileSync(iprep01.scoreTasks[0].task, 'utf8');
+  assert(iTask01.includes('المقارنة العمياء A/B') && iTask01.includes('compare') && !/\{\{[A-Z_]+\}\}/.test(iTask01), 'candidate image super task must embed the blind A/B compare section');
+  const iMeta01 = read(pj(idir, 'rounds', 'round-01', 'round.json'));
+  const cmpKey = iMeta01.packages['sq-image-1'].compare.key;
+  assert(cmpKey && ['candidate', 'kept'].includes(cmpKey.A) && ['candidate', 'kept'].includes(cmpKey.B), 'embedded compare must keep the secret random A/B key in round.json');
+  assert(fs.existsSync(pj(iprep01.scoreTasks[0].packageDir, 'compare', 'A', 'shots', 'manifest.json')) && fs.existsSync(pj(iprep01.scoreTasks[0].packageDir, 'compare', 'B', 'shots', 'manifest.json')), 'embedded compare package must include A/B shots + manifests');
+
+  // missing compare → ingest incomplete with pending reason
+  write(iprep01.scoreTasks[0].output, superImageResult('sq-image-1', 8.5));
+  const ingMissing = cli(['ingest', idir, '01']);
+  assert(ingMissing.complete === false && /compare/.test(JSON.stringify(ingMissing.pending)), 'super image result without compare must stay pending');
+  const iProg01 = cli(['progress', idir, '01']);
+  assert(iProg01.compare.total === 1 && iProg01.compare.pending.length === 1, 'super image progress should track the embedded compare requirement');
+  // supply compare choosing the candidate letter
+  const candLetter = cmpKey.A === 'candidate' ? 'A' : 'B';
+  write(iprep01.scoreTasks[0].output, superImageResult('sq-image-1', 8.5, {
+    pick: candLetter, confidence: 'high', reason: 'النسخة الجديدة أوضح',
+    perCriterion: { hierarchy: { winner: candLetter, why: 'أوضح' } },
+  }));
+  const iing01 = cli(['ingest', idir, '01']);
+  assert(iing01.complete === true && iing01.headline === 8.5 && iing01.compare && iing01.compare.majorityCandidate === true && iing01.compare.total === 1, 'super image embedded compare should resolve to candidate majority');
+  const idec = cli(['decide', idir, '01', '--changes', 'إصلاحات صور']);
+  assert(idec.outcome === 'keep', 'super image candidate with embedded compare preference should be kept');
+  ok('super quick image panel: blind A/B compare embedded in the same judge call (missing compare rejected until supplied)');
+
+  // --- dual panel with superQuickJudges=2: 2 calls per panel (4 total), all judges own all 10
+  const ddir = pj(tmp, 'councils', 'super-dual');
+  const dkPath = pj(tmp, 'configs', 'super-dual.json');
+  write(dkPath, quickConfig(proj, {
+    slug: 'super-dual', panel: 'dual', quickVariant: 'super', superQuickJudges: 2,
+    imageJudgeModel: 'provider-img/vision-model-x',
+    seats: [{ id: 'img', kind: 'image', label: 'Image Judge', connector: 'subagent', compare: false }, ...quickConfig(proj).seats],
+  }));
+  const dinit = cli(['init', ddir, '--config', dkPath]);
+  assert(dinit.activeSeats.length === 4 && dinit.activeSeats.filter((s) => s.kind === 'skill').length === 2 && dinit.activeSeats.filter((s) => s.kind === 'image').length === 2, 'super dual with judges=2 should produce 2 skill + 2 image comprehensive seats');
+  const dprep = cli(['prepare', ddir, '00', '--evidence', ev00]);
+  assert(dprep.scoreTasks.length === 4 && dprep.callsPerEvaluation.skill === 2 && dprep.callsPerEvaluation.image === 2, 'super dual should create 4 tasks (2 per panel)');
+  assert(dprep.scoreTasks.filter((t) => t.kind === 'skill').every((t) => t.model === 'opencode-go/deepseek-v4.1-flash') && dprep.scoreTasks.filter((t) => t.kind === 'image').every((t) => t.model === 'provider-img/vision-model-x'), 'super dual tasks must use judgeModel for skills and imageJudgeModel for images');
+  for (const t of dprep.scoreTasks) {
+    if (t.kind === 'skill') write(t.output, superSkillResult(t.seat, 8));
+    else write(t.output, superImageResult(t.seat, 9));
+  }
+  const ding = cli(['ingest', ddir, '00']);
+  const dsum = read(pj(ddir, 'rounds', 'round-00', 'summary.json'));
+  assert(ding.complete === true && dsum.seats.length === 4 && dsum.seats.every((s) => s.owns.length === 10), 'super dual summary should contain 4 comprehensive seats each owning 10 indicators');
+  assert(dsum.panels.skill.mean === 8 && dsum.panels.image.mean === 9 && ding.headline === 8.5, 'super dual panels should average the 2 judges per panel independently');
+  ok('super quick dual panel: superQuickJudges=2 → 2 calls per panel (4 total), each judge scores all 10 indicators');
+}
+
 // ---------- driver ----------
 try {
   tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'oumara-rating-selftest-'));
@@ -921,6 +1113,7 @@ try {
   scenarioReviewAndEdge();
   scenarioResumeAndExisting();
   scenarioQuickMode();
+  scenarioSuperQuick();
   console.log(`\nSELFTEST PASSED (${checks} checks)`);
 } catch (e) {
   console.error(`\nSELFTEST FAILED: ${e && e.message ? e.message : String(e)}`);

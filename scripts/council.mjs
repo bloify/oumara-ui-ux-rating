@@ -50,6 +50,12 @@ const THEME_AR = { light: 'نهاري', dark: 'ليلي', auto: 'تلقائي' }
 const IMPECCABLE_MIN_VERSION = '4.13.16';
 const RUBRIC_VERSION = '2.0';
 const GATE_SCHEMA = 'oumara-ui-rating/gate@1';
+// Super Quick (mode: "quick" + quickVariant: "super"): no skill-choice calls and no per-skill
+// calls — one comprehensive judge per active panel (default 1, configurable 1–3) scores all 10
+// indicators with a fixed skill bundle + mandatory impeccable; image judges embed the blind A/B
+// compare in the same call. deep and standard quick are untouched.
+const SUPER_QUICK_DEFAULT_SKILLS = ['ui-ux-pro-max', 'ui-polish', 'allyward', 'arabic-ui'];
+const SUPER_QUICK_MAX_JUDGES = 3;
 const IMPECCABLE_MAP = {
   hierarchy: { primary: ['layout', 'distill', 'critique'], support: ['polish'] },
   layout: { primary: ['layout', 'adapt', 'audit', 'polish'], support: [] },
@@ -110,7 +116,10 @@ function findSkillDirs(name) {
 }
 function skillReadHint(names) {
   const lines = [];
-  for (const name of names) {
+  const seenNames = new Set();
+  for (const name of names || []) {
+    if (seenNames.has(name)) continue;
+    seenNames.add(name);
     const dirs = findSkillDirs(name);
     if (dirs.length) {
       lines.push(`- \`${name}\` → \`${dirs[0]}\` (اقرأ \`SKILL.md\` والمراجع المرتبطة اللي تحتاجها${dirs.length > 1 ? '؛ نسخ تانية مثبتة: ' + dirs.slice(1).map((d) => '`' + d + '`').join('، ') : ''})`);
@@ -387,9 +396,39 @@ function normalizeConfig(raw) {
   c.runType = c.runType || 'climb';
   c.panel = c.panel || 'dual';
   c.mode = c.mode === undefined ? 'deep' : String(c.mode);
+  const rawQuickVariant = c.quickVariant;
+  if (c.mode === 'quick') {
+    c.quickVariant = rawQuickVariant === undefined || rawQuickVariant === null || rawQuickVariant === ''
+      ? 'standard' : String(rawQuickVariant);
+  } else {
+    if (rawQuickVariant !== undefined && rawQuickVariant !== null && rawQuickVariant !== '') c._badQuickVariant = true;
+    delete c.quickVariant;
+  }
   const rawIpj = c.indicatorsPerJudge === undefined ? 2
     : (typeof c.indicatorsPerJudge === 'string' && c.indicatorsPerJudge.trim() !== '' ? Number(c.indicatorsPerJudge) : c.indicatorsPerJudge);
   c.indicatorsPerJudge = rawIpj;
+  // Super Quick knobs (validated even outside super variant so typos never pass silently).
+  const rawSqj = c.superQuickJudges === undefined || c.superQuickJudges === null || c.superQuickJudges === '' ? 1
+    : (typeof c.superQuickJudges === 'string' ? Number(c.superQuickJudges) : c.superQuickJudges);
+  c.superQuickJudges = rawSqj;
+  const rawSqs = c.superQuickSkills;
+  c.superQuickSkills = SUPER_QUICK_DEFAULT_SKILLS.slice();
+  if (rawSqs !== undefined && rawSqs !== null) {
+    if (!Array.isArray(rawSqs)) c._badSuperQuickSkills = true;
+    else {
+      const seen = new Set();
+      const list = [];
+      for (const item of rawSqs) {
+        const name = typeof item === 'string' ? item.trim() : '';
+        if (!name) { c._badSuperQuickSkills = true; continue; }
+        if (seen.has(name)) continue;
+        seen.add(name);
+        list.push(name);
+      }
+      if (!list.length) c._badSuperQuickSkills = true;
+      else c.superQuickSkills = list;
+    }
+  }
   const rawJudgeModel = c.judgeModel;
   const rawImageJudgeModel = c.imageJudgeModel;
   c.judgeModel = normalizeModelSpec(rawJudgeModel);
@@ -472,7 +511,11 @@ function validateConfig(c) {
   if (!['climb', 'review'].includes(c.runType)) errs.push('runType لازم climb أو review.');
   if (!['image', 'skill', 'dual'].includes(c.panel)) errs.push('panel لازم image أو skill أو dual.');
   if (!['deep', 'quick'].includes(c.mode)) errs.push('mode لازم deep (الوضع العميق) أو quick (الوضع السريع).');
-  if (c.mode === 'quick' && (!Number.isInteger(c.indicatorsPerJudge) || c.indicatorsPerJudge < 2 || c.indicatorsPerJudge > 5)) errs.push('indicatorsPerJudge في الوضع السريع لازم رقم صحيح من 2 لـ 5 (الأفضل 2 للدقة).');
+  if (c._badQuickVariant) errs.push('quickVariant مسموح بس مع mode: "quick" (standard أو super).');
+  if (c.mode === 'quick' && !['standard', 'super'].includes(c.quickVariant)) errs.push('quickVariant لازم standard (الوضع السريع العادي) أو super (Super Quick).');
+  if (c.mode === 'quick' && c.quickVariant !== 'super' && (!Number.isInteger(c.indicatorsPerJudge) || c.indicatorsPerJudge < 2 || c.indicatorsPerJudge > 5)) errs.push('indicatorsPerJudge في الوضع السريع لازم رقم صحيح من 2 لـ 5 (الأفضل 2 للدقة).');
+  if (!Number.isInteger(c.superQuickJudges) || c.superQuickJudges < 1 || c.superQuickJudges > SUPER_QUICK_MAX_JUDGES) errs.push(`superQuickJudges لازم رقم صحيح من 1 لـ ${SUPER_QUICK_MAX_JUDGES} (الافتراضي 1 = أسرع).`);
+  if (c._badSuperQuickSkills) errs.push('superQuickSkills لازم تكون array أسماء مهارات غير فاضية (من غير تكرار).');
   if (c._badJudgeModel) errs.push('judgeModel لازم يكون نص "provider/model" أو object فيه model (مثلاً "opencode-go/deepseek-v4.1-flash" أو { "provider": "opencode-go", "model": "deepseek-v4.1-flash", "label": "DeepSeek V4.1 Flash 1214 (paid)" }).');
   if (c._badImageJudgeModel) errs.push('imageJudgeModel لازم يكون نص "provider/model" أو object فيه model.');
   if (c._badWorkerModel) errs.push('workerModel لازم يكون نص "provider/model" أو object فيه model.');
@@ -545,7 +588,40 @@ function requireState(state) {
   return state;
 }
 
-const activeSeats = (config) => config.seats.filter((s) => s.active);
+// Virtual seats for Super Quick: N comprehensive judges per active panel, each owning all 10
+// indicators. They reuse the deep seat pipeline (packages, ingest, summary, decide, noise, report).
+function superQuickSeats(config) {
+  const n = Number.isInteger(config.superQuickJudges) ? config.superQuickJudges : 1;
+  const bundle = (Array.isArray(config.superQuickSkills) && config.superQuickSkills.length
+    ? config.superQuickSkills : SUPER_QUICK_DEFAULT_SKILLS).filter((s) => s !== 'impeccable');
+  const out = [];
+  if (config.panel === 'skill' || config.panel === 'dual') {
+    for (let i = 1; i <= n; i++) {
+      out.push({
+        id: `sq-skill-${i}`, kind: 'skill',
+        label: `حاكم Super Quick شامل (مهارات) #${i} — 10 مؤشرات`,
+        labelEn: `Super Quick comprehensive judge (skills) #${i} — 10 indicators`,
+        model: '', maker: '', connector: 'subagent',
+        skills: [...bundle], owns: [...CRITERIA_KEYS], compare: false,
+        notes: `Super Quick: حكم شامل للعشرة مؤشرات في نداء واحد بحزمة المهارات (${bundle.join('، ')}) + impeccable الإلزامية.`,
+      });
+    }
+  }
+  if (config.panel === 'image' || config.panel === 'dual') {
+    for (let i = 1; i <= n; i++) {
+      out.push({
+        id: `sq-image-${i}`, kind: 'image',
+        label: `حاكم Super Quick شامل (صور) #${i} — 10 مؤشرات`,
+        labelEn: `Super Quick comprehensive judge (images) #${i} — 10 indicators`,
+        model: '', maker: '', connector: 'subagent',
+        skills: [], owns: [...CRITERIA_KEYS], compare: true,
+        notes: 'Super Quick: حكم شامل للعشرة مؤشرات من اللقطات + مقارنة A/B العمياء ضمن نفس الطلب.',
+      });
+    }
+  }
+  return out;
+}
+const activeSeats = (config) => (isSuperQuick(config) ? superQuickSeats(config) : config.seats.filter((s) => s.active));
 const seatById = (config, id) => activeSeats(config).find((s) => s.id === id);
 
 // ---------------------------------------------------------------------------
@@ -560,6 +636,8 @@ const seatById = (config, id) => activeSeats(config).find((s) => s.id === id);
 const QUICK_CHOICE_SCHEMA = 'oumara-ui-rating/skill-choice@1';
 const QUICK_SKILL_SCHEMA = 'oumara-ui-rating/skill-score@1';
 const isQuick = (config) => config.mode === 'quick';
+const isSuperQuick = (config) => config.mode === 'quick' && config.quickVariant === 'super';
+const isStandardQuick = (config) => isQuick(config) && !isSuperQuick(config);
 const roundFor = (config, x) => (isQuick(config) ? round2(x) : round1(x));
 
 // Model pinning for judge subagents.
@@ -1043,6 +1121,22 @@ function validateCompareResult(obj, seat) {
   return { ok: true, errors: [], value: { schema: COMPARE_SCHEMA, seat: obj.seat, pick: obj.pick, confidence: obj.confidence || 'medium', reason: obj.reason.trim(), perCriterion: obj.perCriterion || null } };
 }
 
+function validateSuperImageResult(obj, seat, compareRequired) {
+  const base = validateScoreResult(obj, seat);
+  if (!base.ok) return base;
+  if (!compareRequired) return { ok: true, errors: [], value: base.value, compare: null };
+  const c = obj.compare;
+  if (!c || typeof c !== 'object' || Array.isArray(c)) {
+    return { ok: false, errors: ['compare مطلوبة في نفس الـ JSON (pick/reason) لأن المقارنة العمياء ضمن نفس الطلب.'], value: null };
+  }
+  const cv = validateCompareResult({
+    schema: COMPARE_SCHEMA, seat: seat.id, pick: c.pick, reason: c.reason,
+    confidence: c.confidence, perCriterion: c.perCriterion,
+  }, seat);
+  if (!cv.ok) return { ok: false, errors: cv.errors.map((e) => `compare: ${e}`), value: null };
+  return { ok: true, errors: [], value: base.value, compare: cv.value };
+}
+
 // ---------------------------------------------------------------------------
 // Stats
 // ---------------------------------------------------------------------------
@@ -1054,6 +1148,7 @@ function buildSummary({ config, round, role, seatResults, seatErrors, compare, u
   const complete = pending.length === 0;
   const summary = {
     schema: 'oumara-ui-rating/summary@1', round, role, mode, complete, pending,
+    ...(isQuick(config) ? { quickVariant: isSuperQuick(config) ? 'super' : 'standard' } : {}),
     computedAt: nowIso(), headline: null, panels: null, indicators: null, seats: null,
     blockers: [], gaps: [], compare: compare || null,
   };
@@ -1293,7 +1388,9 @@ function cmdInit(pos, flags) {
   writeJson(pj(dir, 'config.json'), config);
   const state = {
     schema: 'oumara-ui-rating/state@1', slug: config.slug, rubricVersion: RUBRIC_VERSION, createdAt: nowIso(), updatedAt: nowIso(),
-    runType: config.runType, panel: config.panel, mode: config.mode || 'deep', noise: null, keptRound: null,
+    runType: config.runType, panel: config.panel, mode: config.mode || 'deep',
+    ...(config.mode === 'quick' ? { quickVariant: config.quickVariant } : {}),
+    noise: null, keptRound: null,
     rounds: [], consecutiveLosses: 0, dismissedBlockers: [], dismissedGateFindings: [], status: 'active',
   };
   writeJson(pj(dir, 'state.json'), state);
@@ -1304,18 +1401,23 @@ function cmdInit(pos, flags) {
     ok: true, dir, ...(newCopy ? { requestedDir, keptExisting: requestedDirKept, newCopy: true, copySuffix } : { newCopy: false }),
     ...(reset ? { reset } : {}),
     slug: config.slug, runType: config.runType, panel: config.panel, mode: config.mode || 'deep',
+    ...(config.mode === 'quick' ? { quickVariant: config.quickVariant } : {}),
+    ...(isSuperQuick(config) ? { superQuickJudges: config.superQuickJudges, superQuickSkills: config.superQuickSkills } : {}),
     judgeModel: config.judgeModel || null, imageJudgeModel: config.imageJudgeModel || null,
     workerModel: config.workerModel || null, workerModels: config.workerModels || [],
     captureModel: config.captureModel || null, captureModels: config.captureModels || [],
     rubricVersion: RUBRIC_VERSION,
     impeccable: imp ? { version: imp.version, engine: imp.engine, minVersion: IMPECCABLE_MIN_VERSION } : null,
     gitExclude: gitExclude || 'مش جوه git repo — مفيش exclude محتاج يتضاف',
-    activeSeats: activeSeats(config).map((s) => ({ id: s.id, kind: s.kind, label: s.label, owns: s.owns, skills: s.skills, connector: s.connector })),
-    ...(config.mode === 'quick' ? {
+    activeSeats: activeSeats(config).map((s) => ({ id: s.id, kind: s.kind, label: s.label, owns: s.owns, skills: s.skills, connector: s.connector, compare: !!s.compare })),
+    ...(isStandardQuick(config) ? {
       indicatorsPerJudge: config.indicatorsPerJudge,
       quickPools: quickPools(config),
       quickGroups: quickGroupDefs(config).map((g) => ({ id: g.suffix, criteria: g.keys, label: g.labelAr, pool: g.pool })),
       quickNote: 'الوضع السريع: كل حاكم يشتغل على مجموعة مؤشرات (indicatorsPerJudge، الافتراضي 2)؛ prepare بيولّد حزم الاختيار للمجموعات (choiceTasks) وحزم الصور (scoreTasks)؛ بعد اختيار المهارات شغّل expand لتوليد طلبات المهارات المستقلة (skillTasks).',
+    } : {}),
+    ...(isSuperQuick(config) ? {
+      superQuickNote: 'Super Quick: مفيش choice/expand ولا طلبات مهارات منفصلة. prepare بيولّد حزمة/حزمة لكل حاكم شامل (scoreTasks) — كل حاكم يقيّم العشرة مؤشرات في نداء واحد بالحزمة الثابتة + impeccable؛ حكام الصور بيعملوا مقارنة A/B العمياء جوه نفس الطلب. النداءات لكل تقييم = superQuickJudges لكل لجنة نشطة.',
     } : {}),
     next: config.runType === 'climb'
       ? 'صوّر الأدلة ثم: prepare <dir> 00 --evidence <evidenceDir>'
@@ -1476,7 +1578,7 @@ function renderScoreTask(seat, ctx) {
     SEAT_LABEL: seat.label,
     SEAT_KIND: seat.kind,
     SKILLS: seat.skills && seat.skills.length ? seat.skills.map((s) => `\`${s}\``).join('، ') : '—',
-    SKILL_PATHS: seat.skills && seat.skills.length ? skillReadHint(seat.skills) : '- (مفيش مهارات موكلة)',
+    SKILL_PATHS: seat.kind === 'skill' ? skillReadHint([...(seat.skills || []), 'impeccable']) : '- (مفيش مهارات موكلة)',
     OWNS_LIST: ownList(ctx.config, seat.owns),
     OWNS_KEYS: seat.owns.map((k) => `"${k}"`).join(', '),
     TOKEN_DIR: ctx.seatDir,
@@ -1497,6 +1599,40 @@ function renderScoreTask(seat, ctx) {
     CRITIQUE_PATH: pj(ctx.seatDir, 'impeccable', 'critique.md'),
     IMPECCABLE_MIN_VERSION,
     RUBRIC_VERSION,
+  });
+}
+
+function renderSuperImageTask(seat, ctx) {
+  const tpl = readAsset('judge-super-image.md');
+  const seatDir = ctx.seatDir;
+  const compare = ctx.canCompare && ctx.pkg && ctx.pkg.compare ? ctx.pkg.compare : null;
+  const cmpDir = compare ? compare.dir : '';
+  const compareField = compare
+    ? `,\n  "compare": {\n    "pick": "A" | "B" | "tie",\n    "confidence": "high" | "medium" | "low",\n    "reason": "سبب مختصر لاختيارك",\n    "perCriterion": { "<criterion_key>": { "winner": "A" | "B" | "tie", "why": "..." } }\n  }`
+    : '';
+  const compareSection = compare
+    ? `## المقارنة العمياء A/B (ضمن نفس الطلب — بعد ما تخلّص الدرجات)
+1. **الأول:** قيّم لقطات النسخة الحالية في \`${pj(seatDir, 'shots')}\` واكتب \`scores\` لكل المؤشرات العشرة.
+2. **بعدين:** افتح الإصدار **A** في \`${pj(cmpDir, 'A', 'shots')}\` (والـ manifest \`${pj(cmpDir, 'A', 'shots', 'manifest.json')}\`) والإصدار **B** في \`${pj(cmpDir, 'B', 'shots')}\` (والـ manifest \`${pj(cmpDir, 'B', 'shots', 'manifest.json')}\`)، واقرأ الـ compare brief في \`${pj(cmpDir, 'compare-brief.md')}\`.
+3. الترتيب **عشوائي ومقصود** — متحاولش تعرف مين الأقدم ومين الأحدث، ومتقراش أي حاجة برّه \`${seatDir}\`.
+4. شوف كل الصور في A و B بنفسك وقارن العنصر بنفسه. اختار الأفضل **لتجربة المستخدم** وفق المؤشرات العشرة: \`"A"\` أو \`"B"\` أو \`"tie"\`، مع \`reason\` قصير و\`confidence\` و\`perCriterion\` (اختياري).
+5. اكتب المقارنة في نفس ملف الـ JSON تحت مفتاح \`compare\` مع \`scores\` — **الملف واحد فيه الاتنين**. لو \`compare\` ناقص أو مش صالح الـ ingest هيرفض الطلب ده.`
+    : `## المقارنة العمياء
+مش مطلوبة في الطلب ده (جولة أساس أو بدون نسخة محفوظة للمقارنة). **متضيفش** حقل \`compare\` في الـ JSON.`;
+  return renderTemplate(tpl, {
+    SEAT_ID: seat.id,
+    SEAT_LABEL: seat.label,
+    TOKEN_DIR: seatDir,
+    SHOTS_DIR: pj(seatDir, 'shots'),
+    MANIFEST_PATH: pj(seatDir, 'shots', 'manifest.json'),
+    BRIEF_PATH: pj(seatDir, 'brief.md'),
+    RUBRIC_PATH: pj(seatDir, 'rubric.md'),
+    OUTPUT_PATH: pj(seatDir, 'out', 'result.json'),
+    OWNS_LIST: ownList(ctx.config, CRITERIA_KEYS),
+    OWNS_KEYS: CRITERIA_KEYS.map((k) => `"${k}"`).join(', '),
+    SEAT_NOTES: seat.notes || '',
+    COMPARE_SECTION: compareSection,
+    COMPARE_FIELD: compareField,
   });
 }
 
@@ -1688,6 +1824,96 @@ function cmdPrepare(pos, flags) {
     }
   }
 
+  // ---------------- Super Quick (quick + quickVariant "super"): one comprehensive judge per panel ----------------
+  if (isSuperQuick(config)) {
+    const seats = activeSeats(config);
+    const comparers = seats.filter((s) => s.kind === 'image' && s.compare);
+    const keptRound = state.keptRound || null;
+    const canCompare = role === 'candidate' && !!keptRound && comparers.length > 0;
+    let keptEv = null;
+    if (canCompare) {
+      keptEv = pj(roundDir(dir, keptRound), 'evidence');
+      if (!exists(pj(keptEv, 'manifest.json'))) fail(`مفيش أدلة للجولة المحفوظة ${keptRound}.`);
+    }
+    const packages = {};
+    const scoreTasks = [];
+    for (const seat of seats) {
+      const seatDir = pj(tokenDir, 'seats', seat.id);
+      const shotsDir = pj(seatDir, 'shots');
+      ensureDir(shotsDir); ensureDir(pj(seatDir, 'out'));
+      for (const f of listEvidenceFiles(evDst)) copyFile(pj(evDst, f), pj(shotsDir, f));
+      writeJson(pj(shotsDir, 'manifest.json'), copied.manifest);
+      writeText(pj(seatDir, 'brief.md'), briefText);
+      writeText(pj(seatDir, 'rubric.md'), rubricText);
+      if (seat.kind === 'skill') {
+        // Measured evidence + project inventory exist ONLY in skill-seat packages.
+        ensureDir(pj(seatDir, 'measured'));
+        if (inventoryExists) copyFile(pj(dir, 'inventory.json'), pj(seatDir, 'project-inventory.json'));
+      }
+      const pkg = { dir: seatDir, output: pj(seatDir, 'out', 'result.json') };
+      if (canCompare && seat.kind === 'image' && seat.compare) {
+        const cmpDir = pj(seatDir, 'compare');
+        ensureDir(pj(cmpDir, 'out'));
+        // Independent random A/B order per judge; the key lives only in the main agent's round.json.
+        const A = crypto.randomInt(2) === 0 ? 'candidate' : 'kept';
+        const B = A === 'candidate' ? 'kept' : 'candidate';
+        for (const [letter, which] of [['A', A], ['B', B]]) {
+          const sd = which === 'candidate' ? evDst : keptEv;
+          const dd = pj(cmpDir, letter, 'shots');
+          ensureDir(dd);
+          for (const f of listEvidenceFiles(sd)) copyFile(pj(sd, f), pj(dd, f));
+          if (exists(pj(sd, 'manifest.json'))) copyFile(pj(sd, 'manifest.json'), pj(dd, 'manifest.json'));
+        }
+        writeText(pj(cmpDir, 'compare-brief.md'), renderCompareBrief(config));
+        writeText(pj(cmpDir, 'rubric.md'), rubricText);
+        pkg.compare = { dir: cmpDir, key: { A, B } };
+      }
+      const taskPath = pj(seatDir, 'task.md');
+      writeText(taskPath, seat.kind === 'skill'
+        ? renderScoreTask(seat, { config, seatDir })
+        : renderSuperImageTask(seat, { config, seatDir, pkg, canCompare }));
+      pkg.task = taskPath;
+      packages[seat.id] = pkg;
+      scoreTasks.push({
+        seat: seat.id, kind: seat.kind, label: seat.label,
+        task: taskPath, output: pkg.output, packageDir: seatDir,
+        model: resolveJudgeModel(config, seat.kind, seat),
+        ...(pkg.compare ? { compareIncluded: true } : {}),
+      });
+    }
+    const roundMeta = {
+      schema: 'oumara-ui-rating/round@1', round, role, mode: 'quick', quickVariant: 'super',
+      superQuick: { judges: config.superQuickJudges, skills: config.superQuickSkills.slice(), canCompare },
+      createdAt: nowIso(), token, tokenDir, keptRoundAtPrepare: state.keptRound || null,
+      evidenceHashes: copied.hashes, fileMap: copied.fileMap,
+      packages, seats: seats.map((s) => s.id),
+      comparers: comparers.filter((s) => packages[s.id] && packages[s.id].compare).map((s) => s.id),
+      measured: {}, gate: gateMetaFrom(rd),
+    };
+    if (round === '00b') {
+      syncMeasuredToSkillSeats(rd, roundMeta, config);
+      syncGateToSkillSeats(rd, roundMeta, config);
+    }
+    writeJson(pj(rd, 'round.json'), roundMeta);
+    state.rounds = state.rounds || [];
+    if (!state.rounds.find((r) => r.round === round)) {
+      state.rounds.push({ round, role, preparedAt: nowIso(), decided: false, kept: false, complete: false });
+      state.updatedAt = nowIso();
+      writeJson(pj(dir, 'state.json'), state);
+    }
+    const nSkill = seats.filter((s) => s.kind === 'skill').length;
+    const nImage = seats.filter((s) => s.kind === 'image').length;
+    console.log(JSON.stringify({
+      ok: true, round, role, mode: 'quick', quickVariant: 'super', roundDir: rd,
+      superQuickJudges: config.superQuickJudges, superQuickSkills: config.superQuickSkills,
+      seats: seats.map((s) => ({ id: s.id, kind: s.kind, label: s.label })),
+      scoreTasks, compareTasks: [], compareEmbedded: canCompare && nImage > 0,
+      callsPerEvaluation: { skill: nSkill, image: nImage, total: nSkill + nImage },
+      note: `Super Quick: ${nSkill + nImage} نداء حكم إجمالي لكل تقييم (${nSkill} مهارات + ${nImage} صور). مفيش choice/expand ولا طلبات مهارات منفصلة. الصور بتعمل المقارنة العمياء A/B جوه نفس الطلب${canCompare ? ' في الجولة دي' : ' (مش مطلوبة في جولة الأساس)'}. لكل حاكم حزمة معزولة في judging/<token>/seats/<seat>/ — ابعت للحاكم حزمته هو بس.`,
+    }, null, 2));
+    return;
+  }
+
   // ---------------- quick mode: one judge per indicator group (2+ metrics) + independent skill requests ----------------
   if (isQuick(config)) {
     const groups = quickGroupDefs(config);
@@ -1843,6 +2069,7 @@ function cmdExpand(pos) {
   const round = pos[2];
   if (!pos[1] || !validRoundId(round)) fail('استخدم: council.mjs expand <councilDir> <round>');
   const { config } = loadCouncil(dir);
+  if (isSuperQuick(config)) fail('Super Quick مش محتاج expand — الحكام الشاملة بتتولد في prepare مباشرة.');
   if (!isQuick(config)) fail('expand للوضع السريع بس (mode: "quick").');
   const rd = roundDir(dir, round);
   const metaPath = pj(rd, 'round.json');
@@ -2055,6 +2282,77 @@ function ingestQuickRound({ dir, round, config, state, rd, meta }) {
   }, null, 2));
 }
 
+function ingestSuperQuickRound({ dir, round, config, state, rd, meta }) {
+  const seats = activeSeats(config);
+  const seatResults = {}, seatErrors = {}, compareRaw = {}, compareKeys = {};
+  const withCmp = [];
+  ensureDir(pj(rd, 'judges'));
+  for (const seat of seats) {
+    const pkg = meta.packages && meta.packages[seat.id];
+    if (!pkg) { seatErrors[seat.id] = 'الحزمة مش موجودة في round.json'; continue; }
+    if (!exists(pkg.output)) { seatErrors[seat.id] = 'لم يصل رد (الملف مش موجود)'; continue; }
+    let parsed;
+    try { parsed = readJsonLoose(pkg.output); } catch (e) { seatErrors[seat.id] = e.message; continue; }
+    const needsCompare = !!(pkg.compare && seat.kind === 'image');
+    const v = seat.kind === 'image'
+      ? validateSuperImageResult(parsed, seat, needsCompare)
+      : validateScoreResult(parsed, seat);
+    if (!v.ok) { seatErrors[seat.id] = v.errors.join(' | '); continue; }
+    seatResults[seat.id] = v.value;
+    writeJson(pj(rd, 'judges', `${seat.id}.json`), v.value);
+    if (needsCompare) {
+      withCmp.push(seat);
+      compareRaw[seat.id] = v.compare;
+      compareKeys[seat.id] = pkg.compare.key;
+    }
+  }
+  let compare = null;
+  if (withCmp.length) {
+    ensureDir(pj(rd, 'compare'));
+    compare = buildCompare(config, withCmp, compareRaw, compareKeys);
+    if (compare.complete) {
+      for (const seat of withCmp) {
+        const raw = compareRaw[seat.id];
+        writeJson(pj(rd, 'compare', `${seat.id}.json`), {
+          seat: seat.id, pick: raw.pick, resolved: compare.bySeat[seat.id].resolved,
+          confidence: raw.confidence, reason: raw.reason, perCriterion: raw.perCriterion || null,
+        });
+      }
+    }
+  }
+  const summary = buildSummary({ config, round, role: meta.role, seatResults, seatErrors, compare });
+  const measuredDir = pj(rd, 'measured');
+  if (exists(measuredDir)) {
+    const mm = {};
+    for (const f of fs.readdirSync(measuredDir).filter((x) => x.endsWith('.json'))) {
+      try {
+        const env = readJsonLoose(pj(measuredDir, f));
+        mm[env.kind || f.replace(/\.json$/, '')] = { source: env.source || '', summary: env.summary || '', attachedAt: env.attachedAt || '' };
+      } catch { /* ignore */ }
+    }
+    if (Object.keys(mm).length) summary.measured = mm;
+  }
+  writeJson(pj(rd, 'summary.json'), summary);
+
+  state.rounds = state.rounds || [];
+  let entry = state.rounds.find((r) => r.round === round);
+  if (!entry) { entry = { round, role: meta.role, preparedAt: meta.createdAt }; state.rounds.push(entry); }
+  entry.complete = summary.complete;
+  entry.headline = summary.headline;
+  entry.pending = summary.pending.map((p) => p.seat);
+  state.updatedAt = nowIso();
+  writeJson(pj(dir, 'state.json'), state);
+
+  console.log(JSON.stringify({
+    ok: true, round, mode: 'quick', quickVariant: 'super', complete: summary.complete,
+    headline: summary.headline, panels: summary.panels,
+    pending: summary.pending,
+    blockers: summary.blockers.length, gaps: summary.gaps.length,
+    compare: summary.compare ? { complete: summary.compare.complete, votesCandidate: summary.compare.votesCandidate, votesKept: summary.compare.votesKept, ties: summary.compare.ties, majorityCandidate: summary.compare.majorityCandidate, total: summary.compare.total } : null,
+    next: summary.complete ? 'شغّل diff/decide (أو noise لو ده baseline)' : 'لسه فيه حكام Super Quick ناقصة/غير صالحة — كمّلهم بس واعمل ingest تاني',
+  }, null, 2));
+}
+
 function cmdIngest(pos) {
   const dir = path.resolve(pos[1] || '');
   const round = pos[2];
@@ -2068,6 +2366,7 @@ function cmdIngest(pos) {
   if (['skill', 'dual'].includes(config.panel) && !exists(pj(rd, 'gate', 'gate.json'))) {
     fail(`البوابة المشتركة الإلزامية (impeccable gate) مش متسجلة للجولة ${round}. جهّز detect + audit + critique وسجّلهم بـ: council.mjs gate <dir> ${round} --file <gate.json> قبل ingest.`);
   }
+  if (isSuperQuick(config) && meta.superQuick) { ingestSuperQuickRound({ dir, round, config, state, rd, meta }); return; }
   if (isQuick(config) && meta.quick) { ingestQuickRound({ dir, round, config, state, rd, meta }); return; }
   const tokenDir = meta.tokenDir && exists(pj(meta.tokenDir, 'out')) ? meta.tokenDir : pj(dir, 'judging', meta.token);
   const seats = activeSeats(config);
@@ -2229,11 +2528,44 @@ function quickRoundProgress(dir, config, round, meta) {
   };
 }
 
+function superQuickRoundProgress(dir, config, round, meta) {
+  const seats = activeSeats(config);
+  const doneSeats = [], pending = [];
+  const cmpDone = [], cmpPending = [];
+  for (const seat of seats) {
+    const pkg = meta.packages && meta.packages[seat.id];
+    const outPath = pkg ? pkg.output : null;
+    const hasCompare = !!(pkg && pkg.compare);
+    let ok = false, reason = 'لسه ما ردّش';
+    if (outPath && exists(outPath)) {
+      try {
+        const parsed = readJsonLoose(outPath);
+        const v = seat.kind === 'image' ? validateSuperImageResult(parsed, seat, hasCompare) : validateScoreResult(parsed, seat);
+        if (v.ok) ok = true; else reason = v.errors.join(' | ');
+      } catch (e) { reason = e.message; }
+    }
+    if (ok) doneSeats.push({ seat: seat.id, label: seat.label, kind: seat.kind });
+    else pending.push({ seat: seat.id, label: seat.label, kind: seat.kind, reason });
+    if (hasCompare) (ok ? cmpDone : cmpPending).push({ seat: seat.id, label: seat.label, reason: ok ? '' : reason });
+  }
+  const total = seats.length;
+  return {
+    round, mode: 'quick', quickVariant: 'super', phase: pending.length ? 'judging' : 'complete', total,
+    choices: { done: 0, total: 0, pending: [] },
+    skills: { done: 0, total: 0, pending: [] },
+    image: { done: 0, total: 0, pending: [] },
+    scores: { done: doneSeats.length, total, doneSeats, pending },
+    compare: { done: cmpDone.length, total: cmpDone.length + cmpPending.length, doneSeats: cmpDone, pending: cmpPending },
+    complete: pending.length === 0,
+  };
+}
+
 function roundProgress(dir, config, round) {
   const rd = roundDir(dir, round);
   const metaPath = pj(rd, 'round.json');
   if (!exists(metaPath)) return null;
   const meta = readJsonLoose(metaPath);
+  if (isSuperQuick(config) && meta.superQuick) return superQuickRoundProgress(dir, config, round, meta);
   if (isQuick(config) && meta.quick) return quickRoundProgress(dir, config, round, meta);
   const tokenDir = meta.tokenDir && exists(pj(meta.tokenDir, 'out')) ? meta.tokenDir : pj(dir, 'judging', meta.token);
   const seats = activeSeats(config);
@@ -2292,7 +2624,7 @@ function cmdNoise(pos) {
   for (const seat of (a.seats || [])) {
     const sa = a.seats.find((s) => s.id === seat.id), sb = b.seats.find((s) => s.id === seat.id);
     if (!sa || !sb) fail(`seat ${seat.id} مش موجود في الـ summaries.`);
-    if (isQuick(config)) {
+    if (isQuick(config) && !isSuperQuick(config)) {
       const d = R(Math.abs(sa.overall - sb.overall));
       deltas.push({ seat: seat.id, criterion: (seat.owns || [])[0] || '', a: sa.overall, b: sb.overall, delta: d });
       if (d > maxDelta) maxDelta = d;
@@ -2305,7 +2637,11 @@ function cmdNoise(pos) {
     }
   }
   const noise = Math.max(config.noiseFloor, maxDelta);
-  const out = { schema: 'oumara-ui-rating/noise@1', mode: config.mode || 'deep', computedAt: nowIso(), baselineA: '00', baselineB: '00b', maxDelta: R(maxDelta), noiseFloor: config.noiseFloor, noise: R(noise), deltas };
+  const out = {
+    schema: 'oumara-ui-rating/noise@1', mode: config.mode || 'deep',
+    ...(isSuperQuick(config) ? { quickVariant: 'super' } : {}),
+    computedAt: nowIso(), baselineA: '00', baselineB: '00b', maxDelta: R(maxDelta), noiseFloor: config.noiseFloor, noise: R(noise), deltas,
+  };
   writeJson(pj(dir, 'noise.json'), out);
   state.noise = out.noise;
   if (!state.keptRound) state.keptRound = '00';
@@ -2600,7 +2936,7 @@ function cmdGate(pos, flags) {
     if (exists(dr)) copyFile(dr, pj(gDir, 'detect.raw.json'));
   }
   const meta = readJsonLoose(metaPath);
-  const copied = isQuick(config) ? syncGateToQuickPackages(rd, meta, config) : syncGateToSkillSeats(rd, meta, config);
+  const copied = isStandardQuick(config) ? syncGateToQuickPackages(rd, meta, config) : syncGateToSkillSeats(rd, meta, config);
   writeJson(metaPath, meta);
   const findings = gateAllFindings(gate);
   const cnt = (sev) => findings.filter((f) => f.severity === sev && f.overridden !== true).length;
@@ -2707,6 +3043,8 @@ function buildStatus(dir) {
   requireState(state);
   const out = {
     slug: config.slug, title: config.title, runType: config.runType, panel: config.panel, mode: config.mode || 'deep',
+    ...(config.mode === 'quick' ? { quickVariant: config.quickVariant } : {}),
+    ...(isSuperQuick(config) ? { superQuickJudges: config.superQuickJudges, superQuickSkills: config.superQuickSkills } : {}),
     target: config.target, floor: round1(config.target - config.floorOffset), noise: state.noise,
     workerModel: config.workerModel || null, workerModels: config.workerModels || [],
     captureModel: config.captureModel || null, captureModels: config.captureModels || [],
@@ -2724,21 +3062,22 @@ function buildStatus(dir) {
     : '';
   const progressInfo = (round, prog) => ({
     round, phase: prog.phase || 'judging', mode: prog.mode || 'deep',
+    ...(prog.quickVariant ? { quickVariant: prog.quickVariant } : {}),
     scores: { done: prog.scores.done, total: prog.scores.total, pending: prog.scores.pending.map((p) => ({ seat: p.seat, label: p.label, reason: p.reason })) },
     compare: { done: prog.compare.done, total: prog.compare.total, pending: prog.compare.pending.map((p) => ({ seat: p.seat, label: p.label })) },
-    ...(prog.mode === 'quick' ? { choices: prog.choices, skills: prog.skills, image: prog.image } : {}),
+    ...(prog.mode === 'quick' && prog.quickVariant !== 'super' ? { choices: prog.choices, skills: prog.skills, image: prog.image } : {}),
   });
   const pendingBits = (prog) => {
     const bits = [];
-    if (prog.mode === 'quick') {
+    if (prog.mode === 'quick' && prog.quickVariant !== 'super') {
       if (prog.phase === 'choice') bits.push(`اختيار المهارات لكل مؤشر (مرة واحدة في الجولة): ${prog.choices.pending.map((p) => `${p.label} (${p.reason})`).join('، ')} — وبعد ما يخلصوا شغّل expand`);
       else if (prog.phase === 'expand') bits.push('الاختيارات جاهزة — شغّل expand لتوليد طلبات المهارات المستقلة');
       if (prog.skills.pending.length) bits.push(`طلبات المهارات المستقلة: ${prog.skills.pending.map((p) => `${p.label} (${p.reason})`).join('، ')}`);
       if (prog.image.pending.length) bits.push(`حكام الصور لكل مؤشر: ${prog.image.pending.map((p) => `${p.label} (${p.reason})`).join('، ')}`);
       return bits.join(' | ');
     }
-    if (prog.scores.pending.length) bits.push(`score: ${prog.scores.pending.map((p) => `${p.label} (${p.reason})`).join('، ')}`);
-    if (prog.compare.pending.length) bits.push(`مقارنة عمياء: ${prog.compare.pending.map((p) => p.label).join('، ')}`);
+    if (prog.scores.pending.length) bits.push(`${prog.mode === 'quick' ? 'حكام Super Quick' : 'score'}: ${prog.scores.pending.map((p) => `${p.label} (${p.reason})`).join('، ')}`);
+    if (prog.compare.pending.length) bits.push(`${prog.mode === 'quick' ? 'مقارنة A/B (ضمن نفس الطلب)' : 'مقارنة عمياء'}: ${prog.compare.pending.map((p) => p.label).join('، ')}`);
     return bits.join(' | ');
   };
 
@@ -2839,7 +3178,10 @@ function buildStatus(dir) {
     return finish('behavior-failed', `Behavior pass للجولة ${keptRound} نتيجته ${bp.status} — لازم يتعالج (إصلاح في الجولة الجاية أو revert موثّق) قبل ما الهدف يتحقق.`);
   }
   const nextR = String(out.roundsUsed + 1).padStart(2, '0');
-  return finish('next-round', `صوّر النسخة الجديدة للجولة ${nextR} ثم prepare <dir> ${nextR} --evidence <capture> → شغّل الحكام (score + compare) → ingest ${nextR} → decide ${nextR}.`);
+  const superTail = isSuperQuick(config)
+    ? `شغّل حكام Super Quick (نداء لكل حاكم شامل — ${activeSeats(config).length} نداء${activeSeats(config).length === 1 ? '' : ' لكل تقييم'}، والصور بتقارن A/B جوه نفس الطلب)`
+    : 'شغّل الحكام (score + compare)';
+  return finish('next-round', `صوّر النسخة الجديدة للجولة ${nextR} ثم prepare <dir> ${nextR} --evidence <capture> → ${superTail} → ingest ${nextR} → decide ${nextR}.`);
 }
 
 function cmdStatus(pos) {
@@ -2917,7 +3259,7 @@ function cmdDoctor(pos, flags) {
   }
   const available = BENCH_SKILLS.filter((s) => installed[s]);
   const missing = BENCH_SKILLS.filter((s) => !installed[s]);
-  const templateMissing = ['brief-template.md', 'compare-brief-template.md', 'judge-score-image.md', 'judge-score-skill.md', 'judge-compare-image.md', 'judge-quick-choice.md', 'judge-quick-skill.md']
+  const templateMissing = ['brief-template.md', 'compare-brief-template.md', 'judge-score-image.md', 'judge-score-skill.md', 'judge-compare-image.md', 'judge-quick-choice.md', 'judge-quick-skill.md', 'judge-super-image.md']
     .filter((f) => !exists(pj(ASSETS_DIR, f)));
   const reportDistOk = exists(pj(SKILL_DIR, 'report-app', 'dist', 'index.html'));
   const seatRecommended = {
@@ -2977,10 +3319,9 @@ function cleanDetail(raw) {
 function buildReport(dir) {
   const { config, state } = loadCouncil(dir);
   requireState(state);
-  const quick = isQuick(config);
-  const seats = quick
+  const seats = isStandardQuick(config)
     ? quickSeatMeta(config)
-    : activeSeats(config).map((s) => ({ id: s.id, kind: s.kind, label: s.label, model: s.model, maker: s.maker, connector: s.connector, skills: s.skills, owns: s.owns, compare: s.compare }));
+    : activeSeats(config).map((s) => ({ id: s.id, kind: s.kind, label: s.label, labelEn: s.labelEn || undefined, model: s.model, maker: s.maker, connector: s.connector, skills: s.skills, owns: s.owns, compare: s.compare }));
   const candidates = (state.rounds || []).filter((r) => r.role === 'candidate' && r.decided);
   const lastRound = state.keptRound || '00';
   const keptRounds = ['00', ...candidates.filter((r) => r.kept).map((r) => r.round)].filter((r, i, a) => a.indexOf(r) === i);
@@ -3080,6 +3421,8 @@ function buildReport(dir) {
     meta: {
       title: config.title, slug: config.slug, productBrief: config.productBrief,
       panel: config.panel, runType: config.runType, mode: config.mode || 'deep', language: config.language,
+      ...(config.mode === 'quick' ? { quickVariant: isSuperQuick(config) ? 'super' : 'standard' } : {}),
+      ...(isSuperQuick(config) ? { superQuick: { judges: config.superQuickJudges, skills: config.superQuickSkills } } : {}),
       rubricVersion: RUBRIC_VERSION, impeccableMinVersion: IMPECCABLE_MIN_VERSION,
       target: config.target, floor: round1(config.target - config.floorOffset), floorOffset: config.floorOffset,
       targetRule: config.panel === 'dual' ? config.targetRule : 'combined', maxRounds: config.maxRounds,
