@@ -184,7 +184,9 @@ flowchart TD
 
 ## التقرير: قبل / في النص / بعد
 
-![رسم توضيحي لتقرير HTML](docs/assets/report-wireframe.svg)
+![لقطة من تقرير HTML الحقيقي](docs/assets/report-preview.png)
+
+*لقطة حقيقية من التقرير اللي بتولده المهارة: تقييم تجريبي لشاشة إتمام الطلب في متجر «لمّة» — 3 جولات مرشحة (اتقبلت، اترجعت، اتقبلت) والنتيجة 8.7 من 10.*
 
 التقرير بيتولد في `report/index.html` مع مجلد `report/assets/`، ويفضل شغال لوحده من غير إنترنت. فيه:
 
@@ -198,6 +200,17 @@ flowchart TD
 - **أدلة مقاسة آلية**: جداول checks وmeasurements بأسماء الأدوات والقياسات، مع JSON خام قابل للفتح
 - **Behavior pass**: جدول فحوصات آخر جولة محفوظة
 - **تفاصيل الحكام**: لكل جولة، كل حاكم بدرجاته وملاحظاته ومقترحاته وأدلته وblockers وgaps، وسبب اختياره في المقارنة العمياء
+
+والسلايدر شغال فعليًا: اسحب الخط البرتقالي أو استخدم أسهم الكيبورد، وبدّل بين `قبل` و`بعد`:
+
+![تجربة سحب السلايدر بين قبل وبعد](docs/assets/slider-demo.gif)
+
+<details>
+<summary>رسم توضيحي مبسّط لمكونات التقرير</summary>
+
+![رسم توضيحي لتقرير HTML](docs/assets/report-wireframe.svg)
+
+</details>
 
 <a id="install"></a>
 
@@ -479,7 +492,7 @@ assets/                  قوالب briefs وprompts الحكام وقالب ا�
 scripts/council.mjs      الـ CLI الأساسي (بدون dependencies)
 scripts/inventory.mjs    فاحص المشروع
 scripts/selftest.mjs     اختبار end-to-end
-docs/assets/             رسومات الـ README
+docs/assets/             بانر الـ README، لقطة التقرير الحقيقية، GIF السلايدر، والرسم التوضيحي
 ```
 
 <a id="english"></a>
