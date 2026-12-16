@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 820" width="1280" height="820" role="img" aria-label="Rubric 3.0 scoring model: evidence, 9 panel indicators, overall_look ×2 judges, Impeccable gate, weighted headline, target conditions, pattern-gap repair loop">
+<defs><marker id="arrow-muted" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#5e7189"/></marker><marker id="arrow-accent" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#ff7a1a"/></marker><marker id="arrow-good" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#34d399"/></marker><marker id="arrow-bad" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#f87171"/></marker><style>
+  .ar{font-family:"Cairo","Segoe UI",Tahoma,Arial,sans-serif}
+  .en{font-family:"Segoe UI",Arial,Helvetica,sans-serif}
+  .mono{font-family:"JetBrains Mono","Cascadia Mono",Consolas,monospace}
+</style></defs>
+<defs></defs><rect x="0" y="0" width="1280" height="820" rx="24" fill="#070d18"/><rect x="1" y="1" width="1278" height="818" rx="23" fill="none" stroke="#223149" stroke-width="1"/>
+<circle cx="84" cy="74" r="16" fill="none" stroke="#1c2a40" stroke-width="1.4"/><line x1="84.00" y1="59.00" x2="84.00" y2="57.00" stroke="#ff7a1a" stroke-width="2.4" stroke-linecap="round"/><line x1="90.47" y1="65.10" x2="93.99" y2="60.25" stroke="#65768d" stroke-width="1.3" stroke-linecap="round"/><line x1="94.46" y1="70.60" x2="100.17" y2="68.75" stroke="#65768d" stroke-width="1.3" stroke-linecap="round"/><line x1="94.46" y1="77.40" x2="100.17" y2="79.25" stroke="#65768d" stroke-width="1.3" stroke-linecap="round"/><line x1="90.47" y1="82.90" x2="93.99" y2="87.75" stroke="#65768d" stroke-width="1.3" stroke-linecap="round"/><line x1="84.00" y1="85.00" x2="84.00" y2="91.00" stroke="#65768d" stroke-width="1.3" stroke-linecap="round"/><line x1="77.53" y1="82.90" x2="74.01" y2="87.75" stroke="#65768d" stroke-width="1.3" stroke-linecap="round"/><line x1="73.54" y1="77.40" x2="67.83" y2="79.25" stroke="#65768d" stroke-width="1.3" stroke-linecap="round"/><line x1="73.54" y1="70.60" x2="67.83" y2="68.75" stroke="#65768d" stroke-width="1.3" stroke-linecap="round"/><line x1="77.53" y1="65.10" x2="74.01" y2="60.25" stroke="#65768d" stroke-width="1.3" stroke-linecap="round"/><circle cx="84" cy="74" r="2.56" fill="#ff7a1a"/>
+<text x="116" y="70" class="mono" font-size="11" fill="#65768d" font-weight="400" text-anchor="start" direction="ltr" letter-spacing="1.2">SCORING MODEL  ·  v3.2.0</text>
+<text x="1232" y="62" class="ar" font-size="28" fill="#f1f5f9" font-weight="800" text-anchor="start" direction="rtl">نموذج التقييم — Rubric 3.0</text>
+<text x="1232" y="92" class="ar" font-size="14" fill="#8ea0b6" font-weight="400" text-anchor="start" direction="rtl">10 مؤشرات ثابتة · overall_look بوزن ×2 يُقيَّم بعد اللجنة بـ impeccable فقط · هدف مركّب</text>
+<rect x="884" y="122" width="348" height="188" rx="16" fill="#0c1524" stroke="#1c2a40" stroke-width="1.2"/>
+<text x="1210" y="154" class="ar" font-size="16" fill="#f1f5f9" font-weight="700" text-anchor="start" direction="rtl">أدلة الجولة</text>
+<text x="1210" y="175" class="ar" font-size="11.5" fill="#8ea0b6" font-weight="400" text-anchor="start" direction="rtl">نفس المصفوفة لكل الجولات — حزم محايدة</text>
+<circle cx="1204" cy="202" r="2.6" fill="#ff7a1a"/>
+<text x="1192" y="207" class="ar" font-size="12.5" fill="#d6e0ee" font-weight="400" text-anchor="start" direction="rtl">صور كاملة: موبايل / تابلت / ويب</text>
+<circle cx="1204" cy="226" r="2.6" fill="#ff7a1a"/>
+<text x="1192" y="231" class="ar" font-size="12.5" fill="#d6e0ee" font-weight="400" text-anchor="start" direction="rtl">ثيمات نهاري/ليلي + حالات كاملة</text>
+<circle cx="1204" cy="250" r="2.6" fill="#ff7a1a"/>
+<text x="1192" y="255" class="ar" font-size="12.5" fill="#d6e0ee" font-weight="400" text-anchor="start" direction="rtl">شرائط سلوك + قياسات a11y/behavior</text>
+<circle cx="1204" cy="274" r="2.6" fill="#ff7a1a"/>
+<text x="1192" y="279" class="ar" font-size="12.5" fill="#d6e0ee" font-weight="400" text-anchor="start" direction="rtl">كود المشروع + بوابة impeccable</text>
+<line x1="874" y1="212" x2="858" y2="212" stroke="#5e7189" stroke-width="1.8" marker-end="url(#arrow-muted)"/>
+<rect x="478" y="122" width="376" height="188" rx="16" fill="#0c1524" stroke="#1c2a40" stroke-width="1.2"/>
+<text x="832" y="154" class="ar" font-size="16" fill="#f1f5f9" font-weight="700" text-anchor="start" direction="rtl">لجنة المؤشرات الـ9</text>
+<text x="832" y="175" class="ar" font-size="11.5" fill="#8ea0b6" font-weight="400" text-anchor="start" direction="rtl">كراسي مهارات + حكام صور · أو Super Quick شامل</text>
+<rect x="726" y="186" width="106" height="27" rx="7" fill="#101c2e" stroke="#1c2a40" stroke-width="1"/>
+<text x="779" y="204" class="mono" font-size="10.5" fill="#d6e0ee" font-weight="400" text-anchor="middle" direction="ltr">layout</text>
+<rect x="612" y="186" width="106" height="27" rx="7" fill="#101c2e" stroke="#1c2a40" stroke-width="1"/>
+<text x="665" y="204" class="mono" font-size="10.5" fill="#d6e0ee" font-weight="400" text-anchor="middle" direction="ltr">typography</text>
+<rect x="498" y="186" width="106" height="27" rx="7" fill="#101c2e" stroke="#1c2a40" stroke-width="1"/>
+<text x="551" y="204" class="mono" font-size="10.5" fill="#d6e0ee" font-weight="400" text-anchor="middle" direction="ltr">color_theme</text>
+<rect x="726" y="219" width="106" height="27" rx="7" fill="#101c2e" stroke="#1c2a40" stroke-width="1"/>
+<text x="779" y="237" class="mono" font-size="10.5" fill="#d6e0ee" font-weight="400" text-anchor="middle" direction="ltr">consistency</text>
+<rect x="612" y="219" width="106" height="27" rx="7" fill="#101c2e" stroke="#1c2a40" stroke-width="1"/>
+<text x="665" y="237" class="mono" font-size="10.5" fill="#d6e0ee" font-weight="400" text-anchor="middle" direction="ltr">behavior</text>
+<rect x="498" y="219" width="106" height="27" rx="7" fill="#101c2e" stroke="#1c2a40" stroke-width="1"/>
+<text x="551" y="237" class="mono" font-size="10.5" fill="#d6e0ee" font-weight="400" text-anchor="middle" direction="ltr">affordance</text>
+<rect x="726" y="252" width="106" height="27" rx="7" fill="#101c2e" stroke="#1c2a40" stroke-width="1"/>
+<text x="779" y="270" class="mono" font-size="10.5" fill="#d6e0ee" font-weight="400" text-anchor="middle" direction="ltr">copy_rtl</text>
+<rect x="612" y="252" width="106" height="27" rx="7" fill="#101c2e" stroke="#1c2a40" stroke-width="1"/>
+<text x="665" y="270" class="mono" font-size="10.5" fill="#d6e0ee" font-weight="400" text-anchor="middle" direction="ltr">a11y</text>
+<rect x="498" y="252" width="106" height="27" rx="7" fill="#101c2e" stroke="#1c2a40" stroke-width="1"/>
+<text x="551" y="270" class="mono" font-size="10.5" fill="#d6e0ee" font-weight="400" text-anchor="middle" direction="ltr">responsive</text>
+<text x="832" y="294" class="ar" font-size="11" fill="#65768d" font-weight="400" text-anchor="start" direction="rtl">يقيسون المؤشرات الـ9 فقط (بدون overall_look)</text>
+<line x1="468" y1="212" x2="458" y2="212" stroke="#ff7a1a" stroke-width="1.8" marker-end="url(#arrow-accent)"/>
+<rect x="64" y="122" width="390" height="188" rx="16" fill="#0c1524" stroke="#5a3a22" stroke-width="1.4"/>
+<text x="432" y="154" class="ar" font-size="15.5" fill="#ffb27a" font-weight="700" text-anchor="start" direction="rtl">حكام الشكل العام — overall_look ×2</text>
+<text x="432" y="175" class="en" font-size="11.5" fill="#8ea0b6" font-weight="400" text-anchor="start" direction="rtl">impeccable فقط · 1–3 حكام fresh · read-only</text>
+<circle cx="426" cy="202" r="2.6" fill="#ff7a1a"/>
+<text x="414" y="207" class="ar" font-size="12.2" fill="#d6e0ee" font-weight="400" text-anchor="start" direction="rtl">بعد اللجنة: يشوفون أرقام وملاحظات الـ9 في نفس الجولة</text>
+<circle cx="426" cy="226" r="2.6" fill="#ff7a1a"/>
+<text x="414" y="231" class="ar" font-size="12.2" fill="#d6e0ee" font-weight="400" text-anchor="start" direction="rtl">صور الصفحات الكاملة + دراسة كود عميقة + لقطات إضافية</text>
+<circle cx="426" cy="250" r="2.6" fill="#ff7a1a"/>
+<text x="414" y="255" class="ar" font-size="12.2" fill="#d6e0ee" font-weight="400" text-anchor="start" direction="rtl">مكتبة 518 نمطًا لرصد النواقص والأماكن المتعارف عليها</text>
+<circle cx="426" cy="274" r="2.6" fill="#ff7a1a"/>
+<text x="414" y="279" class="ar" font-size="12.2" fill="#d6e0ee" font-weight="400" text-anchor="start" direction="rtl">يخرجون overall_look + patternGaps + blockers</text>
+<rect x="64" y="330" width="1168" height="86" rx="14" fill="#0a1322" stroke="#1c2a40" stroke-width="1.2"/>
+<text x="1210" y="360" class="ar" font-size="15.5" fill="#f1f5f9" font-weight="700" text-anchor="start" direction="rtl">بوابة الجودة الإلزامية — impeccable</text>
+<text x="1210" y="384" class="ar" font-size="12" fill="#8ea0b6" font-weight="400" text-anchor="start" direction="rtl">كل جولة: detect + audit /20 + critique /40 (تقييمين مستقلين A/B) — و00b ينسخ بوابة 00</text>
+<text x="1210" y="404" class="ar" font-size="12" fill="#fca5a5" font-weight="400" text-anchor="start" direction="rtl">P0 / P1 مفتوحة = gate blocker يمنع الهدف لحد الحل أو dismiss موثّق</text>
+<text x="84" y="360" class="ar" font-size="12.5" fill="#d6e0ee" font-weight="700" text-anchor="end" direction="rtl">الترتيب عند التعارض</text>
+<text x="84" y="382" class="mono" font-size="10.5" fill="#d6e0ee" font-weight="400" text-anchor="start" direction="ltr">brief + protected + overrides</text>
+<text x="84" y="398" class="mono" font-size="10.5" fill="#8ea0b6" font-weight="400" text-anchor="start" direction="ltr">&gt; impeccable &gt; skills</text>
+<rect x="64" y="436" width="576" height="224" rx="16" fill="#0c1524" stroke="#1c2a40" stroke-width="1.2"/>
+<text x="616" y="468" class="ar" font-size="16" fill="#f1f5f9" font-weight="700" text-anchor="start" direction="rtl">المتوسط الموزون</text>
+<text x="88" y="468" class="mono" font-size="10.5" fill="#65768d" font-weight="400" text-anchor="start" direction="ltr" letter-spacing="1.2">WEIGHTED HEADLINE</text>
+<clipPath id="wbar-88-486"><rect x="88" y="486" width="528" height="54" rx="12"/></clipPath><g clip-path="url(#wbar-88-486)"><rect x="88" y="486" width="528" height="54" fill="#101c2e"/><rect x="88" y="486" width="96" height="54" fill="#ff7a1a"/><line x1="232.0" y1="486" x2="232.0" y2="540" stroke="#070d18" stroke-width="1.6"/><line x1="280.0" y1="486" x2="280.0" y2="540" stroke="#070d18" stroke-width="1.6"/><line x1="328.0" y1="486" x2="328.0" y2="540" stroke="#070d18" stroke-width="1.6"/><line x1="376.0" y1="486" x2="376.0" y2="540" stroke="#070d18" stroke-width="1.6"/><line x1="424.0" y1="486" x2="424.0" y2="540" stroke="#070d18" stroke-width="1.6"/><line x1="472.0" y1="486" x2="472.0" y2="540" stroke="#070d18" stroke-width="1.6"/><line x1="520.0" y1="486" x2="520.0" y2="540" stroke="#070d18" stroke-width="1.6"/><line x1="568.0" y1="486" x2="568.0" y2="540" stroke="#070d18" stroke-width="1.6"/></g><text x="136" y="509.76" class="mono" font-size="10.26" fill="#1b0e04" font-weight="700" text-anchor="middle" direction="ltr">overall_look</text><text x="136" y="529.2" class="en" font-size="17.28" fill="#1b0e04" font-weight="800" text-anchor="middle" direction="ltr">×2</text>
+<text x="88" y="568" class="mono" font-size="10.5" fill="#ffb27a" font-weight="400" text-anchor="start" direction="ltr">×(2)</text>
+<text x="616" y="568" class="ar" font-size="11.5" fill="#8ea0b6" font-weight="400" text-anchor="start" direction="rtl">overall_look ×2 + 9 مؤشرات = 11 وحدة</text>
+<text x="88" y="606" class="mono" font-size="22" fill="#f1f5f9" font-weight="700" text-anchor="start" direction="ltr">(2 × overall_look + Σ 9) ÷ 11</text>
+<rect x="88" y="622" width="528" height="26" rx="8" fill="#2a1608" stroke="#5a3a22" stroke-width="1"/>
+<text x="604" y="640" class="ar" font-size="11.8" fill="#ffb27a" font-weight="700" text-anchor="start" direction="rtl">في الوضع المزدوج (dual): overall_look نفسه لا يقل عن الهدف</text>
+<rect x="664" y="436" width="568" height="224" rx="16" fill="#0c1524" stroke="#1c2a40" stroke-width="1.2"/>
+<text x="1208" y="468" class="ar" font-size="16" fill="#f1f5f9" font-weight="700" text-anchor="start" direction="rtl">شروط تحقيق الهدف</text>
+<text x="688" y="468" class="mono" font-size="10.5" fill="#65768d" font-weight="400" text-anchor="start" direction="ltr" letter-spacing="1.2">TARGET GATE</text>
+<path d="M 1202 500 L 1207 505 L 1216 494" fill="none" stroke="#34d399" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1186" y="503" class="ar" font-size="13" fill="#d6e0ee" font-weight="500" text-anchor="start" direction="rtl">المتوسط الموزون يبلغ الهدف أو يزيد</text>
+<path d="M 1202 530 L 1207 535 L 1216 524" fill="none" stroke="#34d399" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1186" y="533" class="ar" font-size="13" fill="#d6e0ee" font-weight="500" text-anchor="start" direction="rtl">كل مؤشر من العشرة لا يقل عن (الهدف − الأرضية)</text>
+<path d="M 1202 560 L 1207 565 L 1216 554" fill="none" stroke="#34d399" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1186" y="563" class="ar" font-size="13" fill="#ffb27a" font-weight="700" text-anchor="start" direction="rtl">في الوضع المزدوج: overall_look لا يقل عن الهدف</text>
+<path d="M 1202 590 L 1207 595 L 1216 584" fill="none" stroke="#34d399" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1186" y="593" class="ar" font-size="13" fill="#d6e0ee" font-weight="500" text-anchor="start" direction="rtl">مفيش blockers نشطة ولا gaps</text>
+<path d="M 1202 620 L 1207 625 L 1216 614" fill="none" stroke="#34d399" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1186" y="623" class="ar" font-size="13" fill="#d6e0ee" font-weight="500" text-anchor="start" direction="rtl">Behavior pass = pass + بوابة P0/P1 نظيفة</text>
+<rect x="64" y="682" width="1168" height="92" rx="14" fill="#0c1524" stroke="#1c2a40" stroke-width="1.2"/>
+<text x="1210" y="710" class="ar" font-size="14" fill="#f1f5f9" font-weight="700" text-anchor="start" direction="rtl">حلقة الإصلاح بين الجولات — لا تُنفَّذ اقتراحات لم توافق عليها</text>
+<rect x="976" y="726" width="198" height="32" rx="9" fill="#101c2e" stroke="#1c2a40" stroke-width="1"/>
+<text x="1075" y="747" class="en" font-size="11.2" fill="#d6e0ee" font-weight="600" text-anchor="middle" direction="ltr">patternGaps</text>
+<line x1="972" y1="742" x2="956" y2="742" stroke="#5e7189" stroke-width="1.4" marker-end="url(#arrow-muted)"/>
+<rect x="754" y="726" width="198" height="32" rx="9" fill="#101c2e" stroke="#1c2a40" stroke-width="1"/>
+<text x="853" y="747" class="en" font-size="11.2" fill="#d6e0ee" font-weight="600" text-anchor="middle" direction="ltr">patterns command</text>
+<line x1="750" y1="742" x2="734" y2="742" stroke="#5e7189" stroke-width="1.4" marker-end="url(#arrow-muted)"/>
+<rect x="532" y="726" width="198" height="32" rx="9" fill="#101c2e" stroke="#1c2a40" stroke-width="1"/>
+<text x="631" y="747" class="ar" font-size="11.2" fill="#d6e0ee" font-weight="600" text-anchor="middle" direction="rtl">Grilling — سؤال ورا التاني</text>
+<line x1="528" y1="742" x2="512" y2="742" stroke="#5e7189" stroke-width="1.4" marker-end="url(#arrow-muted)"/>
+<rect x="310" y="726" width="198" height="32" rx="9" fill="#101c2e" stroke="#1c2a40" stroke-width="1"/>
+<text x="409" y="747" class="en" font-size="11.2" fill="#d6e0ee" font-weight="600" text-anchor="middle" direction="ltr">fixbrief + Overall Lead</text>
+<line x1="306" y1="742" x2="290" y2="742" stroke="#5e7189" stroke-width="1.4" marker-end="url(#arrow-muted)"/>
+<rect x="88" y="726" width="198" height="32" rx="9" fill="#101c2e" stroke="#1c2a40" stroke-width="1"/>
+<text x="187" y="747" class="ar" font-size="11.2" fill="#d6e0ee" font-weight="600" text-anchor="middle" direction="rtl">إعادة تصوير وتحكيم</text>
+</svg>

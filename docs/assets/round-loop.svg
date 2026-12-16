@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 610" width="1280" height="610" role="img" aria-label="One climb round: capture, blind panel + overall judges, Impeccable gate + ingest, Keep/Revert decision, behavior pass, target check, pattern-gap Grilling loop, next round">
+<defs><marker id="arrow-muted" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#5e7189"/></marker><marker id="arrow-accent" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#ff7a1a"/></marker><marker id="arrow-good" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#34d399"/></marker><marker id="arrow-bad" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#f87171"/></marker><style>
+  .ar{font-family:"Cairo","Segoe UI",Tahoma,Arial,sans-serif}
+  .en{font-family:"Segoe UI",Arial,Helvetica,sans-serif}
+  .mono{font-family:"JetBrains Mono","Cascadia Mono",Consolas,monospace}
+</style></defs>
+<defs></defs><rect x="0" y="0" width="1280" height="610" rx="24" fill="#070d18"/><rect x="1" y="1" width="1278" height="608" rx="23" fill="none" stroke="#223149" stroke-width="1"/>
+<circle cx="84" cy="72" r="16" fill="none" stroke="#1c2a40" stroke-width="1.4"/><line x1="84.00" y1="57.00" x2="84.00" y2="55.00" stroke="#ff7a1a" stroke-width="2.4" stroke-linecap="round"/><line x1="90.47" y1="63.10" x2="93.99" y2="58.25" stroke="#65768d" stroke-width="1.3" stroke-linecap="round"/><line x1="94.46" y1="68.60" x2="100.17" y2="66.75" stroke="#65768d" stroke-width="1.3" stroke-linecap="round"/><line x1="94.46" y1="75.40" x2="100.17" y2="77.25" stroke="#65768d" stroke-width="1.3" stroke-linecap="round"/><line x1="90.47" y1="80.90" x2="93.99" y2="85.75" stroke="#65768d" stroke-width="1.3" stroke-linecap="round"/><line x1="84.00" y1="83.00" x2="84.00" y2="89.00" stroke="#65768d" stroke-width="1.3" stroke-linecap="round"/><line x1="77.53" y1="80.90" x2="74.01" y2="85.75" stroke="#65768d" stroke-width="1.3" stroke-linecap="round"/><line x1="73.54" y1="75.40" x2="67.83" y2="77.25" stroke="#65768d" stroke-width="1.3" stroke-linecap="round"/><line x1="73.54" y1="68.60" x2="67.83" y2="66.75" stroke="#65768d" stroke-width="1.3" stroke-linecap="round"/><line x1="77.53" y1="63.10" x2="74.01" y2="58.25" stroke="#65768d" stroke-width="1.3" stroke-linecap="round"/><circle cx="84" cy="72" r="2.56" fill="#ff7a1a"/>
+<text x="116" y="68" class="mono" font-size="11" fill="#65768d" font-weight="400" text-anchor="start" direction="ltr" letter-spacing="1.2">ROUND LOOP  ·  v3.2.0</text>
+<text x="1232" y="62" class="ar" font-size="28" fill="#f1f5f9" font-weight="800" text-anchor="start" direction="rtl">دورة التحسين — جولة واحدة</text>
+<text x="1232" y="92" class="ar" font-size="14" fill="#8ea0b6" font-weight="400" text-anchor="start" direction="rtl">بدون baseline مزدوج مفيش قرار: 00 و00b على نفس الأدلة، والضوضاء = أكبر فرق بينهم</text>
+<rect x="64" y="112" width="588" height="42" rx="12" fill="#0a1322" stroke="#1c2a40" stroke-width="1.2"/>
+<text x="86" y="138" class="mono" font-size="11.5" fill="#ffb27a" font-weight="700" text-anchor="start" direction="ltr">Baseline: 00 + 00b</text>
+<text x="636" y="138" class="ar" font-size="12" fill="#d6e0ee" font-weight="400" text-anchor="start" direction="rtl">هامش الضوضاء = أكبر فرق بين التقييمين · بحد أدنى noiseFloor</text>
+<rect x="936" y="188" width="296" height="104" rx="14" fill="#0c1524" stroke="#1c2a40" stroke-width="1.3"/>
+<text x="1214" y="214" class="mono" font-size="11" fill="#ff7a1a" font-weight="700" text-anchor="start" direction="ltr">1</text>
+<text x="1196" y="215" class="ar" font-size="15.5" fill="#f1f5f9" font-weight="700" text-anchor="start" direction="rtl">تصوير الأدلة</text>
+<text x="1214" y="246" class="ar" font-size="11.8" fill="#8ea0b6" font-weight="400" text-anchor="start" direction="rtl">صور كاملة + شرائط سلوك + قياسات</text>
+<rect x="654" y="188" width="256" height="104" rx="14" fill="#0c1524" stroke="#1c2a40" stroke-width="1.3"/>
+<text x="892" y="214" class="mono" font-size="11" fill="#ff7a1a" font-weight="700" text-anchor="start" direction="ltr">2</text>
+<text x="874" y="215" class="ar" font-size="15.5" fill="#f1f5f9" font-weight="700" text-anchor="start" direction="rtl">تحكيم أعمى</text>
+<text x="892" y="246" class="ar" font-size="11.8" fill="#8ea0b6" font-weight="400" text-anchor="start" direction="rtl">لجنة 9 + حكام الشكل العام ×2</text>
+<rect x="380" y="188" width="248" height="104" rx="14" fill="#0c1524" stroke="#1c2a40" stroke-width="1.3"/>
+<text x="610" y="214" class="mono" font-size="11" fill="#ff7a1a" font-weight="700" text-anchor="start" direction="ltr">3</text>
+<text x="592" y="215" class="ar" font-size="15.5" fill="#f1f5f9" font-weight="700" text-anchor="start" direction="rtl">البوابة + ingest</text>
+<text x="610" y="246" class="ar" font-size="11.8" fill="#8ea0b6" font-weight="400" text-anchor="start" direction="rtl">أدلة مقاسة + impeccable gate</text>
+<rect x="64" y="188" width="290" height="104" rx="14" fill="#0c1524" stroke="#5a3a22" stroke-width="1.3"/>
+<text x="336" y="214" class="mono" font-size="11" fill="#ff7a1a" font-weight="700" text-anchor="start" direction="ltr">4</text>
+<text x="318" y="215" class="ar" font-size="15.5" fill="#f1f5f9" font-weight="700" text-anchor="start" direction="rtl">قرار الجولة</text>
+<text x="336" y="246" class="ar" font-size="11.8" fill="#8ea0b6" font-weight="400" text-anchor="start" direction="rtl">Keep / Revert — قرار بالقاعدة</text>
+<text x="336" y="265" class="ar" font-size="11.2" fill="#8ea0b6" font-weight="400" text-anchor="start" direction="rtl">أغلبية بلا تراجع فوق هامش الضوضاء</text>
+<line x1="928" y1="240" x2="918" y2="240" stroke="#5e7189" stroke-width="1.8" marker-end="url(#arrow-muted)"/>
+<line x1="646" y1="240" x2="636" y2="240" stroke="#5e7189" stroke-width="1.8" marker-end="url(#arrow-muted)"/>
+<line x1="372" y1="240" x2="362" y2="240" stroke="#5e7189" stroke-width="1.8" marker-end="url(#arrow-muted)"/>
+<path d="M 209 292 L 209 336" fill="none" stroke="#34d399" stroke-width="1.8" marker-end="url(#arrow-good)" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="222" y="318" class="en" font-size="12" fill="#34d399" font-weight="700" text-anchor="start" direction="ltr">Keep</text>
+<rect x="64" y="344" width="342" height="100" rx="14" fill="#0c1524" stroke="#1f4b3e" stroke-width="1.4"/>
+<text x="388" y="374" class="ar" font-size="15.5" fill="#f1f5f9" font-weight="700" text-anchor="end" direction="ltr">5 · Behavior pass</text>
+<text x="388" y="400" class="ar" font-size="11.8" fill="#8ea0b6" font-weight="400" text-anchor="start" direction="rtl">كيبورد · فوكس · Escape · ريسبونسيف</text>
+<text x="388" y="418" class="ar" font-size="11.8" fill="#8ea0b6" font-weight="400" text-anchor="start" direction="rtl">فشل شبكة · Undo · فحص حقيقي مش صورة</text>
+<rect x="434" y="344" width="388" height="100" rx="14" fill="#0c1524" stroke="#1c2a40" stroke-width="1.2"/>
+<text x="804" y="374" class="ar" font-size="15.5" fill="#f1f5f9" font-weight="700" text-anchor="start" direction="rtl">6 · فحص الهدف</text>
+<text x="804" y="398" class="ar" font-size="11.6" fill="#8ea0b6" font-weight="400" text-anchor="start" direction="rtl">وزن موزون + أرضية لكل مؤشر</text>
+<text x="804" y="415" class="ar" font-size="11.6" fill="#8ea0b6" font-weight="400" text-anchor="start" direction="rtl">في الـ dual: overall_look لا يقل عن الهدف</text>
+<text x="804" y="432" class="ar" font-size="11.6" fill="#8ea0b6" font-weight="400" text-anchor="start" direction="rtl">blockers / gaps / behavior / بوابة نظيفة</text>
+<line x1="412" y1="394" x2="428" y2="394" stroke="#5e7189" stroke-width="1.6" marker-end="url(#arrow-muted)"/>
+<rect x="846" y="344" width="370" height="100" rx="14" fill="#0c2018" stroke="#1f4b3e" stroke-width="1.4"/>
+<text x="1198" y="374" class="ar" font-size="15.5" fill="#86efac" font-weight="700" text-anchor="start" direction="rtl">الهدف اتحقق؟ · التقرير التفاعلي</text>
+<text x="1198" y="400" class="ar" font-size="11.8" fill="#8ea0b6" font-weight="400" text-anchor="start" direction="rtl">عربي RTL وإنجليزي LTR · ثيمات داكن/فاتح</text>
+<text x="1198" y="418" class="ar" font-size="11.8" fill="#8ea0b6" font-weight="400" text-anchor="start" direction="rtl">قبل/بعد · حكام · أدلة · فحص جودة · أوفلاين</text>
+<line x1="830" y1="394" x2="842" y2="394" stroke="#34d399" stroke-width="1.6" marker-end="url(#arrow-good)"/>
+<text x="1198" y="334" class="ar" font-size="11.5" fill="#86efac" font-weight="400" text-anchor="start" direction="rtl">لو الهدف اتحقق</text>
+<rect x="64" y="482" width="1168" height="86" rx="14" fill="#0a1322" stroke="#1c2a40" stroke-width="1.2"/>
+<text x="1210" y="510" class="ar" font-size="14" fill="#f1f5f9" font-weight="700" text-anchor="start" direction="rtl">لو الهدف لسه — قبل الجولة الجاية</text>
+<rect x="984" y="524" width="202" height="30" rx="8" fill="#101c2e" stroke="#1c2a40" stroke-width="1"/>
+<text x="1085" y="543" class="en" font-size="11.2" fill="#d6e0ee" font-weight="600" text-anchor="middle" direction="ltr">patternGaps</text>
+<line x1="980" y1="539" x2="966" y2="539" stroke="#5e7189" stroke-width="1.3" marker-end="url(#arrow-muted)"/>
+<rect x="760" y="524" width="202" height="30" rx="8" fill="#101c2e" stroke="#1c2a40" stroke-width="1"/>
+<text x="861" y="543" class="ar" font-size="11.2" fill="#d6e0ee" font-weight="600" text-anchor="middle" direction="rtl">patterns + Grilling (سؤال ورا التاني)</text>
+<line x1="756" y1="539" x2="742" y2="539" stroke="#5e7189" stroke-width="1.3" marker-end="url(#arrow-muted)"/>
+<rect x="536" y="524" width="202" height="30" rx="8" fill="#101c2e" stroke="#1c2a40" stroke-width="1"/>
+<text x="637" y="543" class="ar" font-size="11.2" fill="#d6e0ee" font-weight="600" text-anchor="middle" direction="rtl">موافقتك: approve / reject</text>
+<line x1="532" y1="539" x2="518" y2="539" stroke="#5e7189" stroke-width="1.3" marker-end="url(#arrow-muted)"/>
+<rect x="312" y="524" width="202" height="30" rx="8" fill="#101c2e" stroke="#1c2a40" stroke-width="1"/>
+<text x="413" y="543" class="en" font-size="11.2" fill="#d6e0ee" font-weight="600" text-anchor="middle" direction="ltr">fixbrief workers + Overall Lead</text>
+<line x1="308" y1="539" x2="294" y2="539" stroke="#5e7189" stroke-width="1.3" marker-end="url(#arrow-muted)"/>
+<rect x="88" y="524" width="202" height="30" rx="8" fill="#101c2e" stroke="#1c2a40" stroke-width="1"/>
+<text x="189" y="543" class="ar" font-size="11.2" fill="#d6e0ee" font-weight="600" text-anchor="middle" direction="rtl">تصوير وتحكيم جولة جديدة</text>
+<path d="M 628 444 L 628 474" fill="none" stroke="#ff7a1a" stroke-width="1.8" marker-end="url(#arrow-accent)" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="648" y="464" class="ar" font-size="11.5" fill="#ffb27a" font-weight="700" text-anchor="end" direction="rtl">لسه</text>
+<path d="M 64 240 H 30 V 455 H 56" fill="none" stroke="#f87171" stroke-width="1.8" marker-end="url(#arrow-bad)" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="68" y="466" class="ar" font-size="12" fill="#fca5a5" font-weight="400" text-anchor="end" direction="rtl">Revert: رجوع commits الخاسرة — وممنوع الترقيع فوق الخسارة</text>
+</svg>

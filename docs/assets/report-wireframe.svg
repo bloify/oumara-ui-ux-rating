@@ -1,158 +1,145 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 880" width="1280" height="880" role="img" aria-label="رسم توضيحي لواجهة التقرير التفاعلية: الدرجة في كل جولة، مؤشرات أول وآخر جولة، مقارنة قبل وبعد">
-  <defs>
-    <linearGradient id="rbg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#070b12"/>
-      <stop offset="1" stop-color="#0a111d"/>
-    </linearGradient>
-    <linearGradient id="rband" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#ff7a1a" stop-opacity="0.22"/>
-      <stop offset="1" stop-color="#ff7a1a" stop-opacity="0.32"/>
-    </linearGradient>
-    <linearGradient id="before" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#16243a"/>
-      <stop offset="1" stop-color="#0d1728"/>
-    </linearGradient>
-    <linearGradient id="after" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#1d4a52"/>
-      <stop offset="1" stop-color="#12313c"/>
-    </linearGradient>
-    <radialGradient id="rglow" cx="0.85" cy="0" r="0.6">
-      <stop offset="0" stop-color="#ff7a1a" stop-opacity="0.16"/>
-      <stop offset="1" stop-color="#ff7a1a" stop-opacity="0"/>
-    </radialGradient>
-    <style>
-      .a { font-family: "Segoe UI", Tahoma, "Noto Sans Arabic", Arial, sans-serif; }
-      .e { font-family: "Segoe UI", Tahoma, Arial, sans-serif; }
-    </style>
-  </defs>
-
-  <rect width="1280" height="880" rx="26" fill="url(#rbg)"/>
-  <rect width="1280" height="880" rx="26" fill="url(#rglow)"/>
-  <rect x="1" y="1" width="1278" height="878" rx="25" fill="none" stroke="#ffffff" stroke-opacity="0.08"/>
-
-  <!-- header -->
-  <text x="1236" y="64" text-anchor="end" class="a" font-size="27" font-weight="800" fill="#f1f5f9">تقرير التقييم</text>
-  <text x="1236" y="92" text-anchor="end" class="a" font-size="14.5" fill="#8ea0b6">شاشة إتمام الطلب · موبايل / تابلت / ويب · نهاري وليلي</text>
-  <g class="e">
-    <text x="62" y="76" text-anchor="start" font-size="46" font-weight="800" fill="#ff7a1a">8.7</text>
-    <text x="148" y="76" text-anchor="start" font-size="16" fill="#64748b">/10</text>
-  </g>
-  <rect x="58" y="92" width="152" height="28" rx="14" fill="#34d399" fill-opacity="0.12" stroke="#34d399" stroke-opacity="0.4"/>
-  <text x="134" y="111" text-anchor="middle" class="a" font-size="13" font-weight="700" fill="#86efac">✓ الهدف اتحقق</text>
-
-  <!-- chart card -->
-  <rect x="40" y="138" width="1200" height="232" rx="18" fill="#0d1422" stroke="#ffffff" stroke-opacity="0.08"/>
-  <text x="1212" y="174" text-anchor="end" class="a" font-size="16.5" font-weight="700" fill="#e8eef7">الدرجة في كل جولة</text>
-  <text x="1212" y="196" text-anchor="end" class="a" font-size="12.5" fill="#8ea0b6">الخط = متوسط اللجنة، والمساحة = المدى بين أقل وأعلى حاكم</text>
-  <!-- grid -->
-  <g stroke="#94a3b8" stroke-opacity="0.12">
-    <line x1="86" x2="1212" y1="230" y2="230"/>
-    <line x1="86" x2="1212" y1="266" y2="266"/>
-    <line x1="86" x2="1212" y1="302" y2="302"/>
-    <line x1="86" x2="1212" y1="338" y2="338"/>
-  </g>
-  <g class="e" font-size="11" fill="#64748b" text-anchor="end">
-    <text x="74" y="234">10</text><text x="74" y="270">8</text><text x="74" y="306">6</text><text x="74" y="342">4</text>
-  </g>
-  <!-- band & line -->
-  <polygon points="130,318 400,264 690,252 990,236 1180,232 1180,262 990,270 690,292 400,300 130,344" fill="url(#rband)"/>
-  <polyline points="130,331 400,282 690,272 990,253 1180,246" fill="none" stroke="#ff7a1a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-  <g>
-    <circle cx="130" cy="331" r="6" fill="#ff7a1a"/>
-    <circle cx="400" cy="282" r="6" fill="#ff7a1a"/>
-    <circle cx="690" cy="272" r="6" fill="#0d1422" stroke="#ff7a1a" stroke-width="2.5"/>
-    <circle cx="990" cy="253" r="6" fill="#ff7a1a"/>
-    <circle cx="1180" cy="246" r="6" fill="#0d1422" stroke="#ff7a1a" stroke-width="2.5"/>
-  </g>
-  <g class="a" font-size="12" fill="#cbd5e1" text-anchor="middle">
-    <text x="130" y="358">الأساس</text><text x="400" y="358">1 ✓</text><text x="690" y="358">2 ↺</text><text x="990" y="358">3 ✓</text><text x="1180" y="358">4 ✓</text>
-  </g>
-
-  <!-- judgments card (right) -->
-  <rect x="660" y="386" width="580" height="216" rx="18" fill="#0d1422" stroke="#ffffff" stroke-opacity="0.08"/>
-  <text x="1212" y="420" text-anchor="end" class="a" font-size="16" font-weight="700" fill="#e8eef7">كل مؤشر في أول وآخر جولة</text>
-  <g class="a" font-size="12.5" fill="#cbd5e1">
-    <text x="1212" y="456" text-anchor="end">التسلسل البصري</text>
-    <text x="1212" y="494" text-anchor="end">التخطيط والمسافات</text>
-    <text x="1212" y="532" text-anchor="end">السلوك والاستجابة</text>
-    <text x="1212" y="570" text-anchor="end">الكتابة والـ RTL</text>
-  </g>
-  <g stroke="#64748b" stroke-width="2" stroke-opacity="0.55">
-    <line x1="760" x2="962" y1="452" y2="452"/>
-    <line x1="760" x2="1034" y1="490" y2="490"/>
-    <line x1="760" x2="1010" y1="528" y2="528"/>
-    <line x1="760" x2="944" y1="566" y2="566"/>
-  </g>
-  <g fill="#8ea0b6"><circle cx="760" cy="452" r="5"/><circle cx="760" cy="490" r="5"/><circle cx="760" cy="528" r="5"/><circle cx="760" cy="566" r="5"/></g>
-  <g fill="#ff7a1a"><circle cx="962" cy="452" r="6"/><circle cx="1034" cy="490" r="6"/><circle cx="1010" cy="528" r="6"/><circle cx="944" cy="566" r="6"/></g>
-  <g class="e" font-size="11.5" font-weight="700" fill="#ffb27a" text-anchor="end">
-    <text x="990" y="456" transform="translate(46,0)">8.7</text>
-  </g>
-  <g class="e" font-size="11.5" fill="#ffb27a" font-weight="700">
-    <text x="700" y="456">8.7</text><text x="700" y="494">8.9</text><text x="700" y="532">8.4</text><text x="700" y="570">8.3</text>
-  </g>
-
-  <!-- judges card (left) -->
-  <rect x="40" y="386" width="600" height="216" rx="18" fill="#0d1422" stroke="#ffffff" stroke-opacity="0.08"/>
-  <text x="612" y="420" text-anchor="end" class="a" font-size="16" font-weight="700" fill="#e8eef7">كل حاكم في أول وآخر جولة</text>
-  <g>
-    <rect x="320" y="440" width="138" height="66" rx="12" fill="#111b2c" stroke="#ffffff" stroke-opacity="0.07"/>
-    <text x="446" y="462" text-anchor="end" class="e" font-size="12" fill="#cbd5e1">Astra</text>
-    <text x="446" y="488" text-anchor="end" class="e" font-size="17" font-weight="800" fill="#ff7a1a">7.0 → 9.0</text>
-    <rect x="464" y="440" width="138" height="66" rx="12" fill="#111b2c" stroke="#ffffff" stroke-opacity="0.07"/>
-    <text x="590" y="462" text-anchor="end" class="e" font-size="12" fill="#cbd5e1">Kimi</text>
-    <text x="590" y="488" text-anchor="end" class="e" font-size="17" font-weight="800" fill="#ff7a1a">7.5 → 8.5</text>
-    <rect x="320" y="516" width="138" height="66" rx="12" fill="#111b2c" stroke="#ffffff" stroke-opacity="0.07"/>
-    <text x="446" y="538" text-anchor="end" class="a" font-size="12" fill="#86efac">Craft &amp; System · skills</text>
-    <text x="446" y="564" text-anchor="end" class="e" font-size="17" font-weight="800" fill="#ff7a1a">7.0 → 8.5</text>
-    <rect x="464" y="516" width="138" height="66" rx="12" fill="#111b2c" stroke="#ffffff" stroke-opacity="0.07"/>
-    <text x="590" y="538" text-anchor="end" class="a" font-size="12" fill="#86efac">Behavior · skills</text>
-    <text x="590" y="564" text-anchor="end" class="e" font-size="17" font-weight="800" fill="#ff7a1a">6.5 → 8.5</text>
-    <rect x="62" y="440" width="240" height="142" rx="12" fill="#111b2c" stroke="#ffffff" stroke-opacity="0.07"/>
-    <text x="284" y="466" text-anchor="end" class="a" font-size="13" fill="#8ea0b6">ملاحظات ومقترحات كل حاكم</text>
-    <rect x="80" y="482" width="204" height="9" rx="4" fill="#334155"/>
-    <rect x="108" y="500" width="176" height="9" rx="4" fill="#334155"/>
-    <rect x="128" y="518" width="156" height="9" rx="4" fill="#334155"/>
-    <rect x="96" y="544" width="70" height="24" rx="8" fill="#ff7a1a" fill-opacity="0.15" stroke="#ff7a1a" stroke-opacity="0.4"/>
-    <text x="131" y="561" text-anchor="middle" class="a" font-size="12" fill="#ffb27a" font-weight="700">8.9 / 10</text>
-  </g>
-
-  <!-- compare card -->
-  <rect x="40" y="618" width="1200" height="226" rx="18" fill="#0d1422" stroke="#ffffff" stroke-opacity="0.08"/>
-  <text x="1212" y="652" text-anchor="end" class="a" font-size="16" font-weight="700" fill="#e8eef7">قبل / في النص / بعد</text>
-  <text x="1212" y="674" text-anchor="end" class="a" font-size="12.5" fill="#8ea0b6">اسحب الخط البرتقالي · اختار السطح والمقاس والثيم والحالة</text>
-  <!-- stage -->
-  <clipPath id="stageClip"><rect x="62" y="696" width="700" height="124" rx="12"/></clipPath>
-  <g clip-path="url(#stageClip)">
-    <rect x="62" y="696" width="700" height="124" fill="url(#before)"/>
-    <rect x="422" y="696" width="340" height="124" fill="url(#after)"/>
-    <!-- fake ui elements -->
-    <rect x="96" y="716" width="150" height="14" rx="6" fill="#ffffff" fill-opacity="0.16"/>
-    <rect x="96" y="744" width="270" height="30" rx="9" fill="#ffffff" fill-opacity="0.07" stroke="#ffffff" stroke-opacity="0.12"/>
-    <rect x="96" y="784" width="140" height="20" rx="8" fill="#ff7a1a" fill-opacity="0.5"/>
-    <rect x="454" y="716" width="170" height="14" rx="6" fill="#ffffff" fill-opacity="0.2"/>
-    <rect x="454" y="744" width="270" height="30" rx="9" fill="#ffffff" fill-opacity="0.09" stroke="#ffffff" stroke-opacity="0.16"/>
-    <rect x="454" y="784" width="160" height="20" rx="8" fill="#ff7a1a" fill-opacity="0.85"/>
-  </g>
-  <!-- divider & knob -->
-  <line x1="422" y1="696" x2="422" y2="820" stroke="#ff7a1a" stroke-width="3"/>
-  <circle cx="422" cy="758" r="21" fill="#ff7a1a"/>
-  <text x="422" y="764" text-anchor="middle" class="e" font-size="15" font-weight="800" fill="#1a0c02">‹ ›</text>
-  <rect x="76" y="708" width="48" height="24" rx="7" fill="#0f172a" stroke="#ffffff" stroke-opacity="0.18"/>
-  <text x="100" y="725" text-anchor="middle" class="a" font-size="12" fill="#cbd5e1">قبل</text>
-  <rect x="698" y="708" width="48" height="24" rx="7" fill="#ff7a1a"/>
-  <text x="722" y="725" text-anchor="middle" class="a" font-size="12" fill="#1a0c02" font-weight="700">بعد</text>
-
-  <!-- changelog side -->
-  <rect x="786" y="696" width="432" height="124" rx="12" fill="#111b2c" stroke="#ffffff" stroke-opacity="0.07"/>
-  <text x="1198" y="722" text-anchor="end" class="a" font-size="13" font-weight="700" fill="#e8eef7">في النص: إيه اللي اتغير وليه</text>
-  <rect x="1032" y="736" width="150" height="20" rx="10" fill="#34d399" fill-opacity="0.12" stroke="#34d399" stroke-opacity="0.35"/>
-  <text x="1107" y="751" text-anchor="middle" class="a" font-size="11" fill="#86efac">الجولة 1 ✓ اتقبلت</text>
-  <rect x="792" y="734" width="210" height="24" rx="8" fill="#0b1322"/>
-  <text x="990" y="751" text-anchor="end" class="a" font-size="11.5" fill="#8ea0b6">تحسين التباين + توحيد الأزرار</text>
-  <rect x="1014" y="766" width="168" height="20" rx="10" fill="#f87171" fill-opacity="0.1" stroke="#f87171" stroke-opacity="0.3"/>
-  <text x="1098" y="781" text-anchor="middle" class="a" font-size="11" fill="#fca5a5">الجولة 2 ↺ اترجعت</text>
-  <rect x="792" y="766" width="196" height="20" rx="8" fill="#0b1322"/>
-  <text x="976" y="781" text-anchor="end" class="a" font-size="11" fill="#8ea0b6">محاولة سيئة، رجعت بالـ commits</text>
-  <text x="1198" y="808" text-anchor="end" class="a" font-size="11" fill="#64748b">الـ tooltip بيعرض درجات كل حاكم لكل جولة</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 790" width="1280" height="790" role="img" aria-label="Map of the interactive report app: overview, gallery before/after, judges, evidence &amp; quality gate, setup, compact/full mode, bilingual RTL/LTR, offline">
+<defs><marker id="arrow-muted" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#5e7189"/></marker><marker id="arrow-accent" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#ff7a1a"/></marker><marker id="arrow-good" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#34d399"/></marker><marker id="arrow-bad" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#f87171"/></marker><style>
+  .ar{font-family:"Cairo","Segoe UI",Tahoma,Arial,sans-serif}
+  .en{font-family:"Segoe UI",Arial,Helvetica,sans-serif}
+  .mono{font-family:"JetBrains Mono","Cascadia Mono",Consolas,monospace}
+</style></defs>
+<defs></defs><rect x="0" y="0" width="1280" height="790" rx="24" fill="#070d18"/><rect x="1" y="1" width="1278" height="788" rx="23" fill="none" stroke="#223149" stroke-width="1"/>
+<circle cx="84" cy="72" r="16" fill="none" stroke="#1c2a40" stroke-width="1.4"/><line x1="84.00" y1="57.00" x2="84.00" y2="55.00" stroke="#ff7a1a" stroke-width="2.4" stroke-linecap="round"/><line x1="90.47" y1="63.10" x2="93.99" y2="58.25" stroke="#65768d" stroke-width="1.3" stroke-linecap="round"/><line x1="94.46" y1="68.60" x2="100.17" y2="66.75" stroke="#65768d" stroke-width="1.3" stroke-linecap="round"/><line x1="94.46" y1="75.40" x2="100.17" y2="77.25" stroke="#65768d" stroke-width="1.3" stroke-linecap="round"/><line x1="90.47" y1="80.90" x2="93.99" y2="85.75" stroke="#65768d" stroke-width="1.3" stroke-linecap="round"/><line x1="84.00" y1="83.00" x2="84.00" y2="89.00" stroke="#65768d" stroke-width="1.3" stroke-linecap="round"/><line x1="77.53" y1="80.90" x2="74.01" y2="85.75" stroke="#65768d" stroke-width="1.3" stroke-linecap="round"/><line x1="73.54" y1="75.40" x2="67.83" y2="77.25" stroke="#65768d" stroke-width="1.3" stroke-linecap="round"/><line x1="73.54" y1="68.60" x2="67.83" y2="66.75" stroke="#65768d" stroke-width="1.3" stroke-linecap="round"/><line x1="77.53" y1="63.10" x2="74.01" y2="58.25" stroke="#65768d" stroke-width="1.3" stroke-linecap="round"/><circle cx="84" cy="72" r="2.56" fill="#ff7a1a"/>
+<text x="116" y="68" class="mono" font-size="11" fill="#65768d" font-weight="400" text-anchor="start" direction="ltr" letter-spacing="1.2">REPORT APP  ·  v3.2.0</text>
+<text x="1232" y="62" class="ar" font-size="28" fill="#f1f5f9" font-weight="800" text-anchor="start" direction="rtl">خريطة التقرير التفاعلي</text>
+<text x="1232" y="92" class="ar" font-size="13.5" fill="#8ea0b6" font-weight="400" text-anchor="start" direction="rtl">خمس صفحات · وضع مختصر افتراضي + زرار للوضع الكامل · عربي RTL / إنجليزي LTR · داكن/فاتح · يفتح أوفلاين من report/index.html</text>
+<rect x="64" y="118" width="1152" height="590" rx="18" fill="#0a1220" stroke="#1c2a40" stroke-width="1.2"/>
+<rect x="992" y="118" width="224" height="590" rx="18" fill="#0c1626" stroke="#1c2a40" stroke-width="1.2"/>
+<rect x="992" y="138" width="223" height="550" fill="#0c1626"/>
+<line x1="992" y1="134" x2="992" y2="692" stroke="#1c2a40" stroke-width="1.2"/>
+<circle cx="1182" cy="160" r="16" fill="none" stroke="#1c2a40" stroke-width="1.4"/><line x1="1182.00" y1="145.00" x2="1182.00" y2="143.00" stroke="#ff7a1a" stroke-width="2.4" stroke-linecap="round"/><line x1="1188.47" y1="151.10" x2="1191.99" y2="146.25" stroke="#65768d" stroke-width="1.3" stroke-linecap="round"/><line x1="1192.46" y1="156.60" x2="1198.17" y2="154.75" stroke="#65768d" stroke-width="1.3" stroke-linecap="round"/><line x1="1192.46" y1="163.40" x2="1198.17" y2="165.25" stroke="#65768d" stroke-width="1.3" stroke-linecap="round"/><line x1="1188.47" y1="168.90" x2="1191.99" y2="173.75" stroke="#65768d" stroke-width="1.3" stroke-linecap="round"/><line x1="1182.00" y1="171.00" x2="1182.00" y2="177.00" stroke="#65768d" stroke-width="1.3" stroke-linecap="round"/><line x1="1175.53" y1="168.90" x2="1172.01" y2="173.75" stroke="#65768d" stroke-width="1.3" stroke-linecap="round"/><line x1="1171.54" y1="163.40" x2="1165.83" y2="165.25" stroke="#65768d" stroke-width="1.3" stroke-linecap="round"/><line x1="1171.54" y1="156.60" x2="1165.83" y2="154.75" stroke="#65768d" stroke-width="1.3" stroke-linecap="round"/><line x1="1175.53" y1="151.10" x2="1172.01" y2="146.25" stroke="#65768d" stroke-width="1.3" stroke-linecap="round"/><circle cx="1182" cy="160" r="2.56" fill="#ff7a1a"/>
+<text x="1154" y="158" class="en" font-size="14" fill="#f1f5f9" font-weight="800" text-anchor="end" direction="ltr">OUMARA</text>
+<text x="1154" y="176" class="ar" font-size="11" fill="#8ea0b6" font-weight="400" text-anchor="start" direction="rtl">تقرير تقييم الواجهة</text>
+<rect x="1008" y="188" width="192" height="32" rx="9" fill="#2a1608" stroke="#5a3a22" stroke-width="1"/>
+<rect x="1178" y="198" width="12" height="12" rx="3" fill="none" stroke="#ff7a1a" stroke-width="1.4"/>
+<text x="1166" y="209" class="ar" font-size="12.5" fill="#ffb27a" font-weight="700" text-anchor="start" direction="rtl">نظرة عامة</text>
+<rect x="1178" y="238" width="12" height="12" rx="3" fill="none" stroke="#65768d" stroke-width="1.4"/>
+<text x="1166" y="249" class="ar" font-size="12.5" fill="#d6e0ee" font-weight="500" text-anchor="start" direction="rtl">قبل / في النص / بعد</text>
+<rect x="1178" y="278" width="12" height="12" rx="3" fill="none" stroke="#65768d" stroke-width="1.4"/>
+<text x="1166" y="289" class="ar" font-size="12.5" fill="#d6e0ee" font-weight="500" text-anchor="start" direction="rtl">الحكام والملاحظات</text>
+<rect x="1178" y="318" width="12" height="12" rx="3" fill="none" stroke="#65768d" stroke-width="1.4"/>
+<text x="1166" y="329" class="ar" font-size="12.5" fill="#d6e0ee" font-weight="500" text-anchor="start" direction="rtl">الأدلة والفحوصات</text>
+<rect x="1178" y="358" width="12" height="12" rx="3" fill="none" stroke="#65768d" stroke-width="1.4"/>
+<text x="1166" y="369" class="ar" font-size="12.5" fill="#d6e0ee" font-weight="500" text-anchor="start" direction="rtl">الإعداد والنطاق</text>
+<rect x="1008" y="612" width="192" height="74" rx="12" fill="#101c2e" stroke="#1c2a40" stroke-width="1"/>
+<text x="1186" y="640" class="ar" font-size="11" fill="#8ea0b6" font-weight="400" text-anchor="start" direction="rtl">الدرجة الحالية</text>
+<text x="1186" y="668" class="mono" font-size="25" fill="#ff7a1a" font-weight="800" text-anchor="end" direction="ltr">8.50</text>
+<text x="1028" y="668" class="en" font-size="11" fill="#8ea0b6" font-weight="400" text-anchor="start" direction="ltr">/ 10</text>
+<text x="964" y="160" class="ar" font-size="18" fill="#f1f5f9" font-weight="800" text-anchor="start" direction="rtl">نظرة عامة</text>
+<text x="964" y="180" class="ar" font-size="11" fill="#8ea0b6" font-weight="400" text-anchor="start" direction="rtl">ملخص الدرجات والمؤشرات والهدف في شاشة واحدة</text>
+<rect x="88" y="144" width="138" height="34" rx="10" fill="#101c2e" stroke="#5a3a22" stroke-width="1.2"/>
+<rect x="102" y="150" width="24" height="22" rx="6" fill="#ff7a1a" stroke="#1c2a40" stroke-width="1.2"/>
+<text x="212" y="166" class="ar" font-size="12" fill="#ffb27a" font-weight="700" text-anchor="start" direction="rtl">مختصر</text>
+<rect x="232" y="144" width="86" height="34" rx="10" fill="#101c2e" stroke="#1c2a40" stroke-width="1"/>
+<text x="303" y="166" class="ar" font-size="11" fill="#8ea0b6" font-weight="400" text-anchor="start" direction="rtl">AR · داكن</text>
+<rect x="88" y="206" width="880" height="112" rx="14" fill="#0c1524" stroke="#1c2a40" stroke-width="1.2"/>
+<text x="948" y="240" class="ar" font-size="16" fill="#f1f5f9" font-weight="800" text-anchor="start" direction="rtl">تقييم شاشة إتمام الطلب — لمّة (بيانات تجريبية)</text>
+<text x="948" y="262" class="ar" font-size="11" fill="#8ea0b6" font-weight="400" text-anchor="start" direction="rtl">جولة 2 · Super Quick · لجنة المهارات · Rubric 3.0</text>
+<rect x="106" y="234" width="168" height="28" rx="14" fill="#0d2a20" stroke="#1f4b3e" stroke-width="1"/>
+<path d="M 120 248 L 125 253 L 135 243" fill="none" stroke="#34d399" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="258" y="253" class="ar" font-size="11.5" fill="#86efac" font-weight="700" text-anchor="start" direction="rtl">الهدف اتحقق</text>
+<text x="948" y="298" class="mono" font-size="34" fill="#ff7a1a" font-weight="800" text-anchor="end" direction="ltr">8.50</text>
+<text x="852" y="298" class="en" font-size="13" fill="#8ea0b6" font-weight="400" text-anchor="start" direction="ltr">/ 10</text>
+<rect x="757" y="332" width="211" height="72" rx="12" fill="#0c1524" stroke="#1c2a40" stroke-width="1"/>
+<text x="954" y="354" class="ar" font-size="10.5" fill="#8ea0b6" font-weight="400" text-anchor="start" direction="rtl">الدرجة الحالية</text>
+<text x="954" y="378" class="mono" font-size="16" fill="#f1f5f9" font-weight="800" text-anchor="end" direction="ltr">8.50</text>
+<text x="954" y="394" class="ar" font-size="9.5" fill="#65768d" font-weight="400" text-anchor="start" direction="rtl">+1.80 من الأساس</text>
+<rect x="534" y="332" width="211" height="72" rx="12" fill="#0c1524" stroke="#1c2a40" stroke-width="1"/>
+<text x="731" y="354" class="ar" font-size="10.5" fill="#8ea0b6" font-weight="400" text-anchor="start" direction="rtl">الهدف / الأرضية</text>
+<text x="731" y="378" class="mono" font-size="16" fill="#f1f5f9" font-weight="800" text-anchor="end" direction="ltr">8.50 / 7.00</text>
+<text x="731" y="394" class="ar" font-size="9.5" fill="#65768d" font-weight="400" text-anchor="start" direction="rtl">متوسط موزون</text>
+<rect x="311" y="332" width="211" height="72" rx="12" fill="#0c1524" stroke="#1c2a40" stroke-width="1"/>
+<text x="508" y="354" class="ar" font-size="10.5" fill="#8ea0b6" font-weight="400" text-anchor="start" direction="rtl">هامش الضوضاء</text>
+<text x="508" y="378" class="mono" font-size="16" fill="#f1f5f9" font-weight="800" text-anchor="end" direction="ltr">±1.00</text>
+<text x="508" y="394" class="ar" font-size="9.5" fill="#65768d" font-weight="400" text-anchor="start" direction="rtl">فرق 00 و00b</text>
+<rect x="88" y="332" width="211" height="72" rx="12" fill="#0c1524" stroke="#1c2a40" stroke-width="1"/>
+<text x="285" y="354" class="ar" font-size="10.5" fill="#8ea0b6" font-weight="400" text-anchor="start" direction="rtl">جولات مقضية</text>
+<text x="285" y="378" class="mono" font-size="16" fill="#f1f5f9" font-weight="800" text-anchor="end" direction="ltr">2 / 4</text>
+<text x="285" y="394" class="ar" font-size="9.5" fill="#65768d" font-weight="400" text-anchor="start" direction="rtl">4 جولات مسموحة</text>
+<rect x="88" y="420" width="580" height="176" rx="14" fill="#0c1524" stroke="#1c2a40" stroke-width="1"/>
+<text x="650" y="448" class="ar" font-size="13.5" fill="#f1f5f9" font-weight="700" text-anchor="start" direction="rtl">الدرجة في كل جولة</text>
+<text x="106" y="448" class="ar" font-size="9.5" fill="#65768d" font-weight="400" text-anchor="end" direction="rtl">قيم توضيحية</text>
+<line x1="132" y1="474" x2="646" y2="474" stroke="#162337" stroke-width="1"/>
+<line x1="132" y1="504" x2="646" y2="504" stroke="#162337" stroke-width="1"/>
+<line x1="132" y1="534" x2="646" y2="534" stroke="#162337" stroke-width="1"/>
+<line x1="132" y1="564" x2="646" y2="564" stroke="#162337" stroke-width="1"/>
+<text x="122" y="478" class="mono" font-size="9" fill="#65768d" font-weight="400" text-anchor="end" direction="ltr">10</text>
+<text x="122" y="508" class="mono" font-size="9" fill="#65768d" font-weight="400" text-anchor="end" direction="ltr">8</text>
+<text x="122" y="538" class="mono" font-size="9" fill="#65768d" font-weight="400" text-anchor="end" direction="ltr">6</text>
+<text x="122" y="568" class="mono" font-size="9" fill="#65768d" font-weight="400" text-anchor="end" direction="ltr">4</text>
+<path d="M 604 523.2 L 389.6 504 L 196 496.5" fill="none" stroke="#ff7a1a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="604" cy="523.2" r="4.2" fill="#0c1524" stroke="#ff7a1a" stroke-width="2"/>
+<text x="604" y="511.20000000000005" class="mono" font-size="9.5" fill="#ffb27a" font-weight="400" text-anchor="middle" direction="ltr">6.72</text>
+<text x="604" y="578" class="mono" font-size="9.5" fill="#8ea0b6" font-weight="400" text-anchor="middle" direction="ltr">00</text>
+<circle cx="389.6" cy="504" r="4.2" fill="#0c1524" stroke="#ff7a1a" stroke-width="2"/>
+<text x="389.6" y="492" class="mono" font-size="9.5" fill="#ffb27a" font-weight="400" text-anchor="middle" direction="ltr">8.00</text>
+<text x="389.6" y="578" class="mono" font-size="9.5" fill="#8ea0b6" font-weight="400" text-anchor="middle" direction="ltr">01</text>
+<circle cx="196" cy="496.5" r="4.2" fill="#ff7a1a" stroke="#ff7a1a" stroke-width="2"/>
+<text x="196" y="484.5" class="mono" font-size="9.5" fill="#ffb27a" font-weight="400" text-anchor="middle" direction="ltr">8.50</text>
+<text x="196" y="578" class="mono" font-size="9.5" fill="#8ea0b6" font-weight="400" text-anchor="middle" direction="ltr">02</text>
+<rect x="680" y="420" width="288" height="176" rx="14" fill="#0c1524" stroke="#1c2a40" stroke-width="1"/>
+<text x="952" y="448" class="ar" font-size="12.5" fill="#f1f5f9" font-weight="700" text-anchor="start" direction="rtl">المؤشرات — أول وآخر جولة</text>
+<text x="952" y="474" class="en" font-size="9.7" fill="#ffb27a" font-weight="700" text-anchor="end" direction="ltr">overall_look ×2</text>
+<line x1="700" y1="470" x2="798" y2="470" stroke="#162337" stroke-width="2"/>
+<line x1="763.7" y1="470" x2="783.3" y2="470" stroke="#3a4d67" stroke-width="2.4"/>
+<circle cx="763.7" cy="470" r="2.8" fill="#3a4d67"/>
+<circle cx="783.3" cy="470" r="3.8" fill="#ff7a1a"/>
+<text x="952" y="494" class="mono" font-size="9.7" fill="#d6e0ee" font-weight="400" text-anchor="end" direction="ltr">layout</text>
+<line x1="700" y1="490" x2="798" y2="490" stroke="#162337" stroke-width="2"/>
+<line x1="763.7" y1="490" x2="783.3" y2="490" stroke="#3a4d67" stroke-width="2.4"/>
+<circle cx="763.7" cy="490" r="2.8" fill="#3a4d67"/>
+<circle cx="783.3" cy="490" r="3.8" fill="#34d399"/>
+<text x="952" y="514" class="mono" font-size="9.7" fill="#d6e0ee" font-weight="400" text-anchor="end" direction="ltr">typography</text>
+<line x1="700" y1="510" x2="798" y2="510" stroke="#162337" stroke-width="2"/>
+<line x1="763.7" y1="510" x2="783.3" y2="510" stroke="#3a4d67" stroke-width="2.4"/>
+<circle cx="763.7" cy="510" r="2.8" fill="#3a4d67"/>
+<circle cx="783.3" cy="510" r="3.8" fill="#34d399"/>
+<text x="952" y="534" class="mono" font-size="9.7" fill="#d6e0ee" font-weight="400" text-anchor="end" direction="ltr">behavior</text>
+<line x1="700" y1="530" x2="798" y2="530" stroke="#162337" stroke-width="2"/>
+<line x1="768.6" y1="530" x2="778.4" y2="530" stroke="#3a4d67" stroke-width="2.4"/>
+<circle cx="768.6" cy="530" r="2.8" fill="#3a4d67"/>
+<circle cx="778.4" cy="530" r="3.8" fill="#34d399"/>
+<text x="952" y="554" class="mono" font-size="9.7" fill="#d6e0ee" font-weight="400" text-anchor="end" direction="ltr">affordance</text>
+<line x1="700" y1="550" x2="798" y2="550" stroke="#162337" stroke-width="2"/>
+<line x1="758.8" y1="550" x2="783.3" y2="550" stroke="#3a4d67" stroke-width="2.4"/>
+<circle cx="758.8" cy="550" r="2.8" fill="#3a4d67"/>
+<circle cx="783.3" cy="550" r="3.8" fill="#34d399"/>
+<text x="952" y="574" class="mono" font-size="9.7" fill="#d6e0ee" font-weight="400" text-anchor="end" direction="ltr">copy_rtl</text>
+<line x1="700" y1="570" x2="798" y2="570" stroke="#162337" stroke-width="2"/>
+<line x1="773.5" y1="570" x2="788.2" y2="570" stroke="#3a4d67" stroke-width="2.4"/>
+<circle cx="773.5" cy="570" r="2.8" fill="#3a4d67"/>
+<circle cx="788.2" cy="570" r="3.8" fill="#34d399"/>
+<rect x="88" y="610" width="880" height="74" rx="14" fill="#0c1524" stroke="#1c2a40" stroke-width="1"/>
+<text x="950" y="638" class="ar" font-size="12.5" fill="#f1f5f9" font-weight="700" text-anchor="start" direction="rtl">شروط الهدف</text>
+<path d="M 944 656.25 L 947.4 659.65 L 953.35 652" fill="none" stroke="#34d399" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="936" y="661" class="ar" font-size="10.6" fill="#d6e0ee" font-weight="400" text-anchor="start" direction="rtl">متوسط موزون 8.5 أو أكثر</text>
+<path d="M 776 656.25 L 779.4 659.65 L 785.35 652" fill="none" stroke="#34d399" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="768" y="661" class="ar" font-size="10.6" fill="#d6e0ee" font-weight="400" text-anchor="start" direction="rtl">كل مؤشر 7.0 أو أكثر</text>
+<path d="M 608 656.25 L 611.4 659.65 L 617.35 652" fill="none" stroke="#34d399" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="600" y="661" class="ar" font-size="10.6" fill="#d6e0ee" font-weight="400" text-anchor="start" direction="rtl">مفيش blockers / gaps</text>
+<path d="M 440 656.25 L 443.4 659.65 L 449.35 652" fill="none" stroke="#34d399" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="432" y="661" class="ar" font-size="10.6" fill="#d6e0ee" font-weight="400" text-anchor="end" direction="ltr">Behavior pass</text>
+<path d="M 272 656.25 L 275.4 659.65 L 281.35 652" fill="none" stroke="#34d399" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="264" y="661" class="ar" font-size="10.6" fill="#d6e0ee" font-weight="400" text-anchor="start" direction="rtl">بوابة P0/P1 نظيفة</text>
+<rect x="995.2" y="726" width="220.8" height="46" rx="10" fill="#101c2e" stroke="#1c2a40" stroke-width="1"/>
+<text x="1204" y="746" class="ar" font-size="11.8" fill="#d6e0ee" font-weight="700" text-anchor="start" direction="rtl">نظرة عامة</text>
+<text x="1204" y="763" class="ar" font-size="8.9" fill="#8ea0b6" font-weight="400" text-anchor="start" direction="rtl">KPIs · المنحنى · dumbbell · شروط الهدف</text>
+<rect x="762.4000000000001" y="726" width="220.8" height="46" rx="10" fill="#101c2e" stroke="#1c2a40" stroke-width="1"/>
+<text x="971.2" y="746" class="ar" font-size="11.8" fill="#d6e0ee" font-weight="700" text-anchor="start" direction="rtl">قبل / في النص / بعد</text>
+<text x="971.2" y="763" class="ar" font-size="8.9" fill="#8ea0b6" font-weight="400" text-anchor="start" direction="rtl">سلايدر قبل/بعد · فلاتر · شرائط سلوك</text>
+<rect x="529.6" y="726" width="220.8" height="46" rx="10" fill="#101c2e" stroke="#1c2a40" stroke-width="1"/>
+<text x="738.4000000000001" y="746" class="ar" font-size="11.8" fill="#d6e0ee" font-weight="700" text-anchor="start" direction="rtl">الحكام والملاحظات</text>
+<text x="738.4000000000001" y="763" class="ar" font-size="8.9" fill="#8ea0b6" font-weight="400" text-anchor="start" direction="rtl">درجات · ملاحظات · أدلة · overall ×2</text>
+<rect x="296.8" y="726" width="220.8" height="46" rx="10" fill="#101c2e" stroke="#1c2a40" stroke-width="1"/>
+<text x="505.6" y="746" class="ar" font-size="11.8" fill="#d6e0ee" font-weight="700" text-anchor="start" direction="rtl">الأدلة والفحوصات</text>
+<text x="505.6" y="763" class="ar" font-size="8.9" fill="#8ea0b6" font-weight="400" text-anchor="start" direction="rtl">فحص /40 و/20 · Behavior pass · قياسات</text>
+<rect x="64" y="726" width="220.8" height="46" rx="10" fill="#101c2e" stroke="#1c2a40" stroke-width="1"/>
+<text x="272.8" y="746" class="ar" font-size="11.8" fill="#d6e0ee" font-weight="700" text-anchor="start" direction="rtl">الإعداد والنطاق</text>
+<text x="272.8" y="763" class="ar" font-size="8.9" fill="#8ea0b6" font-weight="400" text-anchor="start" direction="rtl">الأسطح · الثيمات · المحمي · التجاوزات</text>
 </svg>
