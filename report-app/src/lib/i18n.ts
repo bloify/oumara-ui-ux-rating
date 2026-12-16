@@ -113,6 +113,12 @@ const ar: Record<string, string> = {
   panelSkillShort: "مهارات",
   kindImage: "لجنة صور",
   kindSkill: "لجنة مهارات",
+  kindOverall: "الشكل العام",
+  compactOff: "إيقاف الاختصار",
+  compactOn: "تشغيل الاختصار",
+  compactOffHint: "اعرض كل التفاصيل والملاحظات الكاملة (الوضع الكامل)",
+  compactOnHint: "ارجع للعرض المختصر الافتراضي",
+  compactBanner: "عرض مختصر — التفاصيل الطويلة مخفية",
   roleBaseline: "الأساس",
   roleRecheck: "إعادة قياس",
   roleCandidate: "جولة مرشحة",
@@ -164,6 +170,8 @@ const ar: Record<string, string> = {
   checkPanelImage: "لجنة الصور: المتوسط {mean} — الهدف {target} والأرضية {floor}",
   checkPanelSkill: "لجنة المهارات: المتوسط {mean} — الهدف {target} والأرضية {floor}",
   checkCombinedDual: "المتوسط المجمّع: {headline} — الهدف {target} والأرضية {floor}",
+  checkOverall: "الشكل العام (وزن ×2): {mean} — لازم ≥ {target} في الوضع المزدوج",
+  checkOverallHint: "المؤشر الأساسي: لوحة واحدة تشمل الديزاين سيستم والعناصر المشتركة والصفحات الكاملة.",
   checkSingle: "المتوسط: {headline} — الهدف {target} والأرضية {floor}",
   belowFloor: "تحت الأرضية: {list}",
   blockersActive: "عوائق نشطة: {n}",
@@ -300,6 +308,7 @@ const ar: Record<string, string> = {
   metaSlug: "المعرّف",
   metaRunType: "نوع الجولة",
   metaPanel: "اللجنة",
+  overallJudgesLabel: "حكام الشكل العام",
 }
 
 const en: Record<string, string> = {
@@ -391,6 +400,12 @@ const en: Record<string, string> = {
   panelSkillShort: "Skills",
   kindImage: "Image judge",
   kindSkill: "Skill judge",
+  kindOverall: "Overall look",
+  compactOff: "Turn off compact",
+  compactOn: "Compact view",
+  compactOffHint: "Show all details and full notes (full view)",
+  compactOnHint: "Return to the default compact view",
+  compactBanner: "Compact view — long details are hidden",
   roleBaseline: "Baseline",
   roleRecheck: "Recheck",
   roleCandidate: "Candidate round",
@@ -442,6 +457,8 @@ const en: Record<string, string> = {
   checkPanelImage: "Image panel: mean {mean} — target {target}, floor {floor}",
   checkPanelSkill: "Skill panel: mean {mean} — target {target}, floor {floor}",
   checkCombinedDual: "Combined mean: {headline} — target {target}, floor {floor}",
+  checkOverall: "Overall look (weight ×2): {mean} — must be ≥ {target} in dual mode",
+  checkOverallHint: "Primary indicator: one holistic view covering the whole design system, shared elements and full pages.",
   checkSingle: "Mean: {headline} — target {target}, floor {floor}",
   belowFloor: "Below floor: {list}",
   blockersActive: "Active blockers: {n}",
@@ -578,6 +595,7 @@ const en: Record<string, string> = {
   metaSlug: "Slug",
   metaRunType: "Run type",
   metaPanel: "Panel",
+  overallJudgesLabel: "Overall look judges",
 }
 
 const messages: Record<Locale, Record<string, string>> = { ar, en }
@@ -603,8 +621,8 @@ export function toggleLocale() {
 
 // Compact Arabic labels for the 10 fixed indicators (used in dense charts / heatmap axes).
 const criteriaShortAr: Record<string, string> = {
-  hierarchy: "تسلسل بصري",
-  layout: "تخطيط",
+  overall_look: "الشكل العام",
+  layout: "تخطيط وتسلسل",
   typography: "خطوط",
   color_theme: "ألوان وتباين",
   consistency: "اتساق",

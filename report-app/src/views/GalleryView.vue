@@ -6,6 +6,7 @@ import CompareSlider from "@/components/CompareSlider.vue"
 import ChangelogTimeline from "@/components/ChangelogTimeline.vue"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useI18n } from "@/lib/i18n"
+import { compact } from "@/lib/viewMode"
 import { report, roundName, stateName, themeName, viewportName } from "@/lib/report"
 import type { GallerySlot } from "@/lib/report"
 
@@ -113,11 +114,11 @@ function onSurfaceChange(v: unknown) {
         </div>
       </div>
 
-      <div class="grid items-start gap-4 xl:grid-cols-[1.35fr_.8fr]">
+      <div class="grid items-start gap-4" :class="compact ? '' : 'xl:grid-cols-[1.35fr_.8fr]'">
         <div class="flex flex-col gap-4">
           <h2 class="sr-only">{{ t("beforeAfterColumn") }}</h2>
           <CompareSlider v-if="currentSlot" :slot="currentSlot" />
-          <div v-if="currentSlot && currentSlot.series.length > 1" class="surface rounded-2xl p-4">
+          <div v-if="!compact && currentSlot && currentSlot.series.length > 1" class="surface rounded-2xl p-4">
             <div class="mb-3 flex items-center gap-2 text-xs font-bold text-foreground">
               <Images class="size-4 text-primary" />
               {{ t("seriesTitle") }}
@@ -141,7 +142,7 @@ function onSurfaceChange(v: unknown) {
             </div>
           </div>
         </div>
-        <ChangelogTimeline />
+        <ChangelogTimeline v-if="!compact" />
       </div>
     </template>
   </div>

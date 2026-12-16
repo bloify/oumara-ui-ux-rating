@@ -6,6 +6,7 @@
   "panel": "dual",
   "mode": "deep",
   "indicatorsPerJudge": 2,
+  "overallJudges": 1,
   "workerModels": ["opencode-go/hy4-flash", "opencode-go/subq-savant-1.4-free"],
   "captureModels": ["opencode/hy4-flash-free", "opencode/flint-v1.1-free"],
   "language": "ar-EG",
@@ -62,7 +63,7 @@
       "label": "Craft & System",
       "connector": "subagent",
       "skills": ["ui-polish", "design-tokens", "ui-ux-pro-max"],
-      "owns": ["hierarchy", "layout", "typography", "color_theme", "consistency"]
+      "owns": ["layout", "typography", "color_theme", "consistency"]
     },
     {
       "id": "skill-behavior",

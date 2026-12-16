@@ -33,6 +33,7 @@
 - `{{SHOTS_DIR}}` و`{{MANIFEST_PATH}}` — الصور والـ manifest.
 - `{{PROJECT_ROOT}}` — كود المشروع (read-only). التطبيق الشغال (لو متاح): `{{BASE_URL}}` — {{RUN_COMMAND}}
 - `{{INVENTORY_PATH}}` إن وُجد، و`{{MEASURED_DIR}}` إن كان فيها ملفات JSON (أدلة مقاسة آلية).
+- **`{{PATTERNS_TOP_PATH}}`** و**`{{PATTERN_LIBRARY_PATH}}`** — مكتبة أنماط الواجهات (أكثر من 300 عنصر/سلوك/مكان متعارف عليه). اقرأ المختصر الأول، وقارن كل نمط منطبق بمؤشراتك: موجود؟ في مكانه المتعارف عليه؟ سلوكه صح؟ أي نمط `must` ناقص/غريب/مكسور لازم يترجم لأثر على مؤشر من مؤشرات المجموعة ويتسجل في `patternGaps` (اختياري؛ `[]` لو مفيش) بنفس شكل: `{ patternId, title, status, where, why, suggestion, severity, indicator }` مع `indicator` من مؤشرات المجموعة.
 - ممنوع اختراع قياس أو نسبة مش موجودة في الأدلة أو مش قستها بنفسك. لو قست حاجة بنفسك سجّلها في `evidence`.
 
 ## قواعد صارمة
@@ -62,6 +63,7 @@
   "blockers": [
     { "criterion": "<criterion_key>", "title": "…", "where": "…", "why": "أثر المشكلة على المستخدم" }
   ],
+  "patternGaps": [],
   "gaps": [],
   "impeccable": {
     "skill": "impeccable",

@@ -39,6 +39,14 @@ const rows = computed<Row[]>(() => {
         detail: extra,
       })
     }
+    const ov = (r.targetInfo as unknown as { overallLook?: { mean: number | null; requiredForDual?: number | null } }).overallLook
+    if (ov) {
+      out.push({
+        ok: ov.mean !== null && ov.mean !== undefined && ov.requiredForDual !== null && ov.requiredForDual !== undefined && ov.mean >= ov.requiredForDual - 1e-9,
+        label: t("checkOverall", { mean: fmt(ov.mean), target: fmt(ov.requiredForDual ?? r.meta.target) }),
+        detail: t("checkOverallHint"),
+      })
+    }
   } else {
     const below = Array.isArray(info.belowFloor) ? info.belowFloor : []
     const okMean = info.headline != null && info.headline >= r.meta.target - 1e-9 && below.length === 0

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watchEffect } from "vue"
 import { useRoute } from "vue-router"
-import { Languages, Menu, Moon, Sun, Sparkles, Check, ArrowLeft, ArrowRight } from "lucide-vue-next"
+import { Languages, Menu, Moon, Sun, Sparkles, Check, ArrowLeft, ArrowRight, Minimize2, Maximize2 } from "lucide-vue-next"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
@@ -17,6 +17,7 @@ import AppSidebar from "@/components/AppSidebar.vue"
 import { useI18n } from "@/lib/i18n"
 import { theme, toggleTheme } from "@/lib/theme"
 import { report } from "@/lib/report"
+import { compact, toggleCompact } from "@/lib/viewMode"
 
 const route = useRoute()
 const { locale, dir, t, setLocale } = useI18n()
@@ -94,9 +95,27 @@ if (!report) {
             </div>
 
             <div class="flex items-center gap-1.5 sm:gap-2">
+              <Tooltip>
+                <TooltipTrigger as-child>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    class="h-11 min-w-11 shrink-0 gap-2 rounded-xl px-2.5 sm:px-3"
+                    :aria-pressed="compact"
+                    :aria-label="compact ? t('compactOffHint') : t('compactOnHint')"
+                    @click="toggleCompact"
+                  >
+                    <Minimize2 v-if="compact" class="size-4" />
+                    <Maximize2 v-else class="size-4" />
+                    <span class="hidden text-xs font-bold md:inline">{{ compact ? t("compactOff") : t("compactOn") }}</span>
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>{{ compact ? t("compactOffHint") : t("compactOnHint") }}</TooltipContent>
+              </Tooltip>
+
               <DropdownMenu>
                 <DropdownMenuTrigger as-child>
-                  <Button variant="outline" size="sm" class="h-11 gap-2 rounded-xl px-2.5 sm:px-3" :aria-label="`${locale === 'ar' ? 'العربية' : 'English'} — ${t('switchLangAria')}`">
+                  <Button variant="outline" size="sm" class="h-11 shrink-0 gap-2 rounded-xl px-2.5 sm:px-3" :aria-label="`${locale === 'ar' ? 'العربية' : 'English'} — ${t('switchLangAria')}`">
                     <Languages class="size-4" />
                     <span class="text-xs font-bold">{{ locale === "ar" ? "العربية" : "English" }}</span>
                   </Button>

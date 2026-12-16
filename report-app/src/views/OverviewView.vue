@@ -11,6 +11,7 @@ import UISetStat from "@/components/UISetStat.vue"
 import UISetHeatmap from "@/components/UISetHeatmap.vue"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { useI18n } from "@/lib/i18n"
+import { compact } from "@/lib/viewMode"
 import {
   report,
   fmt,
@@ -222,8 +223,8 @@ const prettyGenerated = computed(() => {
     </PageHeader>
 
     <!-- Hero -->
-    <section class="surface animate-rise relative overflow-hidden rounded-3xl p-6 sm:p-8">
-      <div class="pointer-events-none absolute -top-28 end-[-40px] size-72 rounded-full bg-primary/15 blur-3xl" />
+    <section class="surface animate-rise relative overflow-hidden rounded-3xl" :class="compact ? 'p-5 sm:p-6' : 'p-6 sm:p-8'">
+      <div v-if="!compact" class="pointer-events-none absolute -top-28 end-[-40px] size-72 rounded-full bg-primary/15 blur-3xl" />
       <div class="relative flex flex-wrap items-start justify-between gap-7">
         <div class="min-w-0 max-w-3xl">
           <div class="flex flex-wrap items-center gap-2 text-xs font-bold text-muted-foreground">
@@ -232,8 +233,8 @@ const prettyGenerated = computed(() => {
             <span class="opacity-50">·</span>
             <span class="num" dir="ltr">{{ data.meta.slug }}</span>
           </div>
-          <h2 class="mt-3 text-2xl font-extrabold leading-tight tracking-tight sm:text-[32px]">{{ data.meta.title }}</h2>
-          <p class="mt-3 text-sm leading-relaxed text-muted-foreground">{{ data.meta.productBrief }}</p>
+          <h2 class="mt-3 font-extrabold leading-tight tracking-tight" :class="compact ? 'text-xl sm:text-2xl' : 'text-2xl sm:text-[32px]'">{{ data.meta.title }}</h2>
+          <p v-if="!compact" class="mt-3 text-sm leading-relaxed text-muted-foreground">{{ data.meta.productBrief }}</p>
           <div class="mt-5 flex flex-wrap gap-2">
             <span v-for="chip in chips" :key="chip.key" class="rounded-full px-2.5 py-1 text-xs font-semibold" :class="chip.tone">{{ chip.text }}</span>
           </div>
@@ -270,7 +271,7 @@ const prettyGenerated = computed(() => {
       <CardHeader class="flex flex-wrap items-start justify-between gap-3 pb-2">
         <div>
           <CardTitle class="text-base font-extrabold">{{ t("chartTitle") }}</CardTitle>
-          <CardDescription class="mt-1 max-w-3xl text-xs leading-relaxed">{{ t("chartDesc") }}</CardDescription>
+          <CardDescription v-if="!compact" class="mt-1 max-w-3xl text-xs leading-relaxed">{{ t("chartDesc") }}</CardDescription>
         </div>
         <PanelFilter v-if="dual" v-model:value="panel" />
       </CardHeader>
@@ -280,19 +281,19 @@ const prettyGenerated = computed(() => {
     </Card>
 
     <!-- Dumbbell + judge cards -->
-    <div class="mt-4 grid gap-4 xl:grid-cols-2">
+    <div class="mt-4 grid gap-4" :class="compact ? '' : 'xl:grid-cols-2'">
       <Card class="surface rounded-2xl border-0 ring-0">
         <CardHeader class="pb-2">
           <CardTitle class="flex items-center gap-2 text-base font-extrabold">
             <Gauge class="size-4.5 text-primary" />
             {{ t("dumbbellTitle") }}
           </CardTitle>
-          <CardDescription class="text-xs">{{ t("dumbbellSub", { first: first ? roundName(first.round, first.role) : "—", last: last ? roundName(last.round, last.role) : "—" }) }}</CardDescription>
+          <CardDescription v-if="!compact" class="text-xs">{{ t("dumbbellSub", { first: first ? roundName(first.round, first.role) : "—", last: last ? roundName(last.round, last.role) : "—" }) }}</CardDescription>
         </CardHeader>
         <CardContent><DumbbellChart :panel="panel" /></CardContent>
       </Card>
 
-      <Card class="surface rounded-2xl border-0 ring-0">
+      <Card v-if="!compact" class="surface rounded-2xl border-0 ring-0">
         <CardHeader class="pb-2">
           <CardTitle class="flex items-center gap-2 text-base font-extrabold">
             <Layers class="size-4.5 text-primary" />
@@ -305,21 +306,21 @@ const prettyGenerated = computed(() => {
     </div>
 
     <!-- Target + quick facts -->
-    <div class="mt-4 grid gap-4 xl:grid-cols-[1.3fr_.7fr]">
+    <div class="mt-4 grid gap-4" :class="compact ? '' : 'xl:grid-cols-[1.3fr_.7fr]'">
       <Card class="surface rounded-2xl border-0 ring-0">
         <CardHeader class="pb-3">
           <CardTitle class="flex items-center gap-2 text-base font-extrabold">
             <Target class="size-4.5 text-primary" />
             {{ t("targetTitle") }}
           </CardTitle>
-          <CardDescription class="text-xs">
+          <CardDescription v-if="!compact" class="text-xs">
             {{ t("targetSub", { target: fmt(data.meta.target), floor: fmt(data.meta.floor), rule: targetRuleLabel(data) }) }}
           </CardDescription>
         </CardHeader>
         <CardContent><TargetChecklist /></CardContent>
       </Card>
 
-      <Card class="surface rounded-2xl border-0 ring-0">
+      <Card v-if="!compact" class="surface rounded-2xl border-0 ring-0">
         <CardHeader class="pb-3">
           <CardTitle class="flex items-center gap-2 text-base font-extrabold">
             <Activity class="size-4.5 text-primary" />
@@ -360,7 +361,7 @@ const prettyGenerated = computed(() => {
     </div>
 
     <!-- Neutral quality review summary -->
-    <Card v-if="qualitySummary" class="surface mt-4 rounded-2xl border-0 ring-0">
+    <Card v-if="qualitySummary && !compact" class="surface mt-4 rounded-2xl border-0 ring-0">
       <CardHeader class="pb-3">
         <CardTitle class="text-base font-extrabold">{{ t("overviewQualityTitle") }}</CardTitle>
         <CardDescription class="text-xs">{{ roundName(qualitySummary.round.round, qualitySummary.round.role) }}</CardDescription>
@@ -386,7 +387,7 @@ const prettyGenerated = computed(() => {
     </Card>
 
     <!-- UISet heatmap -->
-    <Card class="surface mt-4 rounded-2xl border-0 ring-0">
+    <Card v-if="!compact" class="surface mt-4 rounded-2xl border-0 ring-0">
       <CardContent class="pt-5">
         <UISetHeatmap
           v-if="heatmap"
@@ -403,7 +404,7 @@ const prettyGenerated = computed(() => {
     </Card>
 
     <!-- Quick mode: average per independent skill -->
-    <Card v-if="quickSkillStats.length" class="surface mt-4 rounded-2xl border-0 ring-0">
+    <Card v-if="quickSkillStats.length && !compact" class="surface mt-4 rounded-2xl border-0 ring-0">
       <CardHeader class="pb-3">
         <CardTitle class="text-base font-extrabold">{{ t("quickSkillAverageTitle") }}</CardTitle>
         <CardDescription class="text-xs">

@@ -4,6 +4,7 @@ import { Settings2, Shield, SlidersHorizontal, Waves, Database, Info, Ban, Layer
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import PageHeader from "@/components/PageHeader.vue"
 import { useI18n } from "@/lib/i18n"
+import { compact } from "@/lib/viewMode"
 import {
   report,
   fmt,
@@ -41,6 +42,7 @@ const metaRows = computed(() => [
   { label: t("metaRunType"), value: data.meta.runType === "climb" ? t("climbLabel") : t("reviewLabel") },
   { label: t("metaPanel"), value: panelName(data.meta.panel) },
   { label: t("modeLabel"), value: data.meta.mode === "quick" && data.meta.quickVariant === "super" ? t("modeSuperQuickChip") : data.meta.mode === "quick" ? t("modeQuickChip") : t("modeDeepChip") },
+  { label: t("overallJudgesLabel"), value: String(data.meta.overallJudges ?? 1) },
   ...(qualityEngineVersion.value ? [{ label: t("qualityEngineLabel"), value: `Impeccable ${qualityEngineVersion.value}`, ltr: true }] : []),
   { label: t("targetRuleTitle"), value: targetRuleLabel(data) },
   { label: t("statLastKept"), value: roundName(data.lastRound, data.rounds.find((r) => r.round === data.lastRound)?.role) },
@@ -54,7 +56,7 @@ const metaRows = computed(() => [
 
     <div class="grid gap-4 xl:grid-cols-2">
       <!-- Scope -->
-      <Card class="surface rounded-2xl border-0 ring-0 xl:col-span-2">
+      <Card v-if="!compact" class="surface rounded-2xl border-0 ring-0 xl:col-span-2">
         <CardHeader class="pb-3">
           <CardTitle class="flex items-center gap-2 text-base font-extrabold">
             <Layers class="size-4.5 text-primary" />
@@ -106,7 +108,7 @@ const metaRows = computed(() => [
       </Card>
 
       <!-- Protected + overrides -->
-      <Card class="surface rounded-2xl border-0 ring-0">
+      <Card v-if="!compact" class="surface rounded-2xl border-0 ring-0">
         <CardHeader class="pb-3">
           <CardTitle class="flex items-center gap-2 text-base font-extrabold">
             <Shield class="size-4.5 text-primary" />
@@ -124,7 +126,7 @@ const metaRows = computed(() => [
         </CardContent>
       </Card>
 
-      <Card class="surface rounded-2xl border-0 ring-0">
+      <Card v-if="!compact" class="surface rounded-2xl border-0 ring-0">
         <CardHeader class="pb-3">
           <CardTitle class="flex items-center gap-2 text-base font-extrabold">
             <SlidersHorizontal class="size-4.5 text-primary" />
@@ -157,7 +159,7 @@ const metaRows = computed(() => [
               <span class="num text-3xl font-extrabold text-primary" dir="ltr">±{{ fmt(data.noise.noise) }}</span>
               <span class="text-xs text-muted-foreground">{{ t("statNoiseHint", { maxDelta: fmt(data.noise.maxDelta) }) }}</span>
             </div>
-            <p class="rounded-xl border border-border/70 bg-muted/20 px-3.5 py-2.5 text-xs leading-relaxed text-muted-foreground">{{ t("noiseDesc", { noise: fmt(data.noise.noise), maxDelta: fmt(data.noise.maxDelta) }) }}</p>
+            <p v-if="!compact" class="rounded-xl border border-border/70 bg-muted/20 px-3.5 py-2.5 text-xs leading-relaxed text-muted-foreground">{{ t("noiseDesc", { noise: fmt(data.noise.noise), maxDelta: fmt(data.noise.maxDelta) }) }}</p>
           </template>
           <p v-else class="text-sm text-muted-foreground">{{ t("statNoNoise") }}</p>
           <div class="grid gap-2.5 border-t border-dashed border-border/70 pt-4 sm:grid-cols-2">
@@ -173,7 +175,7 @@ const metaRows = computed(() => [
       </Card>
 
       <!-- Dismissed blockers + stack -->
-      <Card class="surface rounded-2xl border-0 ring-0">
+      <Card v-if="!compact" class="surface rounded-2xl border-0 ring-0">
         <CardHeader class="pb-3">
           <CardTitle class="flex items-center gap-2 text-base font-extrabold">
             <Ban class="size-4.5 text-primary" />

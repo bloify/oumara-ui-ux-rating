@@ -334,6 +334,8 @@ export interface ReportData {
     mode?: "deep" | "quick" | string
     quickVariant?: "standard" | "super" | string
     superQuick?: { judges?: number; skills?: string[] } | null
+    overallJudges?: number
+    weights?: Record<string, number>
     rubricVersion?: string
     impeccableMinVersion?: string
     language?: string
@@ -451,7 +453,9 @@ export function panelShort(panel: string): string {
 }
 
 export function kindName(kind: string): string {
-  return kind === "image" ? t("kindImage") : t("kindSkill")
+  if (kind === "image") return t("kindImage")
+  if (kind === "overall") return t("kindOverall")
+  return t("kindSkill")
 }
 
 export function confidenceName(value: string | undefined): string {
@@ -514,6 +518,7 @@ export function criterionMean(round: RoundData, key: string, filterPanel: string
   if (!sum || !sum.indicators) return null
   const ind = sum.indicators[key]
   if (!ind) return null
+  if (key === "overall_look") return ind.mean
   const panel = effectivePanel(filterPanel, data)
   if (panel === "all") return ind.mean
   return ind.panels && ind.panels[panel] !== null && ind.panels[panel] !== undefined ? (ind.panels[panel] as number) : null

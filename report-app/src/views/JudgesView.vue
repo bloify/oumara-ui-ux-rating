@@ -5,6 +5,7 @@ import PageHeader from "@/components/PageHeader.vue"
 import PanelFilter from "@/components/PanelFilter.vue"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useI18n } from "@/lib/i18n"
+import { compact } from "@/lib/viewMode"
 import {
   report,
   roundName,
@@ -117,7 +118,7 @@ function onRoundChange(v: unknown) {
                 </span>
                 <span v-if="seat.maker" class="rounded-full border border-border px-2 py-0.5 text-xs text-muted-foreground">{{ seat.maker }}</span>
               </div>
-              <div class="mt-2 flex flex-wrap items-center gap-1.5">
+              <div v-if="!compact" class="mt-2 flex flex-wrap items-center gap-1.5">
                 <span v-if="seat.model" class="ev-chip" dir="ltr">{{ seat.model }}</span>
                 <span v-for="skill in skillsFor(seat)" :key="skill" class="ev-chip" dir="ltr">{{ skill }}</span>
               </div>
@@ -128,12 +129,12 @@ function onRoundChange(v: unknown) {
             </div>
           </header>
 
-          <div v-if="round.details[seat.id].impeccable?.commands?.length" class="mt-2.5 flex flex-wrap items-center gap-1.5">
+          <div v-if="!compact && round.details[seat.id].impeccable?.commands?.length" class="mt-2.5 flex flex-wrap items-center gap-1.5">
             <span class="text-xs font-semibold text-muted-foreground">{{ t("judgeToolsLabel") }}</span>
             <span v-for="cmd in judgeCommands(seat.id)" :key="cmd" class="ev-chip" dir="ltr">{{ cmd }}</span>
           </div>
 
-          <div class="mt-4 flex items-start gap-2.5 rounded-xl border-s-[3px] border-[var(--primary)] bg-muted/25 px-3.5 py-3 text-sm leading-relaxed">
+          <div class="mt-4 flex items-start gap-2.5 rounded-xl border-s-[3px] border-[var(--primary)] bg-muted/25 px-3.5 py-3 text-sm leading-relaxed" :class="compact ? 'py-2.5' : ''">
             <Quote class="mt-1 size-3.5 shrink-0 text-primary/70" />
             <p class="min-w-0 [overflow-wrap:anywhere]" dir="auto">{{ round.details[seat.id].verdict }}</p>
           </div>
@@ -142,7 +143,8 @@ function onRoundChange(v: unknown) {
             <div
               v-for="key in seat.owns || []"
               :key="key"
-              class="grid gap-x-4 gap-y-2 border-t border-dashed border-border/60 py-3.5 first:border-t-0 first:pt-1.5 sm:grid-cols-[172px_1fr]"
+              class="grid gap-x-4 gap-y-2 border-t border-dashed border-border/60 first:border-t-0"
+              :class="compact ? 'py-2.5 first:pt-0' : 'py-3.5 first:pt-1.5 sm:grid-cols-[172px_1fr]'"
             >
               <div class="flex items-start gap-2.5">
                 <span class="num grid h-8 min-w-11 shrink-0 place-items-center rounded-lg px-1.5 text-sm font-extrabold" :class="badgeClass(round.details[seat.id].scores[key]?.score ?? 0)">
@@ -150,10 +152,10 @@ function onRoundChange(v: unknown) {
                 </span>
                 <div class="min-w-0 pt-0.5">
                   <p class="text-sm font-bold leading-snug text-foreground">{{ critName(key) }}</p>
-                  <p class="num text-xs font-medium text-muted-foreground" dir="ltr">{{ key }}</p>
+                  <p class="num text-xs font-medium text-muted-foreground" dir="ltr">{{ key }}{{ key === 'overall_look' ? ' · ×2' : '' }}</p>
                 </div>
               </div>
-              <div v-if="round.details[seat.id].scores[key]" class="min-w-0">
+              <div v-if="!compact && round.details[seat.id].scores[key]" class="min-w-0">
                 <p class="text-sm leading-relaxed text-foreground [overflow-wrap:anywhere]" dir="auto">
                   {{
                     round.details[seat.id].scores[key].bySkill?.length
@@ -208,7 +210,7 @@ function onRoundChange(v: unknown) {
             </div>
           </div>
 
-          <div v-if="round.details[seat.id].topFixes?.length" class="mt-4 rounded-xl border border-border/70 bg-muted/15 p-4">
+          <div v-if="!compact && round.details[seat.id].topFixes?.length" class="mt-4 rounded-xl border border-border/70 bg-muted/15 p-4">
             <h4 class="text-xs font-extrabold text-foreground">{{ t("topFixes") }}</h4>
             <ol class="mt-2 flex list-decimal flex-col gap-1.5 ps-5 text-sm leading-relaxed text-muted-foreground marker:font-bold marker:text-primary">
               <li v-for="(fix, i) in round.details[seat.id].topFixes" :key="i" class="[overflow-wrap:anywhere]" dir="auto">{{ fix }}</li>
@@ -220,12 +222,12 @@ function onRoundChange(v: unknown) {
             <span dir="auto"><b>{{ critName(b.criterion) }}:</b> {{ b.title }} <template v-if="b.where">({{ b.where }})</template> — {{ b.why }}</span>
           </div>
 
-          <div v-if="round.details[seat.id].gaps?.length" class="tone-warn mt-3 flex items-start gap-2 rounded-xl px-3.5 py-2.5 text-xs leading-relaxed">
+          <div v-if="!compact && round.details[seat.id].gaps?.length" class="tone-warn mt-3 flex items-start gap-2 rounded-xl px-3.5 py-2.5 text-xs leading-relaxed">
             <Info class="mt-0.5 size-3.5 shrink-0" />
             <span dir="auto"><b>{{ t("gapsTitle") }}</b> {{ round.details[seat.id].gaps.join(" • ") }}</span>
           </div>
 
-          <div v-if="round.compareDetails && round.compareDetails[seat.id]" class="mt-3 flex items-start gap-2 rounded-xl border border-border/70 bg-background/30 px-3.5 py-2.5 text-xs leading-relaxed text-muted-foreground">
+          <div v-if="!compact && round.compareDetails && round.compareDetails[seat.id]" class="mt-3 flex items-start gap-2 rounded-xl border border-border/70 bg-background/30 px-3.5 py-2.5 text-xs leading-relaxed text-muted-foreground">
             <Eye class="mt-0.5 size-3.5 shrink-0 text-primary/80" />
             <span dir="auto">
               <b class="text-foreground">{{ t("compareBlind") }}</b>

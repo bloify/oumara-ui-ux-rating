@@ -185,6 +185,22 @@ function fillScores(prep, seats, fn) {
     write(t.output, fn(seat));
   }
 }
+// Rubric 3.0: 10 indicators = overall_look (weight x2, Impeccable-only judge) + 9 panel indicators.
+const CRITERIA_PANEL = ['layout', 'typography', 'color_theme', 'consistency', 'behavior', 'affordance', 'copy_rtl', 'a11y', 'responsive'];
+const CRITERIA_ALL = ['overall_look', ...CRITERIA_PANEL];
+function overallResult(seatId, score, extra = {}) {
+  return {
+    schema: 'oumara-ui-rating/judge-score@1', seat: seatId,
+    scores: { overall_look: { score, note: 'ملاحظة الشكل العام', suggestion: 'اقتراح الشكل العام', evidence: ['f01.png'], confidence: 'high' } },
+    verdict: 'حكم الشكل العام', topFixes: ['إصلاح عام'], blockers: [], gaps: [], patternGaps: [],
+    impeccable: { ...QUICK_IMPECCABLE, findings: [] }, ...extra,
+  };
+}
+function fillOverall(dir, round, score = 7.5, extra = {}) {
+  const res = cli(['overall', dir, round]);
+  for (const t of res.overallTasks) write(t.output, overallResult(t.seat, typeof score === 'function' ? score(t) : score, extra));
+  return res;
+}
 function fillCompare(dir, round, prep, pick) {
   // Each image seat has its OWN random A/B key stored privately in round.json → compareTasks[].key.
   for (const t of prep.compareTasks) {
@@ -231,7 +247,7 @@ function scenarioDualClimb() {
     seats: [
       { id: 'img-a', kind: 'image', label: 'Astra', model: 'x/y', compare: true },
       { id: 'img-b', kind: 'image', label: 'Kimi', model: 'z/w', compare: true },
-      { id: 'skill-craft', kind: 'skill', label: 'Craft', skills: ['ui-polish'], owns: ['hierarchy', 'layout', 'typography', 'color_theme', 'consistency'] },
+      { id: 'skill-craft', kind: 'skill', label: 'Craft', skills: ['ui-polish'], owns: ['layout', 'typography', 'color_theme', 'consistency'] },
       { id: 'skill-beh', kind: 'skill', label: 'Behavior', skills: ['ux-check'], owns: ['behavior', 'affordance', 'copy_rtl', 'a11y', 'responsive'] },
     ],
   };
@@ -239,7 +255,7 @@ function scenarioDualClimb() {
   const dir = pj(tmp, 'council-dual');
 
   const init = cli(['init', dir, '--config', cfgPath]);
-  assert(init.activeSeats.length === 4, 'init should activate 4 seats');
+  assert(init.activeSeats.length === 5 && init.activeSeats.filter((s) => s.kind === 'overall').length === 1, 'init should activate 4 configured seats + 1 automatic overall_look judge');
   const cfgAll = read(pj(dir, 'config.json'));
   const seats = cfgAll.seats.filter((s) => s.active);
   assert(cfgAll.checkpoint === 'ask', 'checkpoint should default to ask');
@@ -287,11 +303,11 @@ function scenarioDualClimb() {
   });
   const m1 = cli(['measure', dir, '00', '--kind', 'a11y', '--file', pj(tmp, 'a11y-00.json'), '--source', 'allyward.check', '--summary', 'فحص وصول أولي']);
   const m2 = cli(['measure', dir, '00', '--kind', 'behavior', '--file', pj(tmp, 'beh-00.json')]);
-  for (const sid of ['skill-craft', 'skill-beh']) {
-    assert(fs.existsSync(pj(meta.packages[sid].dir, 'measured', 'a11y.json')) && fs.existsSync(pj(meta.packages[sid].dir, 'measured', 'behavior.json')), `measured files not copied to skill seat ${sid}`);
+  for (const sid of ['skill-craft', 'skill-beh', 'ov-1']) {
+    assert(fs.existsSync(pj(meta.packages[sid].dir, 'measured', 'a11y.json')) && fs.existsSync(pj(meta.packages[sid].dir, 'measured', 'behavior.json')), `measured files not copied to skill/overall seat ${sid}`);
   }
   assert(!fs.existsSync(pj(meta.packages['img-a'].dir, 'measured')), 'measured leaked into image seat package');
-  assert(m1.inJudgePackages.length === 2, 'measure should report exactly the 2 skill packages');
+  assert(m1.inJudgePackages.length === 3, 'measure should report the 2 skill packages + the overall judge package');
   assert(m2.summary && /فحوصات/.test(m2.summary), 'auto-derived summary missing');
   ok('measure 00 (explicit + derived summaries, copied to skill seats only)');
 
@@ -299,7 +315,9 @@ function scenarioDualClimb() {
   assert(prog0.scores.done === 0 && prog0.complete === false, 'progress should show 0 done before outputs');
   fillScores(prep, seats, (s) => scoreFor(s, 7));
   const prog1 = cli(['progress', dir, '00']);
-  assert(prog1.scores.done === 4 && prog1.complete === true, 'progress should show all judges done');
+  assert(prog1.scores.done === 4 && prog1.complete === false && prog1.scores.pending.some((p) => p.seat === 'ov-1' && /overall/.test(p.reason)), 'progress should wait for the overall judge after regular judges');
+  fillOverall(dir, '00', 7);
+  assert(cli(['progress', dir, '00']).complete === true, 'progress should be complete after the overall judge writes its result');
   let ing = cli(['ingest', dir, '00']);
   assert(ing.complete, '00 ingest incomplete');
   const sum00 = read(pj(dir, 'rounds', 'round-00', 'summary.json'));
@@ -313,7 +331,8 @@ function scenarioDualClimb() {
   assert(!fs.existsSync(pj(meta00b.packages['img-a'].dir, 'measured')), '00b leaked measured into image package');
   const m00bRefused = cli(['measure', dir, '00b', '--kind', 'a11y', '--file', pj(tmp, 'a11y-00.json')], true);
   assert(/00b/.test(m00bRefused.err), 'measure on 00b must be refused');
-  fillScores(prep, seats, (s) => scoreFor(s, 7, { hierarchy: 0.5 }));
+  fillScores(prep, seats, (s) => scoreFor(s, 7, { layout: 0.5 }));
+  fillOverall(dir, '00b', 7);
   ing = cli(['ingest', dir, '00b']);
   assert(ing.complete, '00b ingest incomplete');
   const noise = cli(['noise', dir]);
@@ -326,6 +345,7 @@ function scenarioDualClimb() {
   prep = cli(['prepare', dir, '01', '--evidence', ev01]);
   fillScores(prep, seats, (s) => scoreFor(s, 8));
   fillCompare(dir, '01', prep, 'candidate');
+  fillOverall(dir, '01', 8);
   write(pj(tmp, 'a11y-01.json'), { checks: [{ area: 'contrast', item: 'تباين', result: 'pass', evidence: '5.1:1' }] });
   cli(['measure', dir, '01', '--kind', 'a11y', '--file', pj(tmp, 'a11y-01.json'), '--source', 'allyward-browser-audit']);
   ing = cli(['ingest', dir, '01']);
@@ -342,6 +362,7 @@ function scenarioDualClimb() {
   prep = cli(['prepare', dir, '02', '--evidence', ev02]);
   fillScores(prep, seats, (s) => scoreFor(s, s.id === 'img-a' ? 7 : s.id === 'img-b' ? 6.5 : s.id === 'skill-craft' ? 7.5 : 7));
   fillCompare(dir, '02', prep, 'kept');
+  fillOverall(dir, '02', 7);
   ing = cli(['ingest', dir, '02']);
   assert(ing.complete, '02 ingest incomplete');
   const dec02 = cli(['decide', dir, '02', '--changes', 'محاولة سيئة']);
@@ -350,13 +371,14 @@ function scenarioDualClimb() {
 
   // 02r — survivor: better scores + a blocker with diacritics
   prep = cli(['prepare', dir, '02r', '--evidence', ev02r]);
-  const adj = { hierarchy: 0.5, typography: 0.5, behavior: 0.5, copy_rtl: 0.5 };
+  const adj = { layout: 0.5, typography: 0.5, behavior: 0.5, copy_rtl: 0.5 };
   fillScores(prep, seats, (s) => scoreFor(s, 8.5, adj));
   const blockerPath = prep.scoreTasks.find((t) => t.seat === 'skill-beh').output;
   const blockerJudge = read(blockerPath);
   blockerJudge.blockers.push({ criterion: 'copy_rtl', title: 'مَقالٌ إضافي مَقصوص', where: 'src/components/Toast.tsx:1', why: 'النص مش كامل' });
   write(blockerPath, blockerJudge);
   fillCompare(dir, '02r', prep, 'candidate');
+  fillOverall(dir, '02r', 8.5);
   ing = cli(['ingest', dir, '02r']);
   assert(ing.complete && ing.blockers === 1, '02r should have exactly one blocker');
   const dec02r = cli(['decide', dir, '02r', '--changes', 'إنقاذ Parts']);
@@ -418,7 +440,7 @@ function scenarioReviewAndEdge() {
   const baseScope = { surfaces: [{ id: 'home', name: 'الرئيسية' }, { id: 'cart', name: 'السلة' }], viewports: ['mobile'], themes: ['light'], states: ['default', 'save'], locales: ['ar'] };
   const cfgReview = {
     slug: 'selftest-review', title: 'مراجعة تجريبية', runType: 'review', panel: 'image',
-    productBrief: 'منتج تجريبي', scope: baseScope,
+    productBrief: 'منتج تجريبي', scope: baseScope, project: { baseUrl: 'http://127.0.0.1:1/' },
     target: 7, floorOffset: 1.5, maxRounds: 6,
     seats: [{ id: 'img-r', kind: 'image', label: 'R', model: 'x/y' }],
   };
@@ -430,7 +452,8 @@ function scenarioReviewAndEdge() {
   let ing = cli(['ingest', dirR, '00']);
   assert(!ing.complete && ing.pending.some((p) => p.seat === 'img-r'), 'review ingest should be pending before judge output');
   ok('review prepare + pending before judge output');
-  write(prepR.scoreTasks[0].output, scoreFor({ id: 'img-r', owns: ['hierarchy', 'layout', 'typography', 'color_theme', 'consistency', 'behavior', 'affordance', 'copy_rtl', 'a11y', 'responsive'], kind: 'image', label: 'R' }, 8));
+  write(prepR.scoreTasks[0].output, scoreFor({ id: 'img-r', owns: CRITERIA_PANEL, kind: 'image', label: 'R' }, 8));
+  fillOverall(dirR, '00', 8);
   ing = cli(['ingest', dirR, '00']);
   assert(ing.complete, 'review ingest should complete');
   const stR = cli(['status', dirR]);
@@ -453,7 +476,7 @@ function scenarioReviewAndEdge() {
   // --- climb edge: identical evidence before decide must be refused ---
   const cfgC = {
     slug: 'selftest-climb-edge', title: 'كلايمب تجريبي', runType: 'climb', panel: 'image',
-    productBrief: 'منتج تجريبي', scope: baseScope,
+    productBrief: 'منتج تجريبي', scope: baseScope, project: { baseUrl: 'http://127.0.0.1:1/' },
     target: 8, floorOffset: 1.5, maxRounds: 3,
     seats: [{ id: 'img-e', kind: 'image', label: 'E', model: 'x/y', compare: true }],
   };
@@ -461,13 +484,15 @@ function scenarioReviewAndEdge() {
   const dirC = pj(tmp, 'council-climb');
   cli(['init', dirC, '--config', cfgCP]);
   const evC = makeEvidence('climb-0', [[140, 140, 40], [160, 80, 100]]);
-  const owns = ['hierarchy', 'layout', 'typography', 'color_theme', 'consistency', 'behavior', 'affordance', 'copy_rtl', 'a11y', 'responsive'];
+  const owns = CRITERIA_PANEL;
   const seatC = { id: 'img-e', kind: 'image', label: 'E', owns };
   let prep = cli(['prepare', dirC, '00', '--evidence', evC]);
   write(prep.scoreTasks[0].output, scoreFor(seatC, 7));
+  fillOverall(dirC, '00', 7);
   cli(['ingest', dirC, '00']);
   prep = cli(['prepare', dirC, '00b']);
   write(prep.scoreTasks[0].output, scoreFor(seatC, 7.5));
+  fillOverall(dirC, '00b', 7.5);
   cli(['ingest', dirC, '00b']);
   const nC = cli(['noise', dirC]);
   assert(nC.noise === 1.0, 'edge baseline noise should be 1.0');
@@ -476,10 +501,41 @@ function scenarioReviewAndEdge() {
   prep = cli(['prepare', dirC, '01', '--evidence', evC]); // SAME evidence as kept round 00
   write(prep.scoreTasks[0].output, scoreFor(seatC, 9));
   fillCompare(dirC, '01', prep, 'candidate');
+  fillOverall(dirC, '01', 9);
   cli(['ingest', dirC, '01']);
   const err = cli(['decide', dirC, '01'], true);
   assert(/مطابقة/.test(err.err), 'expected identical-evidence rejection mentioning مطابقة, got: ' + err.err);
   ok('decide refuses identical evidence (stderr mentions مطابقة)');
+
+  // --- dual panel: overall_look must reach the target itself (stricter than the floor)
+  const projD = makeProject('dual-overall');
+  const cfgDual = {
+    slug: 'selftest-dual-overall', title: 'دوال تجريبي', runType: 'review', panel: 'dual',
+    productBrief: 'منتج تجريبي', scope: baseScope, project: { root: projD.replace(/\\/g, '/') },
+    target: 8, floorOffset: 1.5, maxRounds: 2,
+    seats: [
+      { id: 'img-d', kind: 'image', label: 'ImgD', model: 'x/y', compare: false },
+      { id: 'sk-d', kind: 'skill', label: 'SkillD', skills: ['ui-polish'], owns: CRITERIA_PANEL },
+    ],
+  };
+  const cfgDualP = pj(tmp, 'cfg-dual-overall.json'); write(cfgDualP, cfgDual);
+  const dirD = pj(tmp, 'council-dual-overall');
+  cli(['init', dirD, '--config', cfgDualP]);
+  const prepD = cli(['prepare', dirD, '00', '--evidence', evC]);
+  write(prepD.scoreTasks.find((t) => t.seat === 'img-d').output, scoreFor({ id: 'img-d', kind: 'image', label: 'ImgD', owns: CRITERIA_PANEL }, 8.5));
+  write(prepD.scoreTasks.find((t) => t.seat === 'sk-d').output, scoreFor({ id: 'sk-d', kind: 'skill', label: 'SkillD', owns: CRITERIA_PANEL }, 8.5));
+  attachGate(dirD, '00', []);
+  fillOverall(dirD, '00', 7.5);
+  const ingD = cli(['ingest', dirD, '00']);
+  assert(ingD.complete === true, 'dual review ingest complete');
+  const tDlow = cli(['target', dirD, '--round', '00']);
+  assert(tDlow.achieved === false && tDlow.failures.some((f) => /الشكل العام/.test(f)), 'dual should require overall_look >= target itself, got: ' + JSON.stringify(tDlow.failures));
+  const roundD = read(pj(dirD, 'rounds', 'round-00', 'round.json'));
+  write(roundD.packages['ov-1'].output, overallResult('ov-1', 8.5));
+  cli(['ingest', dirD, '00']);
+  const tDok = cli(['target', dirD, '--round', '00']);
+  assert(tDok.achieved === true && tDok.overallLook.mean === 8.5 && tDok.overallLook.requiredForDual === 8, 'dual target passes once overall_look reaches the target itself (weighted mean included)');
+  ok('rubric 3.0 dual rule: overall_look must be >= target itself (weight ×2 in headline)');
 }
 
 // ===========================================================================
@@ -492,14 +548,14 @@ function scenarioResumeAndExisting() {
   const scope = { surfaces: [{ id: 'home', name: 'الرئيسية' }, { id: 'cart', name: 'السلة' }], viewports: ['mobile'], themes: ['light'], states: ['default'], locales: ['ar'] };
   const cfg = {
     slug: 'resume-demo', title: 'استكمال تجريبي', runType: 'climb', panel: 'image',
-    productBrief: 'منتج تجريبي لاختبار الاستكمال.', project: {}, scope,
+    productBrief: 'منتج تجريبي لاختبار الاستكمال.', project: { baseUrl: 'http://127.0.0.1:1/' }, scope,
     target: 8, floorOffset: 1.5, maxRounds: 4, pauseAfterLosses: 2, noiseFloor: 1,
     seats: [{ id: 'img-r', kind: 'image', label: 'R', model: 'x/y', compare: true }],
   };
   const cfgPath = pj(tmp, 'cfg-resume.json'); write(cfgPath, cfg);
   const first = cli(['init', dir, '--config', cfgPath]);
   assert(first.newCopy === false, 'first init should not be a copy');
-  const seatR = { id: 'img-r', kind: 'image', label: 'R', owns: ['hierarchy', 'layout', 'typography', 'color_theme', 'consistency', 'behavior', 'affordance', 'copy_rtl', 'a11y', 'responsive'] };
+  const seatR = { id: 'img-r', kind: 'image', label: 'R', owns: CRITERIA_PANEL };
   const seats = [seatR];
 
   // 1) resume baseline 00 judging (partial) → ingest → 00b → noise
@@ -508,12 +564,15 @@ function scenarioResumeAndExisting() {
   const evR0 = makeEvidence('resume-r00', [[15, 40, 90]]);
   let prep = cli(['prepare', dir, '00', '--evidence', evR0]);
   st = cli(['status', dir]);
-  assert(st.stage === 'baseline-00-judging' && st.inProgress && st.inProgress.round === '00' && st.inProgress.scores.pending.length === 1, 'status should resume baseline 00 judging: ' + JSON.stringify({ stage: st.stage, inProgress: st.inProgress }));
+  assert(st.stage === 'baseline-00-judging' && st.inProgress && st.inProgress.round === '00' && st.inProgress.scores.pending.length === 2, 'status should resume baseline 00 judging (regular + overall seats): ' + JSON.stringify({ stage: st.stage, inProgress: st.inProgress }));
   assert(/ingest 00/.test(st.next) && /R/.test(st.next), 'baseline 00 judging next should mention pending seat + ingest: ' + st.next);
   const prog00 = cli(['progress', dir, '00']);
-  assert(prog00.ok && prog00.scores.pending.length === 1 && prog00.complete === false, 'progress should still work after refactor');
+  assert(prog00.ok && prog00.scores.pending.length === 2 && prog00.complete === false, 'progress should still work after refactor');
 
   fillScores(prep, seats, (s) => scoreFor(s, 7));
+  st = cli(['status', dir]);
+  assert(st.stage === 'baseline-00-judging' && st.inProgress.scores.pending.length === 1 && /overall/.test(st.next), 'status after regular outputs should point at the overall command: ' + JSON.stringify({ stage: st.stage, next: st.next }));
+  fillOverall(dir, '00', 7);
   st = cli(['status', dir]);
   assert(st.stage === 'baseline-00-judging' && st.inProgress.scores.pending.length === 0 && /ingest 00/.test(st.next), 'status after all 00 outputs should point at ingest 00: ' + JSON.stringify({ stage: st.stage, next: st.next }));
   cli(['ingest', dir, '00']);
@@ -522,6 +581,7 @@ function scenarioResumeAndExisting() {
 
   prep = cli(['prepare', dir, '00b']);
   fillScores(prep, seats, (s) => scoreFor(s, 7.5));
+  fillOverall(dir, '00b', 7.5);
   st = cli(['status', dir]);
   assert(st.stage === 'baseline-00b-judging' && st.inProgress.round === '00b' && st.inProgress.scores.pending.length === 0 && /ingest 00b/.test(st.next), 'status 00b after outputs should point at ingest 00b: ' + JSON.stringify({ stage: st.stage, next: st.next }));
   cli(['ingest', dir, '00b']);
@@ -535,11 +595,14 @@ function scenarioResumeAndExisting() {
   const evR1 = makeEvidence('resume-r01', [[40, 90, 140]]);
   prep = cli(['prepare', dir, '01', '--evidence', evR1]);
   st = cli(['status', dir]);
-  assert(st.stage === 'candidate-judging' && st.inProgress.round === '01' && st.inProgress.scores.pending.length === 1 && st.inProgress.compare.pending.length === 1, 'status should resume candidate 01 before judge outputs: ' + JSON.stringify({ stage: st.stage, inProgress: st.inProgress }));
+  assert(st.stage === 'candidate-judging' && st.inProgress.round === '01' && st.inProgress.scores.pending.length === 2 && st.inProgress.compare.pending.length === 1, 'status should resume candidate 01 before judge outputs: ' + JSON.stringify({ stage: st.stage, inProgress: st.inProgress }));
   assert(/ingest 01/.test(st.next) && /مقارنة عمياء/.test(st.next), 'candidate 01 next should mention compare + ingest: ' + st.next);
-  fillScores(prep, seats, (s) => scoreFor(s, 8.5)); // scores only, compare still pending
+  fillScores(prep, seats, (s) => scoreFor(s, 8.5)); // regular scores only; overall + compare still pending
   st = cli(['status', dir]);
-  assert(st.stage === 'candidate-judging' && st.inProgress.scores.pending.length === 0 && st.inProgress.compare.pending.length === 1 && /مقارنة عمياء/.test(st.next), 'status should flag pending blind compare: ' + JSON.stringify({ stage: st.stage, next: st.next }));
+  assert(st.stage === 'candidate-judging' && st.inProgress.scores.pending.length === 1 && st.inProgress.compare.pending.length === 1 && /مقارنة عمياء/.test(st.next) && /overall/.test(st.next), 'status should flag pending overall + blind compare: ' + JSON.stringify({ stage: st.stage, next: st.next }));
+  fillOverall(dir, '01', 8.5);
+  st = cli(['status', dir]);
+  assert(st.stage === 'candidate-judging' && st.inProgress.scores.pending.length === 0 && st.inProgress.compare.pending.length === 1 && /مقارنة عمياء/.test(st.next), 'status should flag pending blind compare only: ' + JSON.stringify({ stage: st.stage, next: st.next }));
   fillCompare(dir, '01', prep, 'candidate');
   st = cli(['status', dir]);
   assert(st.stage === 'candidate-ingest' && /ingest 01/.test(st.next) && /decide 01/.test(st.next), 'status after outputs should point at ingest then decide: ' + JSON.stringify({ stage: st.stage, next: st.next }));
@@ -618,7 +681,7 @@ function quickConfig(proj, overrides = {}) {
     captureModels: ['opencode/hy4-flash-free', 'opencode/flint-v1.1-free'],
     protected: [], overrides: ['مفيش خصم على prefers-reduced-motion'],
     seats: [
-      { id: 'craft', kind: 'skill', label: 'Craft', connector: 'subagent', skills: ['ui-polish', 'design-tokens', 'ui-ux-pro-max'], owns: ['hierarchy', 'layout', 'typography', 'color_theme', 'consistency'] },
+      { id: 'craft', kind: 'skill', label: 'Craft', connector: 'subagent', skills: ['ui-polish', 'design-tokens', 'ui-ux-pro-max'], owns: ['layout', 'typography', 'color_theme', 'consistency'] },
       { id: 'beh', kind: 'skill', label: 'Behavior', connector: 'subagent', skills: ['ux-check', 'motion'], owns: ['behavior', 'affordance'] },
       { id: 'ar', kind: 'skill', label: 'Arabic', connector: 'subagent', skills: ['arabic-ui', 'rtl-ui', 'ux-writing'], owns: ['copy_rtl'] },
       { id: 'acc', kind: 'skill', label: 'Access', connector: 'subagent', skills: ['mobile-native', 'allyward'], owns: ['a11y', 'responsive'] },
@@ -666,25 +729,27 @@ function scenarioQuickMode() {
   const cfgPath = pj(tmp, 'configs', 'quick-skill.json');
   write(cfgPath, quickConfig(proj));
   const init = cli(['init', dir, '--config', cfgPath]);
-  assert(init.mode === 'quick' && init.quickPools.hierarchy.length === 3, 'init should expose quick mode + pools');
+  assert(init.mode === 'quick' && init.quickPools.layout.length === 3 && !('overall_look' in init.quickPools), 'init should expose quick mode + pools for the 9 panel indicators only');
   assert(init.judgeModel && init.judgeModel.label === 'DeepSeek V4.1 Flash 1214 (paid)', 'init should expose the configured judgeModel');
   assert(JSON.stringify((init.workerModels || []).map((m) => m.ref)) === JSON.stringify(['opencode-go/hy4-flash', 'opencode-go/subq-savant-1.4-free']), 'init should expose workerModels with provider/model refs');
   assert(JSON.stringify((init.captureModels || []).map((m) => m.ref)) === JSON.stringify(['opencode/hy4-flash-free', 'opencode/flint-v1.1-free']), 'init should expose captureModels with provider/model refs');
   assert(init.indicatorsPerJudge === 2, 'quick mode default indicatorsPerJudge must be 2');
-  assert(init.quickGroups.length === 5, '10 indicators with 2 per judge must produce 5 groups');
-  assert(JSON.stringify(init.quickGroups.map((g) => g.criteria)) === JSON.stringify([['hierarchy', 'layout'], ['typography', 'copy_rtl'], ['color_theme', 'consistency'], ['behavior', 'affordance'], ['a11y', 'responsive']]), 'default pairs must be the natural 5 pairs: ' + JSON.stringify(init.quickGroups.map((g) => g.criteria)));
-  ok('quick init: indicatorsPerJudge=2 default, 5 natural indicator pairs, judgeModel exposed');
+  assert(init.quickGroups.length === 5, '9 panel indicators with 2 per judge must produce 5 groups (4 pairs + 1 single)');
+  assert(JSON.stringify(init.quickGroups.map((g) => g.criteria)) === JSON.stringify([['layout', 'responsive'], ['typography', 'copy_rtl'], ['color_theme', 'consistency'], ['behavior', 'affordance'], ['a11y']]), 'default groups must follow affinity + leave a11y as the single group: ' + JSON.stringify(init.quickGroups.map((g) => g.criteria)));
+  assert(init.overallSeats && init.overallSeats.length === 1 && init.overallSeats[0].id === 'ov-1', 'quick init should expose the automatic overall_look judge');
+  ok('quick init: indicatorsPerJudge=2 default, 5 groups over the 9 panel indicators, judgeModel + overall judge exposed');
 
   // --- baseline 00: prepare -> choice judges -> expand -> independent skill requests -> ingest
   const prep00 = cli(['prepare', dir, '00', '--evidence', ev00]);
   assert(prep00.mode === 'quick' && prep00.choiceTasks.length === 5, 'quick prepare should create 5 choice tasks for 5 indicator groups');
-  assert(prep00.choiceTasks.every((t) => Array.isArray(t.criteria) && t.criteria.length === 2), 'each choice task must carry its 2 criteria');
+  assert(prep00.choiceTasks.every((t) => Array.isArray(t.criteria) && t.criteria.length >= 1 && t.criteria.length <= 2), 'each choice task must carry its group criteria (1–2)');
+  assert(prep00.overallPending === true && prep00.overallSeats.length === 1 && prep00.overallSeats[0].seat === 'ov-1', 'quick prepare should list the pending overall_look judge package');
   assert(prep00.choiceTasks.every((t) => t.model === 'opencode-go/deepseek-v4.1-flash'), 'quick choice tasks must carry config.judgeModel as provider/model');
   assert(prep00.scoreTasks.length === 0, 'skill-only quick prepare has no image score tasks');
   assert(fs.existsSync(pj(prep00.choiceTasks[0].packageDir, 'impeccable', 'gate.json')), 'shared quality gate must be copied into every quick choice package');
   assert(cli(['status', dir]).inProgress.phase === 'choice', 'status should show choice phase');
   const beforeChoices = cli(['ingest', dir, '00']);
-  assert(beforeChoices.complete === false && beforeChoices.pending.length === 5, 'ingest before choices should be pending for all 5 groups');
+  assert(beforeChoices.complete === false && beforeChoices.pending.filter((p) => String(p.seat).startsWith('q-skill-')).length === 5 && beforeChoices.pending.some((p) => p.seat === 'ov-1'), 'ingest before choices should be pending for all 5 groups + overall judge');
 
   // measure BEFORE expand: measured must flow into later skill packages
   const a11yFile = pj(tmp, 'quick-a11y.json');
@@ -692,7 +757,7 @@ function scenarioQuickMode() {
   cli(['measure', dir, '00', '--kind', 'a11y', '--file', a11yFile, '--source', 'selftest']);
 
   // every group judge answers the once-per-round question; the a11y+responsive group picks ONE skill only
-  writeQuickChoices(prep00, init.quickPools, { singleGroups: ['a11y-responsive'] });
+  writeQuickChoices(prep00, init.quickPools, { singleGroups: ['a11y'] });
   const progExpand = cli(['progress', dir, '00']);
   assert(progExpand.mode === 'quick' && progExpand.phase === 'expand', 'progress should ask for expand after all choices are in');
   assert(cli(['status', dir]).inProgress.phase === 'expand', 'status should point to expand phase');
@@ -701,14 +766,14 @@ function scenarioQuickMode() {
   const expectedTasks = 4 * 2 + 1;
   assert(exp00.skillTasks.length === expectedTasks && exp00.generated === expectedTasks, `expand should create ${expectedTasks} independent skill tasks (got ${exp00.skillTasks.length})`);
   assert(exp00.skillTasks.every((t) => t.model === 'opencode-go/deepseek-v4.1-flash'), 'quick skill tasks must carry config.judgeModel');
-  assert(exp00.skillTasks.every((t) => t.criteria.length === 2), 'each independent skill task must cover its group of 2 indicators');
+  assert(exp00.skillTasks.every((t) => t.criteria.length >= 1 && t.criteria.length <= 2), 'each independent skill task must cover its group of 1–2 indicators');
   const expAgain = cli(['expand', dir, '00']);
   assert(expAgain.generated === 0 && expAgain.skillTasks.length === expectedTasks, 'expand should be idempotent');
   const firstTask = exp00.skillTasks[0];
   const firstPkg = firstTask.packageDir;
   assert(fs.existsSync(pj(firstPkg, 'measured', 'a11y.json')), 'measured attached before expand must be in every skill package');
   const taskMd = fs.readFileSync(firstTask.task, 'utf8');
-  assert(taskMd.includes(firstTask.skill) && taskMd.includes('"hierarchy"') && taskMd.includes('"layout"') && taskMd.includes('مستقل'), 'skill task must be isolated + single-skill + both group criteria');
+  assert(taskMd.includes(firstTask.skill) && taskMd.includes('"layout"') && taskMd.includes('"responsive"') && taskMd.includes('مستقل'), 'skill task must be isolated + single-skill + both group criteria');
   assert(taskMd.includes('استثناء العزل الوحيد') && taskMd.includes('SKILL.md') && !/\{\{SKILL_PATH\}\}/.test(taskMd), 'quick skill task must include the own-skill read exception + resolved skill path');
   assert(cli(['status', dir]).inProgress.phase === 'skills', 'status should show skills phase after expand');
 
@@ -716,61 +781,67 @@ function scenarioQuickMode() {
   const behFile = pj(tmp, 'quick-behavior.json');
   write(behFile, { source: 'selftest', summary: 'behavior', checks: [{ area: 'keyboard', item: 'Tab', result: 'pass', evidence: 'kbd' }] });
   const measAfter = cli(['measure', dir, '00', '--kind', 'behavior', '--file', behFile, '--source', 'selftest']);
-  assert(measAfter.inJudgePackages.length === expectedTasks && fs.existsSync(pj(firstPkg, 'measured', 'behavior.json')), 'measure after expand must copy into all expanded skill packages');
+  assert(measAfter.inJudgePackages.length === expectedTasks + 1 && fs.existsSync(pj(firstPkg, 'measured', 'behavior.json')) && fs.existsSync(pj(read(pj(dir, 'rounds', 'round-00', 'round.json')).packages['ov-1'].dir, 'measured', 'behavior.json')), 'measure after expand must copy into all expanded skill packages + the overall judge package');
 
   // partial skill results -> pending lists the missing group only
   writeQuickSkillResults(exp00.skillTasks.slice(1), {
     high: 8, low: 8, singleScore: 8, suggestionFor: (crit, skill) => `اقتراح ${skill} لـ ${crit}`,
   });
   const partial = cli(['ingest', dir, '00']);
-  assert(partial.complete === false && partial.pending.length === 1, 'quick ingest should wait for the missing group skill result');
+  assert(partial.complete === false && partial.pending.filter((p) => String(p.seat).startsWith('q-skill-')).length === 1 && partial.pending.some((p) => p.seat === 'ov-1'), 'quick ingest should wait for the missing group skill result + overall judge');
   // a complete-looking result missing the mandatory impeccable block must be rejected
   writeQuickSkillResults([exp00.skillTasks[0]], { high: 8, low: 8, singleScore: 8, suggestionFor: (crit, skill) => `اقتراح ${skill} لـ ${crit}` });
   const noImp = read(exp00.skillTasks[0].output);
   delete noImp.impeccable;
   write(exp00.skillTasks[0].output, noImp);
   const rejected = cli(['ingest', dir, '00']);
-  assert(rejected.complete === false && rejected.pending.length === 1 && /impeccable/.test(rejected.pending[0].reason), 'ingest must reject a skill result missing the mandatory impeccable block: ' + JSON.stringify(rejected.pending));
+  assert(rejected.complete === false && rejected.pending.some((p) => String(p.seat).startsWith('q-skill-') && /impeccable/.test(p.reason)), 'ingest must reject a skill result missing the mandatory impeccable block: ' + JSON.stringify(rejected.pending));
   // finish all skill results with tailored scores/suggestions:
-  // groups with 2 skills: each criterion = (8.5 + 8.0) / 2 = 8.25; the single-skill group (a11y+responsive) = 7.5
-  // hierarchy: both skills give the SAME suggestion (merge to 1 with 2 sources); layout: distinct suggestions stay 2
+  // groups with 2 skills: each criterion = (8.5 + 8.0) / 2 = 8.25; the single-skill group (a11y) = 7.5
+  // layout: both skills give the SAME suggestion (merge to 1 with 2 sources); responsive: distinct suggestions stay 2
   writeQuickSkillResults(exp00.skillTasks, {
     high: 8.5, low: 8, singleScore: 7.5,
-    suggestionFor: (crit, skill, i) => crit === 'hierarchy' ? 'وحّد أحجام العناوين في سلم واضح'
-      : crit === 'layout' ? `إصلاح ${i === 0 ? 'المسافات الرأسية' : 'محاذاة الشبكة'} (${skill})`
+    suggestionFor: (crit, skill, i) => crit === 'layout' ? 'وحّد أحجام العناوين في سلم واضح'
+      : crit === 'responsive' ? `إصلاح ${i === 0 ? 'المسافات الرأسية' : 'محاذاة الشبكة'} (${skill})`
       : `اقتراح ${skill} لـ ${crit}`,
   });
+  const overallPending00 = cli(['ingest', dir, '00']);
+  assert(overallPending00.complete === false && overallPending00.pending.some((p) => p.seat === 'ov-1'), 'quick ingest should stay pending until overall_look result arrives');
+  fillOverall(dir, '00', 8.5);
   const ing00 = cli(['ingest', dir, '00']);
   assert(ing00.complete === true && ing00.mode === 'quick', 'quick ingest 00 should complete');
-  assert(ing00.headline === 8.1, `quick decimal mean expected 8.1 (8×8.25 + 2×7.5)/10, got ${ing00.headline}`);
+  // weighted headline = (2×8.5 + 8×8.25 + 7.5)/11 = 8.23
+  assert(ing00.headline === 8.23, `quick weighted mean expected 8.23 ((2×8.5+8×8.25+7.5)/11), got ${ing00.headline}`);
   const sum00 = read(pj(dir, 'rounds', 'round-00', 'summary.json'));
-  assert(sum00.indicators.hierarchy.mean === 8.25 && sum00.indicators.a11y.mean === 7.5, 'indicator means must be the decimal average of independent skill scores');
-  assert(sum00.seats.length === 5 && sum00.seats.every((s) => s.owns.length === 2), 'quick summary should have 5 judge units, each owning 2 indicators');
-  const detH = read(pj(dir, 'rounds', 'round-00', 'judges', 'q-skill-hierarchy-layout.json'));
-  const hScore = detH.scores.hierarchy, lScore = detH.scores.layout;
-  assert(hScore.score === 8.25 && lScore.score === 8.25 && hScore.bySkill.length === 2 && lScore.bySkill.length === 2, 'group judge detail must keep both criteria and both skill results');
-  assert(hScore.mergedSuggestions.length === 1 && hScore.mergedSuggestions[0].sources.length === 2, 'duplicate suggestions must be merged with both sources');
-  assert(lScore.mergedSuggestions.length === 2, 'distinct suggestions must stay separate');
-  assert(read(pj(dir, 'rounds', 'round-00', 'judges', 'q-skill-a11y-responsive.json')).scores.a11y.bySkill.length === 1, 'single-skill group choice should remain one skill result per criterion');
-  ok('quick prepare/choice/expand/measure/ingest (grouped 2 indicators per judge, decimal mean, per-skill results, merged advice)');
+  assert(sum00.indicators.layout.mean === 8.25 && sum00.indicators.a11y.mean === 7.5 && sum00.indicators.overall_look.mean === 8.5, 'indicator means must be decimal averages (overall_look weighted ×2 in headline)');
+  assert(sum00.seats.length === 6 && sum00.seats.filter((s) => s.kind === 'skill').length === 5 && sum00.seats.filter((s) => s.kind === 'overall').length === 1, 'quick summary should have 5 skill group units + 1 overall judge unit');
+  const detH = read(pj(dir, 'rounds', 'round-00', 'judges', 'q-skill-layout-responsive.json'));
+  const lScore = detH.scores.layout, rScore = detH.scores.responsive;
+  assert(lScore.score === 8.25 && rScore.score === 8.25 && lScore.bySkill.length === 2 && rScore.bySkill.length === 2, 'group judge detail must keep both criteria and both skill results');
+  assert(lScore.mergedSuggestions.length === 1 && lScore.mergedSuggestions[0].sources.length === 2, 'duplicate suggestions must be merged with both sources');
+  assert(rScore.mergedSuggestions.length === 2, 'distinct suggestions must stay separate');
+  assert(read(pj(dir, 'rounds', 'round-00', 'judges', 'q-skill-a11y.json')).scores.a11y.bySkill.length === 1, 'single-skill group choice should remain one skill result per criterion');
+  ok('quick prepare/choice/expand/measure/ingest (grouped 1–2 panel indicators per judge, decimal mean, per-skill results, merged advice, overall_look weight ×2)');
 
   // --- baseline 00b repeats the same quick pipeline; noise uses decimal deltas
   const prepB = cli(['prepare', dir, '00b']);
   assert(prepB.choiceTasks.length === 5 && prepB.scoreTasks.length === 0, 'quick 00b prepare should recreate 5 group choice tasks');
-  writeQuickChoices(prepB, init.quickPools, { singleGroups: ['a11y-responsive'] });
+  writeQuickChoices(prepB, init.quickPools, { singleGroups: ['a11y'] });
   const expB = cli(['expand', dir, '00b']);
   assert(fs.existsSync(pj(expB.skillTasks[0].packageDir, 'measured', 'a11y.json')), '00b must inherit measured evidence from 00');
+  assert(fs.existsSync(pj(read(pj(dir, 'rounds', 'round-00b', 'round.json')).packages['ov-1'].dir, 'measured', 'a11y.json')), '00b overall_look package must inherit measured evidence from 00');
   writeQuickSkillResults(expB.skillTasks, {
     high: 8.5, low: 8, singleScore: 7.5,
-    suggestionFor: (crit, skill, i) => crit === 'hierarchy' ? 'وحّد أحجام العناوين في سلم واضح'
-      : crit === 'layout' ? `إصلاح ${i === 0 ? 'المسافات الرأسية' : 'محاذاة الشبكة'} (${skill})`
+    suggestionFor: (crit, skill, i) => crit === 'layout' ? 'وحّد أحجام العناوين في سلم واضح'
+      : crit === 'responsive' ? `إصلاح ${i === 0 ? 'المسافات الرأسية' : 'محاذاة الشبكة'} (${skill})`
       : `اقتراح ${skill} لـ ${crit}`,
   });
+  fillOverall(dir, '00b', 8.5);
   const ingB = cli(['ingest', dir, '00b']);
-  assert(ingB.complete === true && ingB.headline === 8.1, 'quick 00b headline should match 00');
+  assert(ingB.complete === true && ingB.headline === 8.23, 'quick 00b headline should match 00 (8.23)');
   const nz = cli(['noise', dir]);
   assert(nz.noise === 1 && nz.maxDelta === 0 && read(pj(dir, 'state.json')).keptRound === '00', 'quick noise should use floor 1.0 with identical scores');
-  ok('quick 00b recheck + noise (decimal precision, kept round 00)');
+  ok('quick 00b recheck + noise (decimal precision, weighted overall_look, kept round 00)');
 
   // --- candidate 01: all 5 groups use 2 skills → every indicator 8.75 → keep → gate P1 blocks target until dismissed
   const prep01 = cli(['prepare', dir, '01', '--evidence', ev01]);
@@ -780,12 +851,14 @@ function scenarioQuickMode() {
   const exp01 = cli(['expand', dir, '01']);
   assert(exp01.skillTasks.length === 10, 'candidate quick round should create 10 independent skill tasks (5 groups × 2 skills)');
   writeQuickSkillResults(exp01.skillTasks, { high: 9, low: 8.5, singleScore: 8.5, suggestionFor: (crit, skill) => `تحسين ${skill} لمؤشر ${crit}` });
+  fillOverall(dir, '01', 9);
   const ing01 = cli(['ingest', dir, '01']);
-  assert(ing01.complete === true && ing01.headline === 8.75, `candidate quick headline expected 8.75, got ${ing01.headline}`);
+  // all 9 panel indicators 8.75 + overall_look 9 → weighted (2×9 + 9×8.75)/11 = 8.795 → 8.8
+  assert(ing01.complete === true && ing01.headline === 8.8, `candidate quick headline expected 8.8, got ${ing01.headline}`);
   const dec01 = cli(['decide', dir, '01', '--changes', 'إصلاحات الوضع السريع']);
   assert(dec01.outcome === 'keep' && dec01.computedOutcome === 'keep', 'quick candidate with all indicators improved should be kept');
   const diff01 = read(pj(dir, 'rounds', 'round-01', 'decision.json')).diff;
-  assert(diff01.seatDeltas.length === 5 && diff01.regressions.length === 0 && diff01.improvements.length === 10, 'quick diff should compare the 5 judge units / 10 criteria');
+  assert(diff01.seatDeltas.length === 6 && diff01.regressions.length === 0 && diff01.improvements.length === 10, 'quick diff should compare the 5 group units + overall judge / 10 criteria');
   const qb = pj(tmp, 'quick-bp.json');
   write(qb, behaviorChecks());
   cli(['behavior', dir, '01', '--file', qb]);
@@ -795,18 +868,18 @@ function scenarioQuickMode() {
   const dismissedGate = cli(['dismiss', dir, '--round', '01', '--gate', 'A1', '--reason', 'مقبولة تجريبيًا بسبب موثّق']);
   assert(dismissedGate.ok && dismissedGate.dismissedGate.id === 'A1', 'dismiss --gate must record the documented dismissal');
   const target = cli(['target', dir, '01']);
-  assert(target.achieved === true && target.headline === 8.75 && target.gateBlockers.length === 0, 'quick target should be achieved after resolving/dismissing gate P1 finding');
-  ok('quick candidate round: diff/decide/behavior/target + P0/P1 gate blocker + dismiss --gate (decimal 8.75 achieved)');
+  assert(target.achieved === true && target.headline === 8.8 && target.gateBlockers.length === 0 && target.overallLook.mean === 9, 'quick target should be achieved after resolving/dismissing gate P1 finding');
+  ok('quick candidate round: diff/decide/behavior/target + P0/P1 gate blocker + dismiss --gate (weighted 8.8 achieved)');
 
   // --- quick report: meta.mode, 5 grouped judge units, per-skill detail + merged suggestions + auto-open tracking
   const rep = cli(['report', dir]);
   assert(rep.ok === true, 'quick report generation failed');
   const rdata = read(pj(dir, 'report', 'report-data.json'));
-  assert(rdata.meta.mode === 'quick' && rdata.seats.length === 5 && rdata.seats.every((s) => s.id.startsWith('q-skill-') && s.owns.length === 2), 'quick report should list 5 grouped indicator judges');
-  const rH = rdata.rounds.find((r) => r.round === '00').details['q-skill-hierarchy-layout'].scores.hierarchy;
+  assert(rdata.meta.mode === 'quick' && rdata.seats.length === 6 && rdata.seats.filter((s) => s.id.startsWith('q-skill-')).length === 5 && rdata.seats.filter((s) => s.kind === 'overall').length === 1, 'quick report should list 5 grouped indicator judges + 1 overall judge');
+  const rH = rdata.rounds.find((r) => r.round === '00').details['q-skill-layout-responsive'].scores.layout;
   assert(rH.bySkill.length === 2 && rH.mergedSuggestions.length === 1 && rH.mergedSuggestions[0].sources.length === 2, 'quick report detail must include all skill results + merged advice');
   assert(rdata.meta.achieved === true && fs.existsSync(pj(dir, 'report', 'index.html')), 'quick report should be achieved and static-output ready');
-  assert(rdata.meta.rubricVersion === '2.0' && rdata.rounds.every((r) => r.gate && r.gate.audit.score === 18 && r.gate.critique.score === 34), 'quick report must embed the shared quality gate per round');
+  assert(rdata.meta.rubricVersion === '3.0' && rdata.rounds.every((r) => r.gate && r.gate.audit.score === 18 && r.gate.critique.score === 34), 'quick report must embed the shared quality gate per round + rubric 3.0');
   assert(rdata.rounds.find((r) => r.round === '01').gate.critique.findings.length === 0 && rdata.rounds.find((r) => r.round === '00').gate.critique.findings.length === 0, 'gate structure must be present on all rounds');
   assert(rep.autoOpen === false && rep.shouldReopen === false, 'plain report should not auto-open when it was never opened');
   const repOpen = cli(['report', dir, '--open']);
@@ -825,10 +898,10 @@ function scenarioQuickMode() {
     seats: [{ id: 'img', kind: 'image', label: 'Image Judge', connector: 'subagent', compare: false }],
   }));
   const einit = cli(['init', edir, '--config', ekPath]);
-  assert(einit.mode === 'quick' && einit.activeSeats.length === 1, 'image quick init ok');
+  assert(einit.mode === 'quick' && einit.activeSeats.length === 2 && einit.activeSeats.some((s) => s.kind === 'image') && einit.activeSeats.some((s) => s.kind === 'overall'), 'image quick init ok (image panel + overall judge)');
   const eprep = cli(['prepare', edir, '00', '--evidence', ev00]);
-  assert(eprep.choiceTasks.length === 0 && eprep.scoreTasks.length === 5, 'image quick prepare should create 5 direct image judge tasks (2 indicators each)');
-  assert(eprep.scoreTasks.every((t) => t.criteria.length === 2 && t.model === 'provider-img/vision-model-x'), 'quick image tasks must carry 2 criteria and config.imageJudgeModel');
+  assert(eprep.choiceTasks.length === 0 && eprep.scoreTasks.length === 5, 'image quick prepare should create 5 direct image judge tasks (1–2 indicators each)');
+  assert(eprep.scoreTasks.every((t) => t.criteria.length >= 1 && t.criteria.length <= 2 && t.model === 'provider-img/vision-model-x'), 'quick image tasks must carry 1–2 criteria and config.imageJudgeModel');
   assert(cli(['progress', edir, '00']).phase === 'skills' && cli(['progress', edir, '00']).image.pending.length === 5, 'image quick progress should list 5 pending image judges');
   for (const t of eprep.scoreTasks) {
     const scores = {};
@@ -838,11 +911,12 @@ function scenarioQuickMode() {
       verdict: 'حكم صورة', topFixes: ['إصلاح'], blockers: [], gaps: [],
     });
   }
+  fillOverall(edir, '00', 8.5);
   const eing = cli(['ingest', edir, '00']);
-  assert(eing.complete === true && eing.headline === 8.5, 'image quick ingest should complete with 5 grouped image judges');
+  assert(eing.complete === true && eing.headline === 8.5, 'image quick ingest should complete with 5 grouped image judges + overall judge');
   const esum = read(pj(edir, 'rounds', 'round-00', 'summary.json'));
-  assert(esum.seats.length === 5 && esum.seats.every((s) => s.kind === 'image' && s.owns.length === 2), 'image quick summary should have 5 image judge units owning 2 indicators each');
-  ok('quick image panel: 5 independent image judges (2 indicators each)');
+  assert(esum.seats.length === 6 && esum.seats.filter((s) => s.kind === 'image').length === 5 && esum.seats.some((s) => s.kind === 'overall'), 'image quick summary should have 5 image judge units + 1 overall unit');
+  ok('quick image panel: 5 independent image judges (1–2 indicators each) + overall_look judge');
 
   // --- dual quick: grouped skill choice + independent skills + grouped image judges on the same 10 indicators
   const ddir = pj(tmp, 'councils', 'quick-dual');
@@ -866,24 +940,25 @@ function scenarioQuickMode() {
       verdict: 'حكم صورة', topFixes: ['إصلاح'], blockers: [], gaps: [],
     });
   }
+  fillOverall(ddir, '00', 9);
   const ding = cli(['ingest', ddir, '00']);
   const dsum = read(pj(ddir, 'rounds', 'round-00', 'summary.json'));
-  assert(ding.complete === true && dsum.seats.length === 10, 'dual quick summary should contain 5 skill + 5 image judge units');
-  assert(ding.headline === 8.75 && Math.abs(dsum.indicators.hierarchy.mean - 8.75) < 1e-9, 'dual quick indicator mean should average skill 8.5 and image 9.0 → 8.75');
+  assert(ding.complete === true && dsum.seats.length === 11, 'dual quick summary should contain 5 skill + 5 image judge units + 1 overall judge');
+  // overall_look 9 weighted ×2 with 9 panel criteria at 8.75 → (18 + 78.75)/11 = 8.795 → 8.8
+  assert(ding.headline === 8.8 && Math.abs(dsum.indicators.layout.mean - 8.75) < 1e-9, 'dual quick indicator mean should average skill 8.5 and image 9.0 → 8.75 (weighted headline 8.8)');
   assert(dsum.panels.skill.mean === 8.5 && dsum.panels.image.mean === 9, 'dual quick panels should report separate decimal means');
-  ok('quick dual panel: grouped skills + grouped images both judged per 2-indicator group with decimal means');
+  ok('quick dual panel: grouped skills + grouped images on the 9 panel indicators + overall_look (weighted)');
 
   // --- configurable grouping count: 3 per judge -> 4 groups (3,3,2,2); invalid 6 refused
   const k3dir = pj(tmp, 'councils', 'quick-k3');
   const k3cfg = pj(tmp, 'configs', 'quick-k3.json');
   write(k3cfg, quickConfig(proj, { slug: 'quick-k3', indicatorsPerJudge: 3 }));
   const k3init = cli(['init', k3dir, '--config', k3cfg]);
-  const CRITERIA_ALL = ['hierarchy', 'layout', 'typography', 'color_theme', 'consistency', 'behavior', 'affordance', 'copy_rtl', 'a11y', 'responsive'];
   const k3keys = k3init.quickGroups.flatMap((g) => g.criteria).sort();
-  assert(k3init.indicatorsPerJudge === 3 && k3init.quickGroups.length === 4, 'indicatorsPerJudge=3 should produce 4 groups');
-  assert(k3init.quickGroups.map((g) => g.criteria.length).sort().join(',') === '2,2,3,3', '3 per judge should balance groups as 3,3,2,2');
-  assert(JSON.stringify(k3keys) === JSON.stringify([...CRITERIA_ALL].sort()), 'k=3 groups must cover all 10 criteria exactly once');
-  assert(k3init.quickGroups[0].criteria.join(',') === 'hierarchy,layout,responsive', 'k=3 should keep hierarchy+layout+responsive together: ' + k3init.quickGroups[0].criteria.join(','));
+  assert(k3init.indicatorsPerJudge === 3 && k3init.quickGroups.length === 3, '9 panel indicators with k=3 should produce 3 groups');
+  assert(k3init.quickGroups.map((g) => g.criteria.length).sort().join(',') === '3,3,3', '3 per judge should balance groups as 3,3,3');
+  assert(JSON.stringify(k3keys) === JSON.stringify([...CRITERIA_PANEL].sort()), 'k=3 groups must cover all 9 panel criteria exactly once (overall_look is separate)');
+  assert(k3init.quickGroups[0].criteria.join(',') === 'layout,responsive,a11y', 'k=3 should group layout+responsive+a11y together: ' + k3init.quickGroups[0].criteria.join(','));
   const badDir = pj(tmp, 'councils', 'quick-bad-k');
   const badCfg = pj(tmp, 'configs', 'quick-bad-k.json');
   write(badCfg, quickConfig(proj, { slug: 'quick-bad-k', indicatorsPerJudge: 6 }));
@@ -934,7 +1009,7 @@ function superImageResult(seatId, base, compare = null) {
     ...(compare ? { compare } : {}),
   };
 }
-const CRITERIA_ALL_SELFTEST = ['hierarchy', 'layout', 'typography', 'color_theme', 'consistency', 'behavior', 'affordance', 'copy_rtl', 'a11y', 'responsive'];
+const CRITERIA_ALL_SELFTEST = CRITERIA_PANEL;
 
 function scenarioSuperQuick() {
   const proj = makeProject('shop-super');
@@ -965,8 +1040,9 @@ function scenarioSuperQuick() {
   const init = cli(['init', dir, '--config', cfgPath]);
   assert(init.mode === 'quick' && init.quickVariant === 'super' && init.superQuickJudges === 1, 'init should expose Super Quick variant + judges');
   assert(JSON.stringify(init.superQuickSkills) === JSON.stringify(['ui-polish', 'allyward']), 'init should expose the configured superQuickSkills bundle');
-  assert(init.activeSeats.length === 1 && init.activeSeats[0].id === 'sq-skill-1' && init.activeSeats[0].owns.length === 10, 'Super Quick skill panel should produce 1 comprehensive seat owning all 10 indicators');
-  assert(!init.quickGroups && !!init.superQuickNote, 'Super Quick init should not expose grouped quick tasks');
+  const sqSkillSeat = init.activeSeats.find((s) => s.id === 'sq-skill-1');
+  assert(init.activeSeats.length === 2 && sqSkillSeat && sqSkillSeat.owns.length === 9 && init.activeSeats.some((s) => s.kind === 'overall'), 'Super Quick skill panel should produce 1 comprehensive seat owning the 9 panel indicators + 1 overall_look judge');
+  assert(!init.quickGroups && !!init.superQuickNote && init.overallSeats.length === 1, 'Super Quick init should not expose grouped quick tasks and should expose overall seats');
 
   const prep00 = cli(['prepare', dir, '00', '--evidence', ev00]);
   assert(prep00.mode === 'quick' && prep00.quickVariant === 'super', 'super prepare should report quickVariant super');
@@ -977,15 +1053,17 @@ function scenarioSuperQuick() {
   assert(!/\{\{[A-Z_]+\}\}/.test(sqTask) && sqTask.includes('استثناء العزل') && sqTask.includes('ui-polish') && sqTask.includes('allyward') && sqTask.includes('impeccable'), 'super skill task must load the fixed bundle + impeccable with the isolation exception and no placeholders');
   assert(fs.existsSync(pj(sqPkg, 'impeccable', 'gate.json')), 'gate auto-attached/copied into super skill package');
   const prog0 = cli(['progress', dir, '00']);
-  assert(prog0.quickVariant === 'super' && prog0.scores.pending.length === 1 && prog0.compare.total === 0, 'super progress should list the 1 pending comprehensive judge');
+  assert(prog0.quickVariant === 'super' && prog0.scores.pending.length === 2 && prog0.scores.pending.some((p) => p.kind === 'overall') && prog0.compare.total === 0, 'super progress should list the pending comprehensive judge + overall judge');
   const expErr = cli(['expand', dir, '00'], true);
   assert(/expand/.test(expErr.err), 'expand must be refused for Super Quick');
 
   write(prep00.scoreTasks[0].output, superSkillResult('sq-skill-1', 7.5));
+  fillOverall(dir, '00', 7.5);
+  assert(prep00.overallSeats.length === 1 && prep00.overallSeats[0].seat === 'ov-1' && prep00.overallPending === true, 'super prepare should list the pending overall_look judge package');
   const ing0 = cli(['ingest', dir, '00']);
   assert(ing0.complete === true && ing0.headline === 7.5 && ing0.quickVariant === 'super', 'super quick 00 ingest should complete with headline 7.5');
   const sum0 = read(pj(dir, 'rounds', 'round-00', 'summary.json'));
-  assert(sum0.seats.length === 1 && sum0.seats[0].owns.length === 10 && sum0.quickVariant === 'super', 'super summary should have 1 seat owning all 10 indicators');
+  assert(sum0.seats.length === 2 && sum0.seats.find((s) => s.id === 'sq-skill-1').owns.length === 9 && sum0.seats.find((s) => s.kind === 'overall').owns[0] === 'overall_look' && sum0.quickVariant === 'super', 'super summary should have 1 comprehensive seat (9 panel indicators) + 1 overall_look seat');
 
   const measFile = pj(tmp, 'super-a11y.json');
   write(measFile, { source: 'selftest', checks: [{ area: 'contrast', item: 'CTA', result: 'pass', evidence: '4.8:1' }] });
@@ -995,7 +1073,9 @@ function scenarioSuperQuick() {
   const prep00b = cli(['prepare', dir, '00b']);
   assert(prep00b.scoreTasks.length === 1 && prep00b.scoreTasks[0].seat === 'sq-skill-1', '00b should create fresh super judge package');
   assert(fs.existsSync(pj(prep00b.scoreTasks[0].packageDir, 'measured', 'a11y.json')) && fs.existsSync(pj(prep00b.scoreTasks[0].packageDir, 'impeccable', 'gate.json')), '00b super package must inherit measured + gate from 00');
+  assert(fs.existsSync(pj(read(pj(dir, 'rounds', 'round-00b', 'round.json')).packages['ov-1'].dir, 'measured', 'a11y.json')), '00b overall_look package must inherit measured evidence');
   write(prep00b.scoreTasks[0].output, superSkillResult('sq-skill-1', 7.5));
+  fillOverall(dir, '00b', 7.5);
   const ingB = cli(['ingest', dir, '00b']);
   assert(ingB.complete === true && ingB.headline === 7.5, 'super quick 00b ingest should match 00');
   const nz = cli(['noise', dir]);
@@ -1007,6 +1087,7 @@ function scenarioSuperQuick() {
   const st01 = cli(['status', dir]);
   assert(st01.stage === 'candidate-judging' && st01.inProgress.quickVariant === 'super', 'status should show super candidate judging with the pending comprehensive judge');
   write(prep01.scoreTasks[0].output, superSkillResult('sq-skill-1', 8.5));
+  fillOverall(dir, '01', 8.5);
   const ing01 = cli(['ingest', dir, '01']);
   assert(ing01.complete === true && ing01.headline === 8.5, 'super candidate ingest should complete at 8.5');
   const dec01 = cli(['decide', dir, '01', '--changes', 'إصلاحات Super Quick']);
@@ -1020,10 +1101,11 @@ function scenarioSuperQuick() {
   const rep = cli(['report', dir]);
   assert(rep.ok === true, 'super quick report generation failed');
   const rdata = read(pj(dir, 'report', 'report-data.json'));
-  assert(rdata.meta.mode === 'quick' && rdata.meta.quickVariant === 'super' && rdata.meta.superQuick.judges === 1, 'super report meta should expose quickVariant super + judges');
-  assert(rdata.seats.length === 1 && rdata.seats[0].id === 'sq-skill-1' && rdata.seats[0].owns.length === 10, 'super report should list 1 comprehensive skill judge owning all 10 indicators');
+  assert(rdata.meta.mode === 'quick' && rdata.meta.quickVariant === 'super' && rdata.meta.superQuick.judges === 1 && rdata.meta.overallJudges === 1, 'super report meta should expose quickVariant super + judges');
+  assert(rdata.seats.length === 2 && rdata.seats.find((s) => s.id === 'sq-skill-1').owns.length === 9 && rdata.seats.some((s) => s.kind === 'overall' && s.owns[0] === 'overall_look'), 'super report should list 1 comprehensive skill judge (9 panel indicators) + 1 overall judge');
   const d01 = rdata.rounds.find((r) => r.round === '01').details['sq-skill-1'];
-  assert(Object.keys(d01.scores).length === 10 && !d01.scores.hierarchy.bySkill, 'super report detail should show plain per-criterion scores (no per-skill breakdown)');
+  const dOv01 = rdata.rounds.find((r) => r.round === '01').details['ov-1'];
+  assert(Object.keys(d01.scores).length === 9 && !d01.scores.layout.bySkill && dOv01.scores.overall_look.score === 8.5, 'super report detail should show plain per-criterion scores for the 9 panel indicators + overall_look detail');
   ok('super quick skill panel: 1 call/eval, fixed bundle, baseline double + noise, keep + target + report');
 
   // --- image panel: 1 image call embeds the blind A/B compare; missing compare is rejected until supplied
@@ -1035,16 +1117,19 @@ function scenarioSuperQuick() {
     seats: [{ id: 'img', kind: 'image', label: 'Image Judge', connector: 'subagent', compare: true }],
   }));
   const iinit = cli(['init', idir, '--config', ikPath]);
-  assert(iinit.activeSeats.length === 1 && iinit.activeSeats[0].id === 'sq-image-1' && iinit.activeSeats[0].compare === true, 'super image panel should produce 1 comprehensive image seat with compare');
+  const iSeat = iinit.activeSeats.find((s) => s.id === 'sq-image-1');
+  assert(iinit.activeSeats.length === 2 && iSeat && iSeat.compare === true && iinit.activeSeats.some((s) => s.kind === 'overall'), 'super image panel should produce 1 comprehensive image seat with compare + 1 overall judge');
   const iprep00 = cli(['prepare', idir, '00', '--evidence', ev00]);
   assert(iprep00.scoreTasks.length === 1 && iprep00.scoreTasks[0].model === 'provider-img/vision-model-x' && iprep00.compareEmbedded === false, 'super image baseline should create 1 image task with imageJudgeModel and no compare');
   const iTask00 = fs.readFileSync(iprep00.scoreTasks[0].task, 'utf8');
   assert(!/\{\{[A-Z_]+\}\}/.test(iTask00) && iTask00.includes('مش مطلوبة') && !iTask00.includes('"compare": {'), 'baseline image super task must say compare is not required and have no placeholders');
   write(iprep00.scoreTasks[0].output, superImageResult('sq-image-1', 8));
+  fillOverall(idir, '00', 8);
   const iing0 = cli(['ingest', idir, '00']);
   assert(iing0.complete === true && iing0.headline === 8 && iing0.compare === null, 'super image baseline ingest should complete without compare');
   const iprep00b = cli(['prepare', idir, '00b']);
   write(iprep00b.scoreTasks[0].output, superImageResult('sq-image-1', 8));
+  fillOverall(idir, '00b', 8);
   const iingB = cli(['ingest', idir, '00b']);
   assert(iingB.complete === true, 'super image 00b ingest ok');
   cli(['noise', idir]);
@@ -1063,13 +1148,14 @@ function scenarioSuperQuick() {
   const ingMissing = cli(['ingest', idir, '01']);
   assert(ingMissing.complete === false && /compare/.test(JSON.stringify(ingMissing.pending)), 'super image result without compare must stay pending');
   const iProg01 = cli(['progress', idir, '01']);
-  assert(iProg01.compare.total === 1 && iProg01.compare.pending.length === 1, 'super image progress should track the embedded compare requirement');
+  assert(iProg01.compare.total === 1 && iProg01.compare.pending.length === 1 && iProg01.scores.pending.some((p) => p.kind === 'overall'), 'super image progress should track the embedded compare requirement + pending overall judge');
   // supply compare choosing the candidate letter
   const candLetter = cmpKey.A === 'candidate' ? 'A' : 'B';
   write(iprep01.scoreTasks[0].output, superImageResult('sq-image-1', 8.5, {
     pick: candLetter, confidence: 'high', reason: 'النسخة الجديدة أوضح',
-    perCriterion: { hierarchy: { winner: candLetter, why: 'أوضح' } },
+    perCriterion: { layout: { winner: candLetter, why: 'أوضح' } },
   }));
+  fillOverall(idir, '01', 8.5);
   const iing01 = cli(['ingest', idir, '01']);
   assert(iing01.complete === true && iing01.headline === 8.5 && iing01.compare && iing01.compare.majorityCandidate === true && iing01.compare.total === 1, 'super image embedded compare should resolve to candidate majority');
   const idec = cli(['decide', idir, '01', '--changes', 'إصلاحات صور']);
@@ -1085,39 +1171,129 @@ function scenarioSuperQuick() {
     seats: [{ id: 'img', kind: 'image', label: 'Image Judge', connector: 'subagent', compare: false }, ...quickConfig(proj).seats],
   }));
   const dinit = cli(['init', ddir, '--config', dkPath]);
-  assert(dinit.activeSeats.length === 4 && dinit.activeSeats.filter((s) => s.kind === 'skill').length === 2 && dinit.activeSeats.filter((s) => s.kind === 'image').length === 2, 'super dual with judges=2 should produce 2 skill + 2 image comprehensive seats');
+  assert(dinit.activeSeats.length === 5 && dinit.activeSeats.filter((s) => s.kind === 'skill').length === 2 && dinit.activeSeats.filter((s) => s.kind === 'image').length === 2 && dinit.activeSeats.filter((s) => s.kind === 'overall').length === 1, 'super dual with judges=2 should produce 2 skill + 2 image comprehensive seats + 1 overall judge');
   const dprep = cli(['prepare', ddir, '00', '--evidence', ev00]);
-  assert(dprep.scoreTasks.length === 4 && dprep.callsPerEvaluation.skill === 2 && dprep.callsPerEvaluation.image === 2, 'super dual should create 4 tasks (2 per panel)');
+  assert(dprep.scoreTasks.length === 4 && dprep.callsPerEvaluation.skill === 2 && dprep.callsPerEvaluation.image === 2 && dprep.callsPerEvaluation.overall === 1 && dprep.callsPerEvaluation.total === 5, 'super dual should create 4 panel tasks + 1 overall judge task');
   assert(dprep.scoreTasks.filter((t) => t.kind === 'skill').every((t) => t.model === 'opencode-go/deepseek-v4.1-flash') && dprep.scoreTasks.filter((t) => t.kind === 'image').every((t) => t.model === 'provider-img/vision-model-x'), 'super dual tasks must use judgeModel for skills and imageJudgeModel for images');
   for (const t of dprep.scoreTasks) {
     if (t.kind === 'skill') write(t.output, superSkillResult(t.seat, 8));
     else write(t.output, superImageResult(t.seat, 9));
   }
+  fillOverall(ddir, '00', 8.5);
   const ding = cli(['ingest', ddir, '00']);
   const dsum = read(pj(ddir, 'rounds', 'round-00', 'summary.json'));
-  assert(ding.complete === true && dsum.seats.length === 4 && dsum.seats.every((s) => s.owns.length === 10), 'super dual summary should contain 4 comprehensive seats each owning 10 indicators');
-  assert(dsum.panels.skill.mean === 8 && dsum.panels.image.mean === 9 && ding.headline === 8.5, 'super dual panels should average the 2 judges per panel independently');
-  ok('super quick dual panel: superQuickJudges=2 → 2 calls per panel (4 total), each judge scores all 10 indicators');
+  assert(ding.complete === true && dsum.seats.length === 5 && dsum.seats.filter((s) => s.kind !== 'overall').every((s) => s.owns.length === 9) && dsum.seats.some((s) => s.kind === 'overall'), 'super dual summary should contain 4 comprehensive seats (9 panel indicators each) + 1 overall judge');
+  assert(dsum.panels.skill.mean === 8 && dsum.panels.image.mean === 9 && ding.headline === 8.5, 'super dual panels should average the 2 judges per panel independently (weighted overall 8.5)');
+  ok('super quick dual panel: superQuickJudges=2 → 2 calls per panel + overall judge (5 total), each comprehensive judge scores the 9 panel indicators');
 
   // --- fixbrief: compile the complete worker prompt (all judge notes/suggestions/rubric/gate/measured/verification)
   attachGate(dir, '01', [{ id: 'GX1', severity: 'P1', source: 'critique', heuristic: 2, where: 'src/X.vue:1', what: 'مشكلة تجريبية في التباين', fix: 'ارفع التباين' }]);
   const behFail = pj(tmp, 'super-beh-fail.json');
   write(behFail, { source: 'selftest', checks: [{ area: 'slider', item: 'touch-action', result: 'fail', evidence: 'auto' }] });
   cli(['measure', dir, '01', '--kind', 'behavior', '--file', behFail]);
-  const fb = cli(['fixbrief', dir, '01', '--worker', 'A', '--criteria', 'hierarchy,layout', '--no-commits']);
-  assert(fb.ok === true && fb.round === '01' && fb.worker === 'A' && JSON.stringify(fb.criteria) === JSON.stringify(['hierarchy', 'layout']), 'fixbrief should honor round/worker/criteria flags');
+  const fbDefault = cli(['fixbrief', dir, '01', '--worker', 'W', '--no-commits']);
+  assert(fbDefault.ok === true && fbDefault.role === 'worker' && fbDefault.criteria.length === 9 && !fbDefault.criteria.includes('overall_look'), 'default worker fixbrief should cover the 9 panel indicators (overall_look is handled by the Lead)');
+  const fb = cli(['fixbrief', dir, '01', '--worker', 'A', '--criteria', 'layout,typography', '--no-commits']);
+  assert(fb.ok === true && fb.round === '01' && fb.worker === 'A' && JSON.stringify(fb.criteria) === JSON.stringify(['layout', 'typography']), 'fixbrief should honor round/worker/criteria flags');
   assert(fb.counts.criteria === 2 && fb.counts.notes >= 2 && fb.counts.suggestions >= 2 && fb.counts.gateP0P1 === 1, 'fixbrief should report scope + collected notes/suggestions/gate blockers');
   assert(fs.existsSync(fb.promptFile) && fs.existsSync(fb.feedbackFile), 'fixbrief should write prompt + feedback files');
   const fbt = fs.readFileSync(fb.promptFile, 'utf8');
   assert(fbt.startsWith('# 🎯 Worker Execution Prompt') && fbt.includes('## 🎯 الهدف (Goal)') && fbt.includes('Checklist Done/Not done'), 'worker prompt must start with Goal + define completion checklist');
-  assert(fbt.includes('`hierarchy`') && fbt.includes('`layout`') && !fbt.includes('### 2.1 `a11y`'), 'worker prompt should include only the requested criteria');
-  assert(fbt.includes('اقتراح sq-skill-1 لـ hierarchy') && fbt.includes('ملاحظة sq-skill-1 على layout'), 'worker prompt must carry full judge notes/suggestions verbatim');
+  assert(fbt.includes('`layout`') && fbt.includes('`typography`') && !fbt.includes('### 2.1 `a11y`') && !fbt.includes('### 2.1 `overall_look`'), 'worker prompt should include only the requested criteria');
+  assert(fbt.includes('اقتراح sq-skill-1 لـ layout') && fbt.includes('ملاحظة sq-skill-1 على typography'), 'worker prompt must carry full judge notes/suggestions verbatim');
   assert(fbt.includes('Anchors') && fbt.includes('يسأل عن') && fbt.includes('دليل مطلوب'), 'worker prompt must embed the full rubric section for its criteria');
   assert(fbt.includes('GX1') && fbt.includes('مشكلة تجريبية في التباين') && fbt.includes('ارفع التباين'), 'worker prompt must embed open gate findings with fix + where');
   assert(fbt.includes('[fail] slider — touch-action'), 'worker prompt must embed failing measured evidence');
   assert(fbt.includes('ممنوع git commit') && fbt.includes('impeccable') && fbt.includes('craft-floor.md'), 'worker prompt must carry commit policy + mandatory impeccable/craft-floor');
   assert(fbt.includes('prefers-reduced-motion') && fbt.includes('الوضع الحالي'), 'worker prompt must expose overrides + current weak/strong context');
-  ok('fixbrief: self-contained worker prompt (full notes + rubric + gate findings + measured failures + verification + rules)');
+  const lead = cli(['fixbrief', dir, '01', '--role', 'overall-lead', '--no-commits']);
+  assert(lead.ok === true && lead.role === 'overall-lead' && lead.criteria.length === 10 && lead.criteria[0] === 'overall_look', 'overall-lead fixbrief should cover all 10 criteria including overall_look first');
+  const leadt = fs.readFileSync(lead.promptFile, 'utf8');
+  assert(leadt.startsWith('# 🎯 Overall Look Lead') && leadt.includes('`overall_look`') && leadt.includes('(×2)') && leadt.includes('impeccable فقط') && leadt.includes('ممنوع تحميل مهارات تخصصية'), 'overall lead prompt must be tailored around overall_look + Impeccable-only rule');
+  assert(leadt.includes('اقتراح الشكل العام') && leadt.includes('اقتراح sq-skill-1 لـ layout') && leadt.includes('بعد الـ workers العاديين'), 'overall lead prompt must contain all indicators notes + run after regular workers');
+  ok('fixbrief: self-contained worker prompt (full notes + rubric + gate findings + measured failures + verification + rules) + Overall Look Lead prompt');
+}
+
+// ===========================================================================
+// Scenario 6 — UI pattern library + patternGaps + Grilling approvals in fixbrief
+// ===========================================================================
+function scenarioPatternPatterns() {
+  const refs = pj(HERE, '..', 'references');
+  const lib = read(pj(refs, 'ui-pattern-library.json'));
+  assert(lib.schema === 'oumara-ui-rating/ui-pattern-library@1' && lib.version === '1.0.0', 'pattern library should expose schema + version');
+  assert(lib.patterns.length >= 300 && lib.categories.length >= 20, `pattern library should have >=300 patterns in >=20 categories (got ${lib.patterns.length}/${lib.categories.length})`);
+  const catIds = new Set(lib.categories.map((c) => c.id));
+  const ids = new Set();
+  let mustCount = 0;
+  for (const p of lib.patterns) {
+    assert(p.id && !ids.has(p.id), `pattern id must be unique: ${p.id}`);
+    ids.add(p.id);
+    assert(p.nameAr && p.nameEn && catIds.has(p.category) && p.usage && p.expectedPlacement && p.expectedBehavior && p.verification, `pattern ${p.id} is missing required fields`);
+    assert(['must', 'standard', 'optional'].includes(p.criticality), `pattern ${p.id} has invalid criticality`);
+    assert(Array.isArray(p.indicators) && p.indicators.length > 0 && p.indicators.every((k) => CRITERIA_ALL.includes(k)), `pattern ${p.id} must map to rubric indicators`);
+    if (p.criticality === 'must') mustCount++;
+  }
+  for (const c of lib.categories) assert(lib.patterns.some((p) => p.category === c.id), `category ${c.id} has no patterns`);
+  const topMd = fs.readFileSync(pj(refs, 'ui-patterns-top.md'), 'utf8');
+  const fullMd = fs.readFileSync(pj(refs, 'ui-pattern-library.md'), 'utf8');
+  assert(topMd.includes(`(${mustCount} نمط حرج`) && fullMd.includes(lib.patterns[0].id) && fullMd.includes(lib.sources[0].url), 'generated pattern docs must be in sync with the JSON library (run pattern-library-doc.mjs)');
+  ok(`pattern library: ${lib.patterns.length} patterns / ${lib.categories.length} categories / ${mustCount} must — unique ids, required fields, rubric mapping, docs in sync`);
+
+  // Flow: pattern library in skill + overall packages → patternGaps → ingest → patterns command → approvals → fixbrief
+  const proj = makeProject('shop-patterns');
+  const ev = makeEvidence('pat-00', [[20, 40, 70], [50, 70, 100]]);
+  const dir = pj(tmp, 'councils', 'pat-skill');
+  const cfgPath = pj(tmp, 'configs', 'pat-skill.json');
+  write(cfgPath, quickConfig(proj, { slug: 'pat-skill', quickVariant: 'super', superQuickJudges: 1, superQuickSkills: ['ui-polish'] }));
+  cli(['init', dir, '--config', cfgPath]);
+  const prep = cli(['prepare', dir, '00', '--evidence', ev]);
+  const pkg = prep.scoreTasks[0].packageDir;
+  assert(fs.existsSync(pj(pkg, 'patterns', 'ui-patterns-top.md')) && fs.existsSync(pj(pkg, 'patterns', 'ui-pattern-library.json')), 'pattern library files must be copied into isolated skill judge packages');
+  const skillTask = fs.readFileSync(prep.scoreTasks[0].task, 'utf8');
+  assert(!/\{\{[A-Z_]+\}\}/.test(skillTask) && skillTask.includes('مكتبة أنماط الواجهات') && skillTask.includes('ui-patterns-top.md') && skillTask.includes('patternGaps'), 'skill judge task must require pattern-library review + patternGaps');
+
+  const sres = superSkillResult('sq-skill-1', 7.5);
+  sres.patternGaps = [
+    { patternId: 'theme-toggle', title: 'مبدل الثيم وسط المحتوى', status: 'misplaced', where: 'f02.png · src/Theme.vue:10', why: 'المستخدم مش هيلاقيه', suggestion: 'انقله لهيدر كأيقونة', severity: 'P1', indicator: 'affordance' },
+    { patternId: 'mobile-menu-toggle', title: 'قائمة الموبايل بدون زر إغلاق', status: 'wrong-behavior', where: 'f01.png', why: 'مش عارف يقفل القائمة', suggestion: 'ضيف زر إغلاق', severity: 'P1', indicator: 'affordance' },
+    { patternId: 'footer-links', title: 'روابط الفوتر ناقصة', status: 'missing', where: 'f03.png', why: 'مفيش وصول للسياسات', suggestion: 'ضيف روابط الفوتر', severity: 'P2', indicator: 'layout' },
+  ];
+  write(prep.scoreTasks[0].output, sres);
+
+  const ovMeta = read(pj(dir, 'rounds', 'round-00', 'round.json'));
+  assert(fs.existsSync(pj(ovMeta.packages['ov-1'].dir, 'patterns', 'ui-patterns-top.md')), 'overall judge package must include the pattern library');
+  const ov = cli(['overall', dir, '00']);
+  const ovTask = fs.readFileSync(ov.overallTasks[0].task, 'utf8');
+  assert(!/\{\{[A-Z_]+\}\}/.test(ovTask) && ovTask.includes('أرقام وملاحظات المؤشرات التانية في نفس الجولة (inline)') && ovTask.includes('اقتراح sq-skill-1 لـ affordance') && ovTask.includes('patternGaps'), 'overall judge task must inline the other-indicators feedback + require patternGaps');
+  write(ov.overallTasks[0].output, overallResult('ov-1', 7.5, {
+    patternGaps: [{ patternId: 'menu-button', title: 'مشكلة قائمة إضافية', status: 'missing', where: 'f04.png', why: 'مش واضح', suggestion: 'وضّح القائمة', severity: 'P2', indicator: 'overall_look' }],
+  }));
+  const ing = cli(['ingest', dir, '00']);
+  assert(ing.complete === true, 'pattern scenario ingest should complete');
+  const sum = read(pj(dir, 'rounds', 'round-00', 'summary.json'));
+  assert(Array.isArray(sum.patternGaps) && sum.patternGaps.length === 4, `summary should aggregate patternGaps from skill + overall judges (got ${sum.patternGaps && sum.patternGaps.length})`);
+  const detail = read(pj(dir, 'rounds', 'round-00', 'judges', 'sq-skill-1.json'));
+  assert(detail.patternGaps.length === 3, 'judge detail should persist patternGaps');
+
+  const pats = cli(['patterns', dir, '00']);
+  assert(pats.ok === true && pats.counts.total === 4 && pats.counts.pending === 4, 'patterns command should merge patternGaps into proposals');
+  const p1s = pats.proposals.filter((p) => p.severity === 'P1');
+  const footerP = pats.proposals.find((p) => p.patternId === 'footer-links');
+  const menuP = pats.proposals.find((p) => p.patternId === 'menu-button');
+  assert(p1s.length === 2 && p1s.every((p) => p.recommended && p.decision === 'pending') && pats.proposals[0].severity === 'P1', 'patterns proposals should be ranked P1-first with recommendation + pending decision');
+  const ap = cli(['patterns', dir, '00', '--approve', p1s.map((p) => p.id).join(','), '--reject', menuP.id, '--note', 'موافق على إصلاح الأدوات العامة']);
+  assert(ap.counts.approved === 2 && ap.counts.rejected === 1 && ap.counts.pending === 1, 'patterns decisions should record approve/reject counts');
+  const bad = cli(['patterns', dir, '00', '--approve', 'PG999'], true);
+  assert(/غير موجود/.test(bad.err), 'patterns should reject unknown proposal ids');
+
+  const fb = cli(['fixbrief', dir, '00', '--worker', 'W', '--criteria', 'affordance,layout', '--no-commits']);
+  const fbt = fs.readFileSync(fb.promptFile, 'utf8');
+  assert(fbt.includes('إصلاحات مكتبة الأنماط المعتمدة من المستخدم') && fbt.includes('مبدل الثيم وسط المحتوى') && fbt.includes('قائمة الموبايل بدون زر إغلاق'), 'fixbrief worker prompt must include user-approved patterns matching its criteria');
+  assert(fbt.includes('مقترحات مكتبة أنماط لسه بانتظار موافقة المستخدم') && fbt.includes('روابط الفوتر ناقصة') && !fbt.includes('مشكلة قائمة إضافية'), 'fixbrief must keep pending patterns listed as waiting and exclude rejected ones');
+  const lead = cli(['fixbrief', dir, '00', '--role', 'overall-lead', '--no-commits']);
+  const leadt = fs.readFileSync(lead.promptFile, 'utf8');
+  assert(leadt.includes('مبدل الثيم وسط المحتوى') && leadt.includes('قائمة الموبايل بدون زر إغلاق') && leadt.includes('بانتظار قرار المستخدم') && leadt.includes('روابط الفوتر ناقصة') && !leadt.includes('مشكلة قائمة إضافية'), 'overall lead prompt must include approved patterns across all indicators, list pending ones as waiting, and exclude rejected ones');
+  ok('patternGaps flow: library in judge packages → inline overall feedback → summary aggregation → patterns approvals → fixbrief worker/Lead injection');
 }
 
 // ---------- driver ----------
@@ -1134,6 +1310,7 @@ try {
   scenarioResumeAndExisting();
   scenarioQuickMode();
   scenarioSuperQuick();
+  scenarioPatternPatterns();
   console.log(`\nSELFTEST PASSED (${checks} checks)`);
 } catch (e) {
   console.error(`\nSELFTEST FAILED: ${e && e.message ? e.message : String(e)}`);

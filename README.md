@@ -17,33 +17,37 @@
 
 ## أوضاع الحكم: العميق (deep) والسريع (quick) و**Super Quick**
 
-المهارة بتسألك في الأول تختار وضع الحكم وتشرحلك الفرق. كل الأوضاع فيها نفس **10 مؤشرات ثابتة**، ونفس بوابة impeccable وdouble baseline والضوضاء و`decide` وBehavior pass والهدف المركّب، وكلها شغالة للجان: **المهارات** و**الصور** و**المزدوجة (dual)**.
+المهارة بتسألك في الأول تختار وضع الحكم وتشرحلك الفرق. كل الأوضاع فيها نفس **10 مؤشرات ثابتة (Rubric 3.0)**، ونفس بوابة impeccable وdouble baseline والضوضاء و`decide` وBehavior pass والهدف المركّب، وكلها شغالة للجان: **المهارات** و**الصور** و**المزدوجة (dual)**.
+
+> **Rubric 3.0 — أهم تغييرين:** (1) مؤشر أساسي جديد **`overall_look` — الشكل العام** وزنه **×2** في المتوسط: `(2×overall_look + مجموع الـ9 مؤشرات) ÷ 11`، وبيقيّمه **حاكم/حكام شكل عام مستقلين (impeccable فقط)** بعد الحكام العاديين — بيشوفوا الصور الكاملة + الكود + أرقام وملاحظات المؤشرات التانية في نفس الجولة. (2) **`hierarchy` + `layout` اندمجوا** في مؤشر واحد **`layout` — التخطيط والتسلسل البصري** عشان يفضل العدد 10. وفي `dual` لازم `overall_look` نفسه ≥ الهدف. **المجالس القديمة (rubric 2.0) مش هتستكمل** — لازم مجلس/نسخة جديدة بـ baseline مزدوج جديد.
 
 | | الوضع العميق `"mode": "deep"` (الافتراضي) | الوضع السريع `"mode": "quick"` (`quickVariant: "standard"`) | **Super Quick** `"mode": "quick"` + `"quickVariant": "super"` |
 |---|---|---|---|
-| **الحكام** | 3–5 كراسي لكل لجنة؛ كل كرسي بيملك مجموعة مؤشرات ويحمّل كل مهاراته مرة واحدة ويطلع حكم واحد لكل مؤشر | كل حاكم بيشتغل على **مجموعة مؤشرات (2 افتراضيًا؛ من 2 لـ 5)**. في المهارات بيسأل **مرة واحدة في الجولة** وبعدها كل مهارة تجاوب في **طلب مستقل معزول**؛ وفي الصور حاكم صورة مستقل لكل مجموعة | **حاكم/حكام شاملين لكل لجنة**: `superQuickJudges` من 1 لـ 3 (الافتراضي **1** أسرع). كل واحد يقيّم **العشرة مؤشرات في نداء واحد** بالحزمة الثابتة + impeccable؛ **مفيش choice/expand** ولا طلبات مهارات منفصلة؛ الصور بتعمل **مقارنة A/B العمياء جوه نفس النداء** |
-| **نداءات الحكم لكل تقييم** | 3–5 لكل لجنة | 5 اختيار + طلب لكل (مجموعة × مهارة مختارة) للمهارات؛ 5 للصور | **1 لكل لجنة** (افتراضي)؛ dual = 2 (1 مهارة + 1 صورة)؛ × `superQuickJudges` لو زاد |
-| **الدرجة** | درجة الكرسي لكل مؤشر (خطوات 0.5) | **متوسط عشري** (منزلتين) لدرجات المهارات المستقلة لكل مؤشر | لكل مؤشر: متوسط درجات الحكام الشاملين (منزلتين؛ مع حاكم واحد = درجته) |
-| **النصائح/التقرير** | مصفوفة حكام × مؤشرات | كارت لكل حاكم مجموعة (نتائج المهارات المستقلة + النصائح المدموجة)، ومصفوفة **مؤشرات × مهارات مستقلة** | شيبس «Super Quick» + كارت لكل حاكم شامل فيه العشرة مؤشرات (بدون تفصيل لكل مهارة)، ومصفوفة **حكام × مؤشرات** |
+| **الحكام** | 3–5 كراسي لكل لجنة؛ كل كرسي بيملك مجموعة من الـ9 مؤشرات ويحمّل كل مهاراته مرة واحدة ويطلع حكم واحد لكل مؤشر **+ حاكم/حكام الشكل العام بعده** | كل حاكم بيشتغل على **مجموعة مؤشرات (2 افتراضيًا؛ من 2 لـ 5)** من الـ9. في المهارات بيسأل **مرة واحدة في الجولة** وبعدها كل مهارة تجاوب في **طلب مستقل معزول**؛ وفي الصور حاكم صورة مستقل لكل مجموعة **+ حاكم/حكام الشكل العام** | **حاكم/حكام شاملين لكل لجنة**: `superQuickJudges` من 1 لـ 3 (الافتراضي **1** أسرع). كل واحد يقيّم **الـ9 مؤشرات في نداء واحد** بالحزمة الثابتة + impeccable؛ **مفيش choice/expand** ولا طلبات مهارات منفصلة؛ الصور بتعمل **مقارنة A/B العمياء جوه نفس النداء** + **حاكم/حكام الشكل العام نداء منفصل بعدهم** |
+| **نداءات الحكم لكل تقييم** | 3–5 لكل لجنة + `overallJudges` (افتراضي 1) | 5 اختيار + طلب لكل (مجموعة × مهارة مختارة) للمهارات؛ 5 للصور + `overallJudges` | **2 للجنة مهارات** (شامل + شكل عام)؛ **dual = 3** (1 مهارة + 1 صورة + شكل عام)؛ × `superQuickJudges` / `overallJudges` لو زادوا |
+| **الدرجة** | درجة الكرسي لكل مؤشر (خطوات 0.5) + `overall_look` من حاكمه | **متوسط عشري** (منزلتين) لدرجات المهارات المستقلة لكل مؤشر + `overall_look` منفصل | لكل مؤشر من الـ9: متوسط درجات الحكام الشاملين (منزلتين؛ مع حاكم واحد = درجته)؛ `overall_look` من حاكم/حكام الشكل العام |
+| **النصائح/التقرير** | مصفوفة حكام × مؤشرات + كارت الشكل العام + `patternGaps` | كارت لكل حاكم مجموعة (نتائج المهارات المستقلة + النصائح المدموجة)، ومصفوفة **مؤشرات × مهارات مستقلة** + كارت الشكل العام | شيبس «Super Quick» + كارت لكل حاكم شامل فيه الـ9 مؤشرات + كارت الشكل العام، ومصفوفة **حكام × مؤشرات** |
 | **مناسب لمين** | حكم خبير مدمج متعدد المهارات | شفافية كاملة لكل مهارة | **أقل عدد نداءات وأسرع baseline** مع الحفاظ على كل الثوابت — مثالي للتكرار السريع/المراجعات الخفيفة |
 
-**بعد ما تختار الوضع السريع (standard)**، المهارة بتسألك: «كل حاكم يشتغل على كام مؤشر مع بعض؟» — **الأفضل للدقة 2** (الافتراضي)، وممكن من 2 لـ 5. **لو اخترت Super Quick** بتسألك: «عدد الحكام الشاملين لكل لجنة؟» (**1 موصى به — أسرع** / 2 / 3) و«الحزمة الثابتة من المهارات؟» (الافتراضي: `ui-ux-pro-max` + `ui-polish` + `allyward` + `arabic-ui` + `impeccable` الإلزامية — وقابلة للتعديل). التفاصيل الكاملة في [`references/council-operations.md`](references/council-operations.md).
+**بعد ما تختار الوضع السريع (standard)**، المهارة بتسألك: «كل حاكم يشتغل على كام مؤشر مع بعض؟» — **الأفضل للدقة 2** (الافتراضي)، وممكن من 2 لـ 5. **لو اخترت Super Quick** بتسألك: «عدد الحكام الشاملين لكل لجنة؟» (**1 موصى به — أسرع** / 2 / 3) و«الحزمة الثابتة من المهارات؟» (الافتراضي: `ui-ux-pro-max` + `ui-polish` + `allyward` + `arabic-ui` + `impeccable` الإلزامية — وقابلة للتعديل)، وعدد حكام الشكل العام (`overallJudges` افتراضي 1). التفاصيل الكاملة في [`references/council-operations.md`](references/council-operations.md).
 
-**خطوات Super Quick في كل تقييم:** `prepare` بيولّد `scoreTasks` مباشرة (حزمة معزولة لكل حاكم شامل: task + shots + brief + rubric + measured/inventory لحكام المهارات + `impeccable/` + `compare/` لحكام الصور في جولات المرشحين) → شغّل كل حاكم في جلسة/نداء مستقل (الصور بتكتب نتيجة `compare` جوه نفس `out/result.json`) → `ingest` → `decide`. **مفيش `expand`** (بيترفض). baseline لجنة مهارات بـ `superQuickJudges: 1` = **نداءين حكام بس** (00 + 00b) + 3 نداءات بوابة مرة عند 00 تتنسخ لـ 00b.
+**خطوات Super Quick في كل تقييم:** `prepare` بيولّد `scoreTasks` مباشرة (حزمة معزولة لكل حاكم شامل: task + shots + brief + rubric + measured/inventory + `patterns/` لحكام المهارات + `impeccable/` + `compare/` لحكام الصور في جولات المرشحين) → شغّل كل حاكم في جلسة/نداء مستقل (الصور بتكتب نتيجة `compare` جوه نفس `out/result.json`) → شغّل `overall <dir> <round>` وشغّل حكام الشكل العام → `ingest` → `decide`. **مفيش `expand`** (بيترفض). baseline لجنة مهارات بـ `superQuickJudges: 1` = **4 نداءات حكم** (شامل + شكل عام × 00 و00b) + 3 نداءات بوابة مرة عند 00 تتنسخ لـ 00b.
 
 <a id="impeccable"></a>
 
-## طبقة الجودة الإلزامية: impeccable (الإصدار 2.0)
+## طبقة الجودة الإلزامية: impeccable + الشكل العام (Rubric 3.0)
 
 `impeccable` (الحد الأدنى **4.13.16**، ترخيص Apache-2.0، تثبيت عالمي) هي **الطبقة الحاكمة الإلزامية** لأي مجلس فيه لجنة مهارات (`panel: skill` أو `dual`). `doctor` بيفحصها (`requiredSkills.impeccable`) و`init` بيرفض بدونها/لو قديمة — **لجنة صور فقط** هي اللي مسموحة من غيرها.
 
-- **كل حاكم مهارة وكل worker** يحمّل `impeccable` ويطبّق الأوامر المرتبطة بمؤشراته فوق مهاراته التخصصية. الترتيب: `brief + protected + overrides` > `impeccable` > باقي المهارات.
+- **كل حاكم مهارة وكل worker وحكام الشكل العام والـ Overall Lead** يحمّل `impeccable` ويطبّق الأوامر المرتبطة بمؤشراته فوق مهاراته التخصصية. الترتيب: `brief + protected + overrides` > `impeccable` > باقي المهارات. **حكام الشكل العام بـ impeccable فقط** (ممنوع أي مهارة تخصصية) + صور كاملة + دراسة كود عميقة + أرقام وملاحظات باقي المؤشرات نفس الجولة.
+- **Overall Lead في التنفيذ:** بعد الـ workers العاديين شغّل `fixbrief <dir> <round> --role overall-lead` — مُنفّذ fresh بـ impeccable فقط يعمل لمسة نهائية شاملة ويعدّل ويتحقق ويعمل commits مستقلة.
+- **مكتبة أنماط الواجهات (325 نمط / 23 تصنيف):** بتتنسخ معزولة في حزم الحكام (`patterns/`)، والحكام لازم يراجعوا الأماكن المتعارف عليها والسلوكيات القياسية ويسجّلوا النواقص/سوء المكان/السلوك الغلط في `patternGaps` (مثال: مبدل الثيم وسط المحتوى بدل أيقونة في الهيدر — أو قائمة موبايل بدون زر إغلاق). بعد `ingest` شغّل `patterns <dir> <round>` واعرض كل مقترح على المستخدم **بجولة Grilling سؤال ورا التاني**، وسجّل الموافقات بـ `--approve/--reject`؛ المعتمد بس يدخل `fixbrief` الجولة الجاية.
 - **بوابة مشتركة لكل جولة مُقيّمة** (00 وكل جولة مرشحة؛ و00b بينسخ أدلة 00): `detect --json` + `audit` (5 أبعاد /20) + `critique` (تقييمين مستقلين A/B + 10 Nielsen heuristics /40) — تتسجل بـ `gate` وتتنسخ في حزم الحكام (`impeccable/gate.json` + `critique.md`).
 - **كل رد حاكم مهارة** لازم يحتوي كائن `impeccable` (`skill`, `version`, `commands`, `findings`, `gateReviewed: true`)؛ الـ `ingest` يرفض الناقص.
 - **findings P0/P1** من البوابة (بعد تطبيق تجاوزات المالك — زي عدم الخصم على `prefers-reduced-motion` والأداء غير المؤثر) بتمنع `target` لحد الحل أو `dismiss --gate <id> --reason "…"`.
 - **التقرير:** جوه صفحة الأدلة والفحوصات قسم محايد «فحص الجودة الشامل» + كارت صغير «فحص الجودة» في Overview + «أدوات الفحص» لكل حاكم، من غير بروز اسم المحرك في العناوين.
 - **التوزيع الكامل للأوامر على الـ10 مؤشرات + schema البوابة + واجبات الـ workers:** [`references/impeccable-gate.md`](references/impeccable-gate.md).
-- **تغيير الـ rubric/الـ schema لإصدار 2.0:** أي مجلس نشط لازم يعمل baseline مزدوج جديد (00 + 00b) على النسخة الجديدة.
+- **تغيير الـ rubric/الـ schema لإصدار 3.0:** أي مجلس قديم بإصدار 2.0 لازم يعمل baseline مزدوج جديد في مجلس/نسخة جديدة (مثلاً `init --new-copy`)؛ الكود بيرفض استكمال المجالس القديمة.
 
 <a id="questions"></a>
 
@@ -54,6 +58,7 @@
 - **جولة frontier واحدة كل مرة:** اسأل بس القرارات اللي prerequisites بتاعتها محسومة، رقم كل سؤال، وحط **ترشيح واضح** مناسب لهدف المستخدم فعلًا. استنّى رده، وبعدها الإجابات بتحدد جولة الأسئلة اللي بعدها. مفيش أسئلة متعارضة أو تابعة لقرار لسه ما اتجاوبش.
 - **اختيارات native في الإيجنت:** لو الأيجنت فيه أداة أسئلة/اختيارات أصلية (OpenCode `question`، Claude Code `AskUserQuestion`، أو البديل)، الخيارات تظهر كأزرار/قائمة يختار منها المستخدم مش كتابة — الترشيح أول خيار «موصى به» + وصف قصير للفرق. لو مفيش أداة native يرجع لشكل Grilling النصي (❓ Q + ➡️ ترشيح).
 - **عربي RTL افتراضيًا** في الأسئلة والخيارات والأجوبة (اللاتيني/الأرقام/الأكواد معزولة)، **وإيموجي وقت الحاجة بس**.
+- **مقترحات مكتبة الأنماط:** بعد كل تقييم، كل `patternGap` من الحكام يتحول لمقترح PG مرقّم ويُعرض عليك **سؤالًا وراء الآخر** مع الترشيح وسبب الأثر — وموافقتك بس هي اللي تدخل جولة الإصلاح الجاية.
 - **شجرة الـ intake:** الجولة 1 الهدف/الأسطح (وشغل قديم لو موجود) → الجولة 2 درجة الهدف/اللجنة/وضع الحكم → الجولة 3 (لو سريع) عدد المؤشرات للحاكم (الترشيح 2 للدقة) أو (لو عميق) الكراسي/الحكام + موديل الحكام + **موديلات التنفيذ (workers)** (الترشيح الافتراضي: `opencode-go/hy4-flash` + `opencode-go/subq-savant-1.4-free` — والمستخدم يختار) + **موديلات وكلاء التصوير/الفحص** (أخف/أسرع/مجاني — بعد ما تشوف المتاح فعلًا ورشّح للمستخدم، مثل `opencode/hy4-flash-free` + `opencode/flint-v1.1-free`) + التغطية والمهارات → الجولة 4 تأكيد وتكلفة. التفاصيل الكاملة والقواعد وأمثلة الاستدعاء في [`references/question-playbook.md`](references/question-playbook.md).
 
 <a id="what"></a>
@@ -64,10 +69,11 @@
 
 - **يسألك الأول بالمصري** عن الأسطح اللي عايز تتقيّم (كل الشاشات، أو الـ modals والـ drawers والـ toasts وحالات الـ empty/loading/error والعناصر اللي بتظهر في وقت معين)، وعن الهدف: درجة معينة ولا عدد جولات، وعن الحكام المتاحين
 - **يصوّر دليل كامل**: نهاري وليلي، موبايل وتابلت وويب، كل الحالات، وشرائط سلوك (قبل الفعل، أثناءه، بعده)
-- **يختار وضع الحكم معاك**: العميق (كراسي خبراء متعددي المهارات) أو السريع (كل حاكم على مجموعة مؤشرات — 2 افتراضيًا والأفضل للدقة — ومهارة/أكتر كل واحدة في طلب مستقل + متوسط عشري + نصائح مدموجة) أو **Super Quick** (حاكم/حكام شاملين لكل لجنة يقيّموا العشرة مؤشرات في نداء واحد بحزمة مهارات ثابتة + impeccable — أقل عدد نداءات وأسرع)
+- **يختار وضع الحكم معاك**: العميق (كراسي خبراء متعددي المهارات) أو السريع (كل حاكم على مجموعة مؤشرات — 2 افتراضيًا والأفضل للدقة — ومهارة/أكتر كل واحدة في طلب مستقل + متوسط عشري + نصائح مدموجة) أو **Super Quick** (حاكم/حكام شاملين لكل لجنة يقيّموا الـ9 مؤشرات في نداء واحد بحزمة مهارات ثابتة + impeccable، وبعدهم حاكم/حكام الشكل العام — أقل عدد نداءات وأسرع)
 - **يشغّل لجنة حكام جدد** كل جولة: موديلات بتفهم صور، و/أو agents بيحمّلوا مهارات UI/UX عندك ويفحصوا الكود والتطبيق الشغال، أو الاتنين مع بعض
 - **ياخد من كل حاكم** لكل مؤشر: درجة من 10، ملاحظة، مقترح، ودليل
-- **يصلّح** اللي الحكام لقوه بـ worker subagents، وبعدها يعيد التصوير والتحكيم بجلسات جديدة
+- **يسألك عن نواقص الأنماط الشائعة** (مكتبة 325 نمط: مكان متعارف عليه وسلوك متوقع) في جولات Grilling، ويدخل اللي توافق عليه في برومت الإصلاح
+- **يصلّح** اللي الحكام لقوه بـ worker subagents + **Overall Lead** (impeccable فقط) للمسة النهائية الشاملة، وبعدها يعيد التصوير والتحكيم بجلسات جديدة
 - **يقبل أو يرجّع** كل جولة بقاعدة واضحة وضوضاء محسوبة، مش بمزاج
 - **يعمل Behavior pass** حقيقي بالفعل (كيبورد، فوكس، Escape، ريسبونزيف، فشل الشبكة، Undo)
 - **يسلّمك تقرير تفاعلي ثنائي اللغة** (عربي RTL / إنجليزي LTR، داكن/فاتح) فيه الصور قبل وبعد والرسومات والملاحظات، ويتحفظ كل حاجة عشان تقدر تكمّل في أي وقت
@@ -93,13 +99,13 @@
 
 | # | المفتاح | المؤشر | بيسأل عن إيه |
 |---|---|---|---|
-| 1 | `hierarchy` | التسلسل البصري والتركيز | هل فيه عنصر رئيسي واضح؟ العين تعرف تبدأ منين؟ فيه ازدحام ولا تنافس بين العناصر؟ |
-| 2 | `layout` | التخطيط والمحاذاة والمسافات | grid متماسك، محاذاة، مسافات متسقة، مفيش تراكب ولا قص |
+| 1 | `overall_look` | **الشكل العام (أساسي — وزن ×2)** | تماسك الديزاين سيستم كله والعناصر المشتركة والصفحات الكاملة — **impeccable فقط** + صور كاملة + دراسة كود عميقة + أرقام وملاحظات المؤشرات التانية نفس الجولة |
+| 2 | `layout` | التخطيط والتسلسل البصري (مدموج hierarchy+layout) | عنصر رئيسي واضح ومسار مسح بصري + grid ومحاذاة ومسافات + **الأماكن المتعارف عليها** للأدوات العامة والتنقل والإجراءات |
 | 3 | `typography` | الخطوط والقراءة | مقاسات وتسلسل الخطوط، وضوح العربي، النص الصغير، القص والعناوين الطويلة |
 | 4 | `color_theme` | الألوان والتباين والثيمات | تباين النصوص، معاني الألوان، جودة الثيم الليلي، اتساق اللوحة |
-| 5 | `consistency` | الاتساق وهوية النظام | نفس العناصر بنفس الشكل والسلوك، الالتزام بالتوكنز، اللمسة النهائية |
-| 6 | `behavior` | السلوك والاستجابة والمتانة | استجابة فورية، انتظار وتحميل، نجاح وفشل واسترجاع، أفعال خطرة و Undo، حركة وانقطاع، متانة مع البيانات القصوى |
-| 7 | `affordance` | وضوح الإجراءات والتنقل | هل القابل للضغط شكله كده؟ الإجراء الأساسي والثانوي، الرجوع والإغلاق، وضوح الخطوات |
+| 5 | `consistency` | الاتساق وهوية النظام | نفس العناصر بنفس الشكل والسلوك والمكان، الالتزام بالتوكنز، اللمسة النهائية |
+| 6 | `behavior` | السلوك والاستجابة والمتانة | استجابة فورية، انتظار وتحميل، نجاح وفشل واسترجاع، أفعال خطرة و Undo، حركة وانقطاع، فتح/قفل القوائم والطبقات، متانة مع البيانات القصوى |
+| 7 | `affordance` | وضوح الإجراءات والتنقل | هل القابل للضغط شكله كده؟ الإجراء الأساسي والثانوي، الرجوع والإغلاق، وضوح الخطوات + **أماكن وسلوكيات الأنماط المتعارف عليها** (ثيم/لغة/حساب في الهيدر مش وسط المحتوى، قائمة موبايل بزر فتح وإغلاق، إلخ) |
 | 8 | `copy_rtl` | الكتابة والـ RTL والمحتوى | جودة النص واتساق اللهجة، صحة الاتجاه، مشاكل bidi، الجمع والقواعد، رسائل الحالات |
 | 9 | `a11y` | إمكانية الوصول المرئية | تباين، أحجام أهداف اللمس، فوكس واضح، مش معتمد على اللون لوحده |
 | 10 | `responsive` | التجاوب عبر المقاسات | تصرف الشاشة على موبايل وتابلت وويب، مفيش overflow ولا فقدان أولويات |
@@ -171,9 +177,9 @@ sequenceDiagram
 
 | الحاكم | المؤشر | جولة `00` | جولة `00b` | الفرق |
 |---|---|---|---|---|
-| Astra | `hierarchy` | 7.0 | 7.5 | 0.5 |
-| Kimi | `hierarchy` | 7.5 | 7.0 | 0.5 |
-| Astra | `layout` | 6.5 | 6.0 | 0.5 |
+| Astra | `layout` | 7.0 | 7.5 | 0.5 |
+| Kimi | `layout` | 7.5 | 7.0 | 0.5 |
+| Astra | `overall_look` | 6.5 | 6.0 | 0.5 |
 
 أكبر فرق = 0.5، والحد الأدنى `noiseFloor` = 1.0، يبقى **هامش الضوضاء = 1.0**. أي مؤشر ينزل في جولة بعد كده بمقدار **أكبر من 1.0** يتحسب تراجع حقيقي، والنزول لحد 1.0 مسموح.
 
@@ -213,11 +219,11 @@ flowchart TD
 
 > [!IMPORTANT]
 > الوصول للهدف قاعدة مركّبة، مش رقم واحد:
-> 1. **متوسط اللجنة** (أو اللجنتين في الوضع المزدوج مع `targetRule: "both-panels"`) ≥ الهدف
-> 2. **كل مؤشر** ≥ (الهدف − الأرضية) في اللجنة/اللجنتين
-> 3. **مفيش blockers نشطة** (blocker حاكم بيتشال بس بـ `dismiss` وسبب موثق بعد التحقق من الدليل)
+> 1. **المتوسط الموزون** `(2 × overall_look + مجموع الـ9 مؤشرات) ÷ 11` (أو اللجنتين في الوضع المزدوج مع `targetRule: "both-panels"`) ≥ الهدف
+> 2. **كل مؤشر من العشرة** ≥ (الهدف − الأرضية) + **في `dual` لازم `overall_look` نفسه ≥ الهدف** (حتى لو المتوسط الموزون عدّى)
+> 3. **مفيش blockers نشطة** (شاملة blockers حكام الشكل العام — بتتشال بس بـ `dismiss` وسبب موثق بعد التحقق من الدليل)
 > 4. **مفيش gaps** (أي فجوة دليل لازم تتسد وتتعاد)
-> 5. **Behavior pass = pass** (في الـ climb افتراضياً)
+> 5. **Behavior pass = pass** (في الـ climb افتراضياً)، ومفيش finding **P0/P1** مفتوحة من بوابة impeccable
 
 | الإعداد | الافتراضي | معناه |
 |---|---|---|
@@ -241,7 +247,8 @@ flowchart TD
 التقرير بيتولد في `report/index.html` مع `report/app/` (الحزمة المبنية والخطوط) و`report/report-data.js` و`report/assets/`، ويفضل شغال لوحده أوفلاين من غير إنترنت. دي واجهة **Vue 3** كاملة مبنية بـ **shadcn-vue + UISet (Web Components) + UI SDK + Lucide Vue + Vue Router 4**، وفيها:
 
 - **لغتين واتجاهين**: عربي RTL افتراضي وإنجليزي LTR كامل من قائمة اللغة في الهيدر، مع ثيم داكن/فاتح — والاختيار بيتحفظ. عناوين الصفحات والمؤشرات والقوائم كلها مترجمة؛ كلام الحكام وملاحظاتهم بيفضل بلغته الأصلية.
-- **نظرة عامة**: الدرجة الحالية، الهدف، هل اتحقق، والجولات في كروت KPI بـ `uiset-stat`، وملخص سريع للهدف والتقنيات
+- **وضع مختصر افتراضيًا («مختصر») + زرار في الهيدر للوضع الكامل (Rubric 3.0):** التقرير بيفتح مختصر (Overview: KPIs + المنحنى + dumbbell + الهدف؛ Judges: الدرجات + الحكم + blockers؛ Gallery: قبل/بعد بدون series/changelog؛ Setup: ميتا؛ Evidence: ملخص 3 أرقام) والزرار (44px، `aria-pressed`، محفوظ في `localStorage` بمفتاح `oumara-report-compact`) بيرجّع كل التفاصيل والملاحظات الكاملة. الحركة شغالة دايمًا — `prefers-reduced-motion` متجاهل بقرار المالك
+- **نظرة عامة**: الدرجة الحالية (المتوسط الموزون ×2 للشكل العام)، الهدف، هل اتحقق، والجولات في كروت KPI بـ `uiset-stat`، وملخص سريع للهدف والتقنيات
 - **الدرجة في كل جولة**: خط برتقالي للمتوسط وشريط شفاف لمدى الحكام، مع tooltip فيه درجة كل حاكم، وفلتر للجنة (الكل / صور / مهارات)
 - **كل مؤشر في أول وآخر جولة**: dumbbell لكل مؤشر من العشرة
 - **كل حاكم في أول وآخر جولة**: كارت لكل حاكم بتغييره
@@ -251,10 +258,10 @@ flowchart TD
 - **فحص الجودة الشامل** (جوه صفحة الأدلة والفحوصات): مراجعة تجربة المستخدم /40 بمعايير Nielsen العشرة، تدقيق تقني /20 بأبعاد خمسة، نتائج الفحص الآلي، والملاحظات P0–P3 مع حالة كل ملاحظة (مفتوحة/مستبعدة بالتجاوزات/مستبعدة بموافقة) — من غير بروز اسم المحرك في العناوين + كارت صغير «فحص الجودة» في Overview
 - **أدلة مقاسة آلية**: جداول checks وmeasurements بأسماء الأدوات والقياسات، مع JSON خام قابل للفتح
 - **Behavior pass**: جدول فحوصات آخر جولة محفوظة
-- **تفاصيل الحكام**: تابات للجولات وفلتر للجنة؛ لكل حاكم درجاته وملاحظاته ومقترحاته وأدلته وblockers وgaps، وسبب اختياره في المقارنة العمياء
+- **تفاصيل الحكام**: تابات للجولات وفلتر للجنة؛ لكل حاكم درجاته وملاحظاته ومقترحاته وأدلته وblockers وgaps، وسبب اختياره في المقارنة العمياء. **حاكم/حكام الشكل العام (`overall_look`)** بيظهروا بكارت مستقل وشارة ×2 في كل مكان (Overview/Judges/Dumbbell/الهدف)
 - **الإعداد والنطاق**: الأسطح والمقاسات والثيمات والحالات، القرارات المحمية، تجاوزات المالك، هامش الضوضاء، وقاعدة الهدف
 - **لو المجلس في الوضع السريع (standard)**: الدرجات بمنزلتين عشريتين (متوسط عشري)، المصفوفة بتبقى **المؤشرات × المهارات المستقلة**، وكارت كل مؤشر فيه **النصائح المدموجة بعد إزالة المتكرر** (مع مصدر كل نصيحة) و**نتائج كل مهارة لوحدها** (درجة + ملاحظة + مقترح + دليل + ثقة)
-- **لو المجلس Super Quick**: شيبس «Super Quick» + وصف الوضع في Overview وSetup، كارت لكل حاكم شامل فيه **العشرة مؤشرات** (بدون أقسام لكل مهارة/نصائح مدموجة)، والمصفوفة **حكام × مؤشرات**
+- **لو المجلس Super Quick**: شيبس «Super Quick» + وصف الوضع في Overview وSetup، كارت لكل حاكم شامل فيه **الـ9 مؤشرات** (بدون أقسام لكل مهارة/نصائح مدموجة) + كارت حاكم/حكام الشكل العام، والمصفوفة **حكام × مؤشرات**
 
 والسلايدر شغال فعليًا: اسحب الخط البرتقالي أو استخدم أسهم الكيبورد، وبدّل بين `قبل` و`بعد`:
 
@@ -337,7 +344,7 @@ node scripts/selftest.mjs
 ```
 
 - `doctor` بيقول لك Node شغال ولا لأ وإيه المهارات المساعدة المتاحة عندك
-- `selftest.mjs` اختبار كامل بيعمل كل حاجة في مجلد مؤقت ويسيبه نضيف. لو عدّى هيطبع: `SELFTEST PASSED (17 checks)`
+- `selftest.mjs` اختبار كامل بيعمل كل حاجة في مجلد مؤقت ويسيبه نضيف. لو عدّى هيطبع: `SELFTEST PASSED (… checks)` (حاليًا 37 check)
 
 > [!NOTE]
 > المهارة مش محتاجة أي MCP أو skill تاني عشان تشتغل. تقدر تبدأ بلجنة صور بس، وبعدين تضيف المهارات والأدوات المتاحة عندك.
@@ -402,7 +409,8 @@ node scripts/council.mjs <command> [args]
 | `init <dir> --config <file> [--force \| --new-copy]` | التحقق من الإعدادات وإنشاء الحالة والـ briefs؛ `--force` يمسح مجلس قديم في نفس المجلد ويعيد من الأول (بعد موافقة صريحة)، `--new-copy` يسيب القديم وينشئ `<dir>-2` فاضية |
 | `reset <dir> --yes` | مسح المجلس بالكامل للبدء من الأول (بعد موافقة صريحة فقط؛ يرفض المجلدات اللي مش مجلس) |
 | `inventory <dir> [--root <project_root>]` | فحص المشروع (ستاك، راوتس، مكونات مصنّفة، ملفات توكنز، سكربتات، أسطح مقترحة) ← `inventory.json` |
-| `prepare <dir> <round> --evidence <dir>` | أدلة محايدة + حزمة عمياء معزولة لكل حاكم + حزمة مقارنة A/B مستقلة لكل حاكم صور. **الوضع السريع standard:** حزم اختيار لكل مؤشر (`choiceTasks`) + حزم حكام الصور (`scoreTasks`). **Super Quick:** `scoreTasks` مباشرة (حاكم/حكام شاملين لكل لجنة، بدون choice/expand؛ الصور بتاخد `compare/` جوه حزمتها في جولات المرشحين) |
+| `prepare <dir> <round> --evidence <dir>` | أدلة محايدة + حزمة عمياء معزولة لكل حاكم + حزمة مقارنة A/B مستقلة لكل حاكم صور + حزم حكام الشكل العام (`patterns/` معزولة). **الوضع السريع standard:** حزم اختيار لكل مجموعة (`choiceTasks`) + حزم حكام الصور (`scoreTasks`). **Super Quick:** `scoreTasks` مباشرة (حاكم/حكام شاملين لكل لجنة على الـ9 مؤشرات، بدون choice/expand؛ الصور بتاخد `compare/` جوه حزمتها في جولات المرشحين) |
+| `overall <dir> <round>` | **بعد ما الحكام العاديين يكتبوا نتائجهم وقبل `ingest`:** يولّد حزم حكام الشكل العام (fresh، read-only، impeccable فقط) بـ `task.md` فيه أرقام وملاحظات المؤشرات التانية **inline** + `other-indicators.md` + الصور الكاملة + الكود + البوابة/المقاسات + مكتبة الأنماط 325، ويرجّع `overallTasks[]` بموديلهم |
 | `expand <dir> <round>` | **الوضع السريع standard فقط:** تحويل اختيار كل مجموعة مؤشرات (مهارة واحدة أو أكتر) إلى `skillTasks` — حزم معزولة لكل (مجموعة × مهارة) + `pendingChoices`. **بيترفض في Super Quick** |
 | `measure <dir> <round> --kind a11y\|behavior --file <json>` | إرفاق دليل مقاس لحزم كراسي/طلبات المهارات بس |
 | `gate <dir> <round> --file <gate.json> [--critique-md <md>]` | **إلزامي لوضع المهارات:** تسجيل بوابة الجودة المشتركة (detect + audit /20 + critique /40) ونسخها لحزم حكام المهارات؛ 00b ينسخها من 00 |
@@ -412,7 +420,8 @@ node scripts/council.mjs <command> [args]
 | `diff <dir> <round>` | فرق الدرجات مقابل آخر نسخة محفوظة |
 | `decide <dir> <round> --changes "…" --note "…"` | تطبيق قاعدة Keep / Revert وتحديث الحالة |
 | `behavior <dir> <round> --file <json>` | تسجيل Behavior pass |
-| `fixbrief <dir> [round] [--criteria ...] [--worker label] [--out file] [--no-commits]` | يبني **worker prompt كامل** من الجولة المحقونة: كل ملاحظات واقتراحات الحكام وأدلتهم كما هي + الـ rubric الكامل + بوابة impeccable (findings P0–P3) + الأدلة المقاسة + Behavior pass + سجل الجولات السابقة + المهارات + أوامر وفخاخ التحقق، في `fixes/round-<r>/exec-prompt-<label>.md` — ابعته كنص الـ prompt للـ worker (مش ملخص) |
+| `fixbrief <dir> [round] [--role worker\|overall-lead] [--criteria ...] [--worker label] [--out file] [--no-commits]` | يبني **worker prompt كامل** من الجولة المحقونة: كل ملاحظات واقتراحات الحكام وأدلتهم كما هي + الـ rubric الكامل + بوابة impeccable (findings P0–P3) + الأدلة المقاسة + Behavior pass + سجل الجولات السابقة + المهارات + **إصلاحات مكتبة الأنماط المعتمدة من المستخدم فقط** + أوامر وفخاخ التحقق، في `fixes/round-<r>/exec-prompt-<label>.md` — ابعته كنص الـ prompt للـ worker (مش ملخص). `--role overall-lead` = برومت الـ Overall Lead (impeccable فقط، كل الـ10 مؤشرات، بعد الـ workers العاديين) |
+| `patterns <dir> [round] [--approve PG1,PG2 \| --reject PG3] [--note "…"]` | يجمّع `patternGaps` من الحكام في `pattern-proposals.json` (مقترحات مرتبة بالأهمية مع ترشيح وسبب). بدون flags = اعرضها على المستخدم بجولات Grilling سؤالًا وراء الآخر؛ مع `--approve/--reject` = سجّل قراراته. المعتمد يدخل `fixbrief` الجولة الجاية؛ الـ pending ممنوع يتنفّذ |
 | `dismiss <dir> --round R --seat S --criterion C --title "…" --reason "…"` | استبعاد blocker غلط بعد التحقق منه |
 | `dismiss <dir> --round R --gate <findingId> --reason "…"` | استبعاد finding P0/P1 من بوابة الجودة بسبب موثّق |
 | `target <dir> [--round R]` | فحص الهدف والأرضية والـ blockers والـ gaps والـ behavior والسقف |
@@ -426,7 +435,10 @@ node scripts/council.mjs <command> [args]
 ```bash
 node scripts/council.mjs prepare .oumara/ui-rating/checkout 01 --evidence .oumara/ui-rating/checkout/capture/r01
 node scripts/council.mjs measure .oumara/ui-rating/checkout 01 --kind a11y --file a11y.json --source allyward.check
+# شغّل الحكام العاديين، وبعد ما يكتبوا نتائجهم شغّل حكام الشكل العام:
+node scripts/council.mjs overall .oumara/ui-rating/checkout 01
 node scripts/council.mjs ingest .oumara/ui-rating/checkout 01
+node scripts/council.mjs patterns .oumara/ui-rating/checkout 01
 node scripts/council.mjs decide .oumara/ui-rating/checkout 01 --changes "تحسين التباين وتوحيد الأزرار"
 node scripts/council.mjs behavior .oumara/ui-rating/checkout 01 --file checks.json
 node scripts/council.mjs target .oumara/ui-rating/checkout
@@ -456,10 +468,11 @@ node scripts/council.mjs ingest .oumara/ui-rating/checkout 00
 | `slug` | `"checkout-screen"` | اسم المجلد تحت `.oumara/ui-rating/` |
 | `runType` | `"climb"` | `climb` أو `review` |
 | `panel` | `"dual"` | `image` أو `skill` أو `dual` |
-| `mode` | `"deep"` | `deep` (الوضع العميق) أو `quick` (الوضع السريع: كل حاكم على مجموعة مؤشرات — 2 افتراضيًا — + طلب مستقل لكل مهارة + متوسط عشري + نصائح مدموجة؛ أو Super Quick مع `quickVariant: "super"`). 10 مؤشرات في كل الأوضاع وللجان المهارات/الصور/dual |
+| `mode` | `"deep"` | `deep` (الوضع العميق) أو `quick` (الوضع السريع: كل حاكم على مجموعة مؤشرات — 2 افتراضيًا — + طلب مستقل لكل مهارة + متوسط عشري + نصائح مدموجة؛ أو Super Quick مع `quickVariant: "super"`). 10 مؤشرات (Rubric 3.0: `overall_look` ×2 + 9) في كل الأوضاع ولجان المهارات/الصور/dual، وحكام الشكل العام دايمًا منفصلين |
 | `indicatorsPerJudge` | `2` | الوضع السريع standard فقط: عدد المؤشرات لكل حاكم مجموعة (2–5؛ الافتراضي والأفضل للدقة 2). المهارة بتسألك عنه بعد اختيار الوضع السريع وترشّح عدد حسب هدفك |
-| `quickVariant` | `"standard"` | مع `mode: "quick"` فقط: `standard` (السريع العادي) أو `super` (**Super Quick**: حاكم/حكام شاملين لكل لجنة يقيّموا العشرة مؤشرات في نداء واحد بحزمة مهارات ثابتة + impeccable؛ بدون choice/expand، والصور بتقارن A/B جوه نفس النداء). مش مسموح مع `deep` |
-| `superQuickJudges` | `1` | Super Quick: عدد الحكام الشاملين لكل لجنة نشطة (1–3، الافتراضي 1 = أسرع). كل حاكم يقيّم العشرة مؤشرات ومتوسطهم لكل مؤشر هو الدرجة. `dual` = حكام لكل لجنة على حدة |
+| `quickVariant` | `"standard"` | مع `mode: "quick"` فقط: `standard` (السريع العادي) أو `super` (**Super Quick**: حاكم/حكام شاملين لكل لجنة يقيّموا الـ9 مؤشرات في نداء واحد بحزمة مهارات ثابتة + impeccable؛ بدون choice/expand، والصور بتقارن A/B جوه نفس النداء + حاكم/حكام الشكل العام نداء منفصل بعدهم). مش مسموح مع `deep` |
+| `superQuickJudges` | `1` | Super Quick: عدد الحكام الشاملين لكل لجنة نشطة (1–3، الافتراضي 1 = أسرع). كل حاكم يقيّم الـ9 مؤشرات ومتوسطهم لكل مؤشر هو الدرجة. `dual` = حكام لكل لجنة على حدة |
+| `overallJudges` | `1` | عدد حكام **الشكل العام** (`overall_look`، وزن ×2) — 1–3، افتراضي 1، في كل الأوضاع. جلسات fresh مستقلة بـ **impeccable فقط** بعد الحكام العاديين (بالصور الكاملة + الكود + ملاحظات ونتائج المؤشرات التانية). اختياري `overallJudgeModel` و`overallLeadModel` |
 | `superQuickSkills` | `["ui-ux-pro-max", "ui-polish", "allyward", "arabic-ui"]` | Super Quick: حزمة المهارات الثابتة لحكام المهارات الشاملين (قابلة للتعديل والمستخدم يختارها في الـ intake). `impeccable` إلزامية فوقها ومش جزء من الحزمة |
 | `workerModels` | `["opencode-go/hy4-flash", "opencode-go/subq-savant-1.4-free"]` | موديلات **الـ workers** المنفّذين للإصلاحات — المستخدم يختارها في الـ intake، والترشيح الافتراضي لو سكت هو `hy4-flash` أساسي + `subq-savant-1.4-free` بديل/موازي. (`workerModel` لموديل واحد). منفصلة عن `judgeModel` |
 | `captureModels` | `["opencode/hy4-flash-free", "opencode/flint-v1.1-free"]` | موديلات **وكلاء التصوير/الفحص** (capture/inspection) — أخف وأسرع، ويفضل مجاني أو استهلاك توكن خفيف جدًا. قبل ما تبعت agent يصور/يفحص، شوف الموديلات المتاحة فعلًا واسأل المستخدم بأداة الاختيار native ورشّحله الأخف؛ سجّل اختياره هنا (`captureModel` لموديل واحد) |
@@ -496,7 +509,7 @@ node scripts/council.mjs ingest .oumara/ui-rating/checkout 00
     { "id": "img-astra", "kind": "image", "label": "Astra" },
     { "id": "skill-craft", "kind": "skill", "label": "Craft & System",
       "skills": ["ui-polish", "design-tokens"],
-      "owns": ["hierarchy", "layout", "typography", "color_theme", "consistency"] }
+      "owns": ["layout", "typography", "color_theme", "consistency"] }
   ]
 }
 ```
@@ -513,7 +526,8 @@ node scripts/council.mjs ingest .oumara/ui-rating/checkout 00
 
 | الكرسي | مهارات مقترحة | المؤشرات اللي يملكها |
 |---|---|---|
-| Craft & System | `ui-polish`, `design-tokens`, `ui-ux-pro-max`, `impeccable` | hierarchy, layout, typography, color_theme, consistency |
+| Craft & System | `ui-polish`, `design-tokens`, `ui-ux-pro-max`, `impeccable` | layout (مدموج hierarchy+layout)، typography, color_theme, consistency |
+| Overall Look (كرسي/حكام منفصل) | `impeccable` فقط | `overall_look` (وزن ×2) — بعد الحكام العاديين |
 | Behavior & States | `ux-check`, `ui-ux-active`, `ui-ux-passive`, `motion` | behavior, affordance |
 | Arabic, RTL & Copy | `arabic-ui`, `rtl-ui`, `dualkit-rtl-layout`, `ux-writing` | copy_rtl (وجزء من typography) |
 | Access, Responsive & Robustness | `mobile-native`, `web-design-guidelines`, `allyward`, `break-ui` | a11y, responsive (وجزء من behavior) |
@@ -620,12 +634,15 @@ node scripts/selftest.mjs
 
 ```text
 SKILL.md                 الخطوات اللي الإيجنت بيمشي عليها
-references/              rubric، العربي والمصري، التصوير، الأدلة المقاسة، المهارات، توجيه الإصلاح،
-                         مصادر المراجع البصرية (reference-sources.md)، التشغيل، التقارير
-assets/                  قوالب briefs وprompts الحكام ونموذج config
+references/              rubric (3.0)، ui-pattern-library.json/.md + ui-patterns-top.md (مكتبة 325 نمط)،
+                         adr-001-rubric-3-pattern-library.md، العربي والمصري، التصوير، الأدلة المقاسة،
+                         المهارات، توجيه الإصلاح، مصادر المراجع البصرية، التشغيل، التقارير، أسئلة Grilling
+assets/                  قوالب briefs وprompts الحكام (بما فيهم judge-overall.md) ونموذج config
 scripts/council.mjs      الـ CLI الأساسي (بدون dependencies)
 scripts/inventory.mjs    فاحص المشروع
+scripts/pattern-library-doc.mjs  مولّد ملفات مكتبة الأنماط من الـ JSON
 scripts/selftest.mjs     اختبار end-to-end
+GLOSSARY.md              مصطلحات المجلس والـ Rubric 3.0 ومكتبة الأنماط
 report-app/              واجهة التقرير: Vue 3 + shadcn-vue + UISet + UI SDK + Lucide Vue + Vue Router 4
                          (المصدر في src/ والـ dist المبني الجاهز للنسخ وقت report)
 docs/assets/             بانر الـ README، لقطة التقرير الحقيقية، GIF السلايدر، والرسم التوضيحي
@@ -635,7 +652,7 @@ docs/assets/             بانر الـ README، لقطة التقرير الح
 
 ## In English (quick overview)
 
-OUMARA UI & UX Rating is a zero-dependency agent skill (Node 18+, any `SKILL.md`-capable coding agent) that rates and improves a product's UI/UX in blind, auditable rounds. Impeccable (>= 4.13.16) is a hard mandatory governing layer for any skill/dual panel: every skill judge and fix worker loads it, each evaluated round carries a shared gate (`detect` + `audit` /20 + `critique` /40 with two independent assessments), judge JSON must include an `impeccable` usage block, and open P0/P1 gate findings block the target until fixed or dismissed with a documented reason. Every user question runs as Grilling rounds (frontier-only decisions, each with a tailored recommendation, one round unlocks the next) through the agent's native choice/question tool when available, Arabic RTL first with light emoji. It offers two judging modes explained at intake: Deep Mode (3–5 expert judges per panel) and Quick Mode (each judge handles a group of 2–5 related indicators, default 2 — the user is asked how many after choosing Quick Mode, with a recommendation based on their goal; each group judge asks once per round whether to answer with one skill or more; each chosen skill answers in its own isolated request and scores every indicator in its group; indicator score = decimal mean of skill scores; the report shows every skill's result plus deduplicated merged advice, and the image panel uses one independent image judge per indicator group; same 10 indicators for both panels). It asks for scope and a target (or a round budget), captures full evidence (light/dark, mobile/tablet/web, all states, overlays and behavior strips), and sends it to a fresh council of independent judges: vision models, skill-backed expert subagents that load your installed UI/UX skills and inspect code + live app, or both. Judges score 10 fixed indicators out of 10 with a note, suggestion and evidence each. A double baseline measures judge noise; every candidate round is scored and blind-compared, then kept only when a strict majority prefers it and nothing regresses beyond noise, otherwise reverted. A real behavior pass and a compound target (panel mean + per-indicator floor + no blockers + no gaps + behavior pass) decide when the climb ends. If the project already has council work, the skill resumes from the exact step where it stopped (`status` reports the stage and next command) — and before touching anything it asks the user whether to continue on the old council, delete it and start over (`reset --yes` / `init --force`, explicit confirmation only), or keep it and start a separate new copy (`init --new-copy` → `<dir>-2`). The result is a bilingual interactive report app (Arabic RTL by default, full English LTR switch, dark/light themes) built with Vue 3, shadcn-vue, UISet Web Components, UI SDK, Lucide Vue and Vue Router 4 — shipped prebuilt in `report-app/dist` and copied into `report/` with `council.mjs report`, so it opens offline with before/action/after sliders, score charts, a judge × indicator heatmap, measured evidence and every judge's notes. Read the Arabic sections above for the full guide, or start with [install](#install) and [usage](#usage).
+OUMARA UI & UX Rating is a zero-dependency agent skill (Node 18+, any `SKILL.md`-capable coding agent) that rates and improves a product's UI/UX in blind, auditable rounds. **Rubric 3.0** uses 10 fixed indicators: `overall_look` (primary, weight ×2, judged by 1–3 separate fresh Impeccable-only overall judges AFTER the panel judges, receiving same-round other-indicator numbers/notes inline + full-page shots + code + a 325-pattern UI library, blind to history) + 9 panel indicators (`layout` merged from hierarchy+layout, `typography`, `color_theme`, `consistency`, `behavior`, `affordance`, `copy_rtl`, `a11y`, `responsive`). Headline = `(2×overall_look + sum(9))/11`; in `dual`, `overall_look` itself must reach the target. Every skill judge and overall judge also gets the isolated UI pattern library (conventional placements + expected behaviors across 23 categories) and reports missing/misplaced/broken `must` patterns in `patternGaps` (e.g. a theme toggle buried mid-content instead of a small header icon, or a mobile menu without a close button); the CLI's `patterns` command turns them into proposals the orchestrator asks the user about one-by-one in Grilling rounds, and only user-approved proposals are injected into the next `fixbrief`; an Overall Lead (`fixbrief --role overall-lead`, Impeccable-only) runs a final holistic pass after regular workers. Impeccable (>= 4.13.16) is a hard mandatory governing layer for any skill/dual panel: every skill judge, overall judge and fix worker loads it, each evaluated round carries a shared gate (`detect` + `audit` /20 + `critique` /40 with two independent assessments), judge JSON must include an `impeccable` usage block, and open P0/P1 gate findings block the target until fixed or dismissed with a documented reason. Every user question runs as Grilling rounds (frontier-only decisions, each with a tailored recommendation, one round unlocks the next) through the agent's native choice/question tool when available, Arabic RTL first with light emoji. It offers two judging modes explained at intake: Deep Mode (3–5 expert judges per panel) and Quick Mode (each judge handles a group of 2–5 related panel indicators, default 2 — the user is asked how many after choosing Quick Mode, with a recommendation based on their goal; each group judge asks once per round whether to answer with one skill or more; each chosen skill answers in its own isolated request and scores every indicator in its group; indicator score = decimal mean of skill scores; the report shows every skill's result plus deduplicated merged advice, and the image panel uses one independent image judge per indicator group), plus Super Quick (quickVariant "super": 1–3 comprehensive judges per active panel, default 1, each scores the 9 panel indicators in one call with a fixed skill bundle + impeccable; image judges embed the blind A/B compare in the same call; overall_look is always a separate overall-judge call after them — 2 judge calls/eval for skill, 3 for dual). It asks for scope and a target (or a round budget), captures full evidence (light/dark, mobile/tablet/web, all states, overlays and behavior strips), and sends it to a fresh council of independent judges: vision models, skill-backed expert subagents that load your installed UI/UX skills and inspect code + live app, or both. A double baseline measures judge noise; every candidate round is scored and blind-compared, then kept only when a strict majority prefers it and nothing regresses beyond noise, otherwise reverted. A real behavior pass and a compound target (weighted headline + per-indicator floor + dual overall_look target + no blockers + no gaps + behavior pass + clean P0/P1 gate) decide when the climb ends. If the project already has council work, the skill resumes from the exact step where it stopped (`status` reports the stage and next command) — and before touching anything it asks the user whether to continue on the old council, delete it and start over (`reset --yes` / `init --force`, explicit confirmation only), or keep it and start a separate new copy (`init --new-copy` → `<dir>-2`); old rubric 2.0 councils cannot continue under Rubric 3.0 and need a fresh baseline/new copy. The result is a bilingual interactive report app (Arabic RTL by default, full English LTR switch, dark/light themes) built with Vue 3, shadcn-vue, UISet Web Components, UI SDK, Lucide Vue and Vue Router 4 — shipped prebuilt in `report-app/dist` and copied into `report/` with `council.mjs report`, so it opens offline with before/action/after sliders, score charts, a judge × indicator heatmap, measured evidence and every judge's notes; it opens in a default compact mode (header toggle persisted in localStorage) that hides secondary detail until the user turns compact off. Read the Arabic sections above for the full guide, or start with [install](#install) and [usage](#usage).
 
 ## شكر وتقدير
 

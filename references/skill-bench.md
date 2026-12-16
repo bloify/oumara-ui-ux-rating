@@ -1,6 +1,6 @@
 # Skill bench — كراسي حكام المهارات والـ MCPs
 
-في وضع "المهارات" (أو اللجنة المزدوجة)، الحاكم مش موديل بيتفرج على صورة: هو **subagent مستقل** بيحمّل مهارة/أكتر، ويقيّم المنتج بقواعدها — من الكود، التطبيق الشغال، القياسات، والصور كدليل لما المستخدم شايفه. كل الكراسي بتطلع **نفس JSON** ونفس الـ 10 مؤشرات، عشان الحسبة والضوضاء والـ keep/revert والتقرير يشتغلوا بنفس الكود.
+في وضع "المهارات" (أو اللجنة المزدوجة)، الحاكم مش موديل بيتفرج على صورة: هو **subagent مستقل** بيحمّل مهارة/أكتر، ويقيّم المنتج بقواعدها — من الكود، التطبيق الشغال، القياسات، والصور كدليل لما المستخدم شايفه. كل الكراسي بتطلع **نفس JSON**؛ كراسي المهارات بتغطي الـ**9 مؤشرات التانية** (`layout` المدموج، `typography`، `color_theme`، `consistency`، `behavior`، `affordance`، `copy_rtl`، `a11y`، `responsive`)، و**`overall_look`** (وزن ×2) ليه حاكم/حكام شكل عام مستقلين بـ **impeccable فقط** (مش من الـ `seats`) — والحسبة/الضوضاء/keep-revert/التقرير شغالين على الـ10 كلهم. كل حزم حكام المهارات والشكل العام فيها كمان **مكتبة الأنماط المعزولة** (`patterns/`) لغرض `patternGaps`.
 
 > **إلزامي — impeccable أولًا:** أي مجلس فيه لجنة مهارات لازم تكون `impeccable` (>= 4.13.16، تثبيت عالمي) مثبتة ومفعّلة؛ `doctor` بيفحصها و`init` بيرفض بدونها (ما عدا لجنة صور فقط). كل حاكم مهارة (وكمان كل worker) يحمّل `impeccable` ويطبّق الأوامر المرتبطة بمؤشراته فوق مهاراته التخصصية، وكل جولة لازم يكون فيها بوابة `detect + audit + critique` مسجلة بـ `gate` وموجودة في حزم الحكام (`impeccable/gate.json` + `impeccable/critique.md`). التفاصيل الكاملة والتوزيع والـ JSON schema في `references/impeccable-gate.md`.
 
@@ -23,7 +23,8 @@
 
 | الكرسي (id مقترح) | المهارات (المتاح منها) | المؤشرات اللي يملكها |
 |---|---|---|
-| **Craft & System** (`skill-craft`) | `ui-polish`, `design-tokens`, `ui-ux-pro-max`, `no-ui-slop` (+ `impeccable` الإلزامية لكل الكراسي) | `hierarchy`, `layout`, `typography`, `color_theme`, `consistency` |
+| **Craft & System** (`skill-craft`) | `ui-polish`, `design-tokens`, `ui-ux-pro-max`, `no-ui-slop` (+ `impeccable` الإلزامية لكل الكراسي) | `layout` (مدموج hierarchy+layout)، `typography`, `color_theme`, `consistency` |
+| **Overall Look** (`ov-1..N` — مش من `seats`) | `impeccable` فقط | `overall_look` (وزن ×2 — بعد الحكام العاديين) |
 | **Behavior & States** (`skill-behavior`) | `ux-check`, `ui-ux-active`, `ui-ux-passive`, `motion`, `review-animations` | `behavior`, `affordance` |
 | **Arabic, RTL & Copy** (`skill-arabic`) | `arabic-ui`, `rtl-ui`, `dualkit-rtl-layout`, `dualkit-type-pairing`, `dualkit-bilingual-copy`, `ux-writing` | `copy_rtl` + جزء الخطوط العربية (يتسجل ضمن `typography` مع كرسي Craft) |
 | **Access, Responsive & Robustness** (`skill-access`) | `mobile-native`, `web-design-guidelines`, `allyward`, `break-ui` | `a11y`, `responsive` + جزء المتانة (ضمن `behavior`) |
@@ -32,7 +33,7 @@
 
 ### بدائل حسب العدد
 - **3 كراسي:** ادمج العربي داخل Craft (أو Access)، وخلي Behavior مستقل.
-- **5 كراسي:** افصل **Visual Craft** (`ui-polish` + `design-tokens` → hierarchy/layout/typography/color_theme) عن **Design System & Consistency** (`ui-ux-pro-max`/`impeccable`/`no-ui-slop` → consistency + مراجعة عامة)، أو ضيف كرسي حسب نوع السطح.
+- **5 كراسي:** افصل **Visual Craft** (`ui-polish` + `design-tokens` → layout/typography/color_theme) عن **Design System & Consistency** (`ui-ux-pro-max`/`impeccable`/`no-ui-slop` → consistency + مراجعة عامة)، أو ضيف كرسي حسب نوع السطح. (المراجعة العامة الشاملة بقت عند حكام الشكل العام `overall_look`.)
 - **مهارات حسب السطح:** لو المطلوب فيه جدول/فورم/حوار/تاب/شارت/تاريخ، اربط `ui-ux-table`, `ui-ux-form`, `ui-ux-dialog`, `ui-ux-tabs`, `ui-ux-chart`, `ui-ux-date` بالكرسي الأقرب (Behavior أو Craft) وخلي ملكيتها للمؤشرات ذات الصلة. لو صفحة تسويقية/لاندنج: `design-taste-frontend`, `minimalist-ui` للكرسي البصري (بس بحذر: دي مهارات لاندنج مش أدمن/تطبيقات).
 
 ### إرفاق المهارات حسب السطح (auto-attach):
@@ -85,8 +86,8 @@
 
 ## 3ب) الوضع السريع (quick) — كراسي المهارات
 
-- الـ `seats` في الـ config بتفضل نفس البنية (skills + owns) لكن دورها في الوضع السريع standard إنها **مصادر المهارات**: كل مؤشر لازم يكون له مهارة واحدة على الأقل ضمن skill seats النشطة (`quickPools`). المجموعات بتتكوّن حسب `indicatorsPerJudge` (2–5، الافتراضي 2 — الأفضل للدقة): (hierarchy+layout)، (typography+copy_rtl)، (color_theme+consistency)، (behavior+affordance)، (a11y+responsive)؛ والـ pool بتاع المجموعة = اتحاد مهارات مؤشراتها (`init` بيرجّع `quickGroups`).
-- في **Super Quick** (`quickVariant: "super"`) الكراسي بقت افتراضية: `superQuickJudges` (1–3، افتراضي 1) كراسي شاملة لكل لجنة نشطة، كل واحد يملك العشرة مؤشرات؛ حكام المهارات يحمّلون الحزمة الثابتة `superQuickSkills` (افتراضي `ui-ux-pro-max` + `ui-polish` + `allyward` + `arabic-ui`) + `impeccable` الإلزامية، وحكام الصور لا يحمّلون مهارات (صور) لكن بيعملوا مقارنة A/B العمياء جوه نفس الطلب. مفيش `quickGroups` ولا `quickPools` في Super Quick.
+- الـ `seats` في الـ config بتفضل نفس البنية (skills + owns) لكن دورها في الوضع السريع standard إنها **مصادر المهارات**: كل مؤشر من الـ9 لازم يكون له مهارة واحدة على الأقل ضمن skill seats النشطة (`quickPools`). المجموعات بتتكوّن حسب `indicatorsPerJudge` (2–5، الافتراضي 2 — الأفضل للدقة): (layout+responsive)، (typography+copy_rtl)، (color_theme+consistency)، (behavior+affordance)، (a11y)؛ والـ pool بتاع المجموعة = اتحاد مهارات مؤشراتها (`init` بيرجّع `quickGroups`). `overall_look` مش في المجموعات — ليه حاكم الشكل العام.
+- في **Super Quick** (`quickVariant: "super"`) الكراسي بقت افتراضية: `superQuickJudges` (1–3، افتراضي 1) كراسي شاملة لكل لجنة نشطة، كل واحد يملك الـ**9 مؤشرات**؛ حكام المهارات يحمّلون الحزمة الثابتة `superQuickSkills` (افتراضي `ui-ux-pro-max` + `ui-polish` + `allyward` + `arabic-ui`) + `impeccable` الإلزامية + مكتبة الأنماط، وحكام الصور لا يحمّلون مهارات لكن بيعملوا مقارنة A/B العمياء جوه نفس الطلب. **`overall_look` دايمًا حاكم/حكام شكل عام منفصلين** (`overallJudges`، افتراضي 1، impeccable فقط) بعدهم عن طريق `overall <dir> <round>`. مفيش `quickGroups` ولا `quickPools` في Super Quick.
 - **حاكم المجموعة** (جلسة مستقلة لكل مجموعة مؤشرات): يقرأ `judge-quick-choice.md` ويختار مهارة واحدة أو أكتر من `pool` المجموعة مرة واحدة في الجولة (`out/choice.json` فيه `criteria` = مؤشرات المجموعة + `skills`). الاختيار ده مش درجة (ومش مطلوب منه `impeccable` block؛ لكنه يقدر يقرأ `impeccable/gate.json` المساعدة في الاختيار).
 - **`impeccable` في السريع:** إلزامية فوق كل طلب مهارة (`judge-quick-skill.md`) بغض النظر عن المهارات المختارة؛ كل task لازم يرجّع كائن `impeccable` بالنفس.
 - **`expand`** بيولّد لكل (مجموعة × مهارة مختارة) حزمة معزولة (`judge-quick-skill.md`): مهارة واحدة، مجموعة مؤشرات (2 افتراضيًا)، نفس `brief.md`/`rubric.md`/`shots`/`measured`/`project-inventory.json`. كل حزمة تتشغّل في **طلب/جلسة مستقلة** ومتعرفش أي مهارة تانية اتسألت ولا ردّت إيه، وترجّع `scores` لكل مؤشر في المجموعة.

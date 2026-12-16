@@ -1,6 +1,6 @@
-# Impeccable gate — طبقة الجودة الإلزامية (الإصدار 2.0)
+# Impeccable gate — طبقة الجودة الإلزامية (Rubric 3.0)
 
-`impeccable` هي **الطبقة الحاكمة الإلزامية** في وضع المهارات (العميق والسريع) وفي مرحلة تنفيذ الإصلاحات (workers). مش مهارة اختيارية ومش بديل عن مهارات الحكام التخصصية؛ كل حاكم مهارة وكل worker لازم يحمّلها ويطبّق أوامرها المرتبطة بمؤشراته/إصلاحاته فوق مهاراته التانية.
+`impeccable` هي **الطبقة الحاكمة الإلزامية** في وضع المهارات (العميق/السريع/Super Quick) وفي مرحلة تنفيذ الإصلاحات (workers + Overall Lead) وفي **حكام الشكل العام** (`overall_look`). مش مهارة اختيارية ومش بديل عن مهارات الحكام التخصصية؛ كل حاكم مهارة وكل worker لازم يحمّلها ويطبّق أوامرها المرتبطة بمؤشراته/إصلاحاته فوق مهاراته التانية. **حاكم/حكام الشكل العام بيستخدموا `impeccable` فقط** (ممنوع مهارات تخصصية).
 
 ## 1) الإصدار والتثبيت
 
@@ -8,7 +8,7 @@
 - **التثبيت العالمي فقط (بدون vendoring):** المهارة مثبتة في `~/.claude/skills/impeccable` و/أو `~/.agents/skills/impeccable` (على Windows `~/.claude/skills/impeccable` ممكن يكون junction لـ `.agents`).
   - تثبيت: `npx impeccable install` — تحديث: `npx impeccable update` — **بعد موافقة المستخدم الصريحة فقط**.
   - `council.mjs doctor` بيرجّع `requiredSkills.impeccable` (`ok`, `installed`, `version`, `engine`, `minVersion`, `path`).
-  - `council.mjs init` **يرفض** أي مجلس `panel: skill` أو `dual` لو impeccable مش مثبتة أو أقدم من 4.13.16؛ **`panel: image` مسموح** من غيرها.
+  - `council.mjs init` **يرفض** أي مجلس `panel: skill` أو `dual` لو impeccable مش مثبتة أو أقدم من 4.13.16؛ **`panel: image` مسموح** من غيرها (بشرط وجود كود المشروع أو `baseUrl` لحكام الشكل العام).
   - **بدون hooks تلقائية:** ممنوع تثبيت/تفعيل design hooks من نفسك. `detect` يتشغّل يدويًا كل جولة/تعديل.
   - **بدون كتابة في مشروع العميل من الحكام:** `impeccable init` / `document` بيكتبوا `PRODUCT.md`/`DESIGN.md` — الحكام read-only دايمًا؛ الإيجنت الأساسي/الـ worker يعملوهم **بس بموافقة المستخدم الصريحة**، ولو مش موجودين الحكام يعتمدوا على `brief.md` + `rubric.md`.
 - **أوامر/أدوات مهمة:** `context` (سياق المشروع)، `detect` (63 قاعدة حتمية + `--json`)، `audit` (5 أبعاد /20)، `critique` (تقييمين مستقلين A/B + 10 Nielsen heuristics /40 + findings P0–P3)، `polish`, `typeset`, `layout`, `colorize`, `distill`, `clarify`, `harden`, `adapt`, `animate`, `optimize`, `onboard`, `extract`, `document`, `bolder`, `quieter`, `delight`, `overdrive`, `shape`, `live`, `generate`، وأدوات CLI: `doctor`, `hooks` (مش بنثبتها), `ignores`, `pin`, `shot`.
@@ -18,13 +18,13 @@
 
 | المؤشر | الأساسي | المساعد | الدليل الإلزامي |
 |---|---|---|---|
-| `hierarchy` | `layout`, `distill`, `critique` | `polish` | العنصر المسيطر وترتيب المسح البصري، عدد عناصر التنافس، Cognitive Load + H8 |
-| `layout` | `layout`, `adapt`, `audit`, `polish` | — | Grid/spacing rhythm محسوب، محاذاة، عدم تراكب/قص، تغيّر التخطيط بين المقاسات |
+| `overall_look` (**وزن ×2 — حاكم الشكل العام، impeccable فقط**) | `critique`, `audit`, `polish`, `layout`, `typeset`, `colorize`, `extract`, `document`, `detect`, `adapt`, `clarify`, `distill`, `harden`, `animate`, `onboard`, `optimize` | — (ممنوع مهارات تخصصية) | صور الصفحات الكاملة + دراسة كود عميقة (توكنز/ثيمات/global CSS/مكونات مشتركة/صفحات) + لقطات إضافية يصوّرها الحاكم + البوابة والمقاسات + **مراجعة مكتبة الأنماط** (`patternGaps`: missing/misplaced/wrong-behavior/unclear مع where/why/suggestion/severity/indicator) + حدود منع الخصم المزدوج |
+| `layout` (مدموج hierarchy+layout) | `layout`, `distill`, `critique`, `adapt`, `audit`, `polish` | — | العنصر المسيطر وترتيب المسح البصري وعدد عناصر التنافس + Grid/spacing rhythm محسوب، محاذاة، عدم تراكب/قص، تغيّر التخطيط بين المقاسات + **الأماكن المتعارف عليها** للأدوات العامة/التنقل/الإجراءات (من المكتبة) |
 | `typography` | `typeset`, `harden`, `audit`, `extract`, `document` | — | سلم الأدوار/weight/line-height/measure (45–75ch)، أرقام tabular، اختبار النص الطويل/الترجمة، وdetector: `flat-type-hierarchy` / `straggler` / `unbalanced-heading` / letter-spacing موجب على العربي |
 | `color_theme` | `audit`, `colorize`, `extract`, `document` | — | نسب تباين مقاسة في الثيمين، dark mode، hard-coded colors، semantic color |
 | `consistency` | `detect`, `audit`, `extract`, `document`, `polish` | — | Detector findings (rule/ملف:سطر)، drift عن DESIGN.md/التوكنز، حكم Implementation Integrity |
 | `behavior` | `harden`, `animate`, `onboard`, `critique`, `optimize` | — | شرائط السلوك، empty/loading/error/edge، قياس زمن/منحنى الحركة والـ feedback، `hover-layout-shift`؛ `optimize` فقط لو البطء/الـ jank يؤثر على الاستخدام |
-| `affordance` | `polish`, `clarify`, `critique`, `onboard` | — | جرد الحالات (hover/focus/pressed/disabled/selected)، focus-visible، وضوح الإجراء الأساسي/الثانوي، نصوص الأزرار/الأخطاء (H1/H3/H6/H7) |
+| `affordance` | `polish`, `clarify`, `critique`, `onboard` | — | جرد الحالات (hover/focus/pressed/disabled/selected)، focus-visible، وضوح الإجراء الأساسي/الثانوي، نصوص الأزرار/الأخطاء (H1/H3/H6/H7) + **الأماكن والسلوكيات المتعارف عليها** من مكتبة الأنماط: أدوات عامة في الهيدر كأيقونات 44px مش وسط المحتوى، قائمة موبايل بزر فتح/إغلاق + Escape + outside click، إغلاق الحوارات، `patternGaps` لأي نمط `must` مكسور/غايب/في مكان غلط |
 | `copy_rtl` | `clarify`, `harden`, `audit`, `typeset` | — | نصوص مقتبسة حرفيًا، bidi/اتجاه، اختبار الترجمة/النص الطويل والقصير، ZWNJ/Yeh/Kaf، أرقام وتقويم محلي — مع بقاء `arabic-ui`/`rtl-ui`/`dualkit`/`ux-writing` مرجعًا للهجة والقواعد العربية |
 | `a11y` | `audit`, `detect`, `polish` | — | نسب تباين، ترتيب Tab، focus indicators، ARIA/labels/alt/semantic، أهداف لمس — مع `allyward` كدليل حتمي. **بدون خصم على reduced-motion** |
 | `responsive` | `adapt`, `audit`, `harden` | — | قياسات 390/820/1440، صفر horizontal scroll، safe-area، zoom/text scaling، RTL physical props |

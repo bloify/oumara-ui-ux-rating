@@ -34,7 +34,10 @@ const lastLabel = computed(() => (last ? roundName(last.round, last.role) : ""))
         class="grid grid-cols-[minmax(118px,180px)_1fr_92px] items-center gap-3 border-b border-dashed border-border/60 py-2.5 last:border-b-0 max-sm:grid-cols-[minmax(98px,1fr)_84px] max-sm:gap-x-2"
       >
         <div class="min-w-0 text-sm font-semibold leading-snug text-foreground">
-          <span class="block truncate" :title="row.name" :dir="locale === 'ar' ? 'rtl' : 'ltr'">{{ row.name }}</span>
+          <span class="flex min-w-0 items-center gap-1.5" :title="row.name" :dir="locale === 'ar' ? 'rtl' : 'ltr'">
+            <span class="truncate">{{ row.name }}</span>
+            <span v-if="row.key === 'overall_look'" class="tone-brand shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-extrabold leading-none" dir="ltr">×2</span>
+          </span>
           <span class="num block text-xs font-medium tracking-tight text-muted-foreground" dir="ltr">{{ row.key }}</span>
         </div>
         <div class="num relative h-6 max-sm:col-start-1 max-sm:row-start-2 max-sm:col-span-2" dir="ltr">

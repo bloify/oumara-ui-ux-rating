@@ -18,8 +18,8 @@ const SCORE_SCHEMA = 'oumara-ui-rating/judge-score@1';
 const COMPARE_SCHEMA = 'oumara-ui-rating/judge-compare@1';
 
 const CRITERIA = [
-  { key: 'hierarchy', ar: 'التسلسل البصري والتركيز', short: 'Hierarchy' },
-  { key: 'layout', ar: 'التخطيط والمحاذاة والمسافات', short: 'Layout' },
+  { key: 'overall_look', ar: 'الشكل العام', short: 'Overall look' },
+  { key: 'layout', ar: 'التخطيط والتسلسل البصري', short: 'Layout & visual hierarchy' },
   { key: 'typography', ar: 'الخطوط والقراءة', short: 'Typography' },
   { key: 'color_theme', ar: 'الألوان والتباين والثيمات', short: 'Color & themes' },
   { key: 'consistency', ar: 'الاتساق وهوية النظام', short: 'Consistency' },
@@ -31,6 +31,13 @@ const CRITERIA = [
 ];
 const CRITERIA_KEYS = CRITERIA.map((c) => c.key);
 const CRITERIA_BY_KEY = Object.fromEntries(CRITERIA.map((c) => [c.key, c]));
+// Rubric 3.0: overall_look is the primary indicator (weight x2, own Impeccable-only judge + Lead
+// executor); the other 9 are judged by the skill/image panels. hierarchy + layout were merged into
+// the single layout indicator.
+const OVERALL_KEY = 'overall_look';
+const PANEL_CRITERIA_KEYS = CRITERIA_KEYS.filter((k) => k !== OVERALL_KEY);
+const CRITERIA_WEIGHTS = Object.fromEntries(CRITERIA_KEYS.map((k) => [k, k === OVERALL_KEY ? 2 : 1]));
+const WEIGHT_TOTAL = Object.values(CRITERIA_WEIGHTS).reduce((a, b) => a + b, 0);
 
 const BENCH_SKILLS = [
   'ui-ux-pro-max', 'ui-polish', 'design-tokens', 'impeccable', 'ui-ux', 'no-ui-slop',
@@ -48,17 +55,19 @@ const THEME_AR = { light: 'نهاري', dark: 'ليلي', auto: 'تلقائي' }
 
 // Impeccable is the mandatory governing quality layer for every skill panel (deep and quick).
 const IMPECCABLE_MIN_VERSION = '4.13.16';
-const RUBRIC_VERSION = '2.0';
+const RUBRIC_VERSION = '3.0';
 const GATE_SCHEMA = 'oumara-ui-rating/gate@1';
 // Super Quick (mode: "quick" + quickVariant: "super"): no skill-choice calls and no per-skill
-// calls — one comprehensive judge per active panel (default 1, configurable 1–3) scores all 10
-// indicators with a fixed skill bundle + mandatory impeccable; image judges embed the blind A/B
-// compare in the same call. deep and standard quick are untouched.
+// calls — one comprehensive judge per active panel (default 1, configurable 1–3) scores the 9
+// panel indicators with a fixed skill bundle + mandatory impeccable; image judges embed the blind
+// A/B compare in the same call. The overall_look indicator is always judged separately by the
+// Impeccable-only overall judge(s).
 const SUPER_QUICK_DEFAULT_SKILLS = ['ui-ux-pro-max', 'ui-polish', 'allyward', 'arabic-ui'];
 const SUPER_QUICK_MAX_JUDGES = 3;
+const OVERALL_MAX_JUDGES = 3;
 const IMPECCABLE_MAP = {
-  hierarchy: { primary: ['layout', 'distill', 'critique'], support: ['polish'] },
-  layout: { primary: ['layout', 'adapt', 'audit', 'polish'], support: [] },
+  overall_look: { primary: ['critique', 'audit', 'polish', 'layout', 'typeset', 'colorize', 'extract', 'document', 'detect', 'adapt', 'clarify', 'distill', 'harden', 'animate', 'onboard', 'optimize'], support: [] },
+  layout: { primary: ['layout', 'distill', 'critique', 'adapt', 'audit', 'polish'], support: [] },
   typography: { primary: ['typeset', 'harden', 'audit', 'extract', 'document'], support: [] },
   color_theme: { primary: ['audit', 'colorize', 'extract', 'document'], support: [] },
   consistency: { primary: ['detect', 'audit', 'extract', 'document', 'polish'], support: [] },
@@ -435,6 +444,16 @@ function normalizeConfig(raw) {
   c.imageJudgeModel = normalizeModelSpec(rawImageJudgeModel);
   if (rawJudgeModel !== undefined && rawJudgeModel !== null && rawJudgeModel !== '' && !c.judgeModel) c._badJudgeModel = true;
   if (rawImageJudgeModel !== undefined && rawImageJudgeModel !== null && rawImageJudgeModel !== '' && !c.imageJudgeModel) c._badImageJudgeModel = true;
+  // Overall Look (rubric 3.0): 1–3 Impeccable-only judges, default 1; optional model overrides.
+  const rawOverallJudges = c.overallJudges === undefined || c.overallJudges === null || c.overallJudges === '' ? 1
+    : (typeof c.overallJudges === 'string' ? Number(c.overallJudges) : c.overallJudges);
+  c.overallJudges = rawOverallJudges;
+  const rawOverallJudgeModel = c.overallJudgeModel;
+  const rawOverallLeadModel = c.overallLeadModel;
+  c.overallJudgeModel = normalizeModelSpec(rawOverallJudgeModel);
+  c.overallLeadModel = normalizeModelSpec(rawOverallLeadModel);
+  if (rawOverallJudgeModel !== undefined && rawOverallJudgeModel !== null && rawOverallJudgeModel !== '' && !c.overallJudgeModel) c._badOverallJudgeModel = true;
+  if (rawOverallLeadModel !== undefined && rawOverallLeadModel !== null && rawOverallLeadModel !== '' && !c.overallLeadModel) c._badOverallLeadModel = true;
   // Execution/fix workers can be pinned to one model (workerModel) or a list (workerModels).
   const rawWorkerModel = c.workerModel;
   const rawWorkerModels = c.workerModels;
@@ -494,7 +513,7 @@ function normalizeConfig(raw) {
       maker: s.maker || '',
       connector: s.connector || 'subagent',
       skills: Array.isArray(s.skills) ? s.skills : [],
-      owns: kind === 'image' ? [...CRITERIA_KEYS] : (Array.isArray(s.owns) ? [...new Set(s.owns)] : []),
+      owns: kind === 'image' ? [...PANEL_CRITERIA_KEYS] : (Array.isArray(s.owns) ? [...new Set(s.owns)] : []),
       compare: kind === 'image' ? s.compare !== false : false,
       active,
       notes: s.notes || '',
@@ -516,6 +535,9 @@ function validateConfig(c) {
   if (c.mode === 'quick' && c.quickVariant !== 'super' && (!Number.isInteger(c.indicatorsPerJudge) || c.indicatorsPerJudge < 2 || c.indicatorsPerJudge > 5)) errs.push('indicatorsPerJudge في الوضع السريع لازم رقم صحيح من 2 لـ 5 (الأفضل 2 للدقة).');
   if (!Number.isInteger(c.superQuickJudges) || c.superQuickJudges < 1 || c.superQuickJudges > SUPER_QUICK_MAX_JUDGES) errs.push(`superQuickJudges لازم رقم صحيح من 1 لـ ${SUPER_QUICK_MAX_JUDGES} (الافتراضي 1 = أسرع).`);
   if (c._badSuperQuickSkills) errs.push('superQuickSkills لازم تكون array أسماء مهارات غير فاضية (من غير تكرار).');
+  if (!Number.isInteger(c.overallJudges) || c.overallJudges < 1 || c.overallJudges > OVERALL_MAX_JUDGES) errs.push(`overallJudges لازم رقم صحيح من 1 لـ ${OVERALL_MAX_JUDGES} (الافتراضي 1).`);
+  if (c._badOverallJudgeModel) errs.push('overallJudgeModel لازم يكون نص "provider/model" أو object فيه model.');
+  if (c._badOverallLeadModel) errs.push('overallLeadModel لازم يكون نص "provider/model" أو object فيه model.');
   if (c._badJudgeModel) errs.push('judgeModel لازم يكون نص "provider/model" أو object فيه model (مثلاً "opencode-go/deepseek-v4.1-flash" أو { "provider": "opencode-go", "model": "deepseek-v4.1-flash", "label": "DeepSeek V4.1 Flash 1214 (paid)" }).');
   if (c._badImageJudgeModel) errs.push('imageJudgeModel لازم يكون نص "provider/model" أو object فيه model.');
   if (c._badWorkerModel) errs.push('workerModel لازم يكون نص "provider/model" أو object فيه model.');
@@ -552,7 +574,10 @@ function validateConfig(c) {
     if (s.kind === 'skill') {
       if (!s.skills || !s.skills.length) errs.push(`seat ${s.id}: seat مهارة لازم يكون فيه skills.`);
       if (!s.owns || !s.owns.length) errs.push(`seat ${s.id}: seat مهارة لازم يملك مؤشرات في owns.`);
-      for (const k of s.owns || []) if (!CRITERIA_KEYS.includes(k)) errs.push(`seat ${s.id}: مؤشر غير معروف "${k}".`);
+      for (const k of s.owns || []) {
+        if (k === OVERALL_KEY) errs.push(`seat ${s.id}: "${OVERALL_KEY}" مؤشر تلقائي (حكام الشكل العام) ومينفعش يتحط في owns.`);
+        else if (!PANEL_CRITERIA_KEYS.includes(k)) errs.push(`seat ${s.id}: مؤشر غير معروف "${k}".`);
+      }
     }
     if (s.kind === 'image' && s.active === false) { /* inactive image seats are fine */ }
   }
@@ -563,11 +588,17 @@ function validateConfig(c) {
   if (hasSkill) {
     if (!c.project.root || !exists(c.project.root)) errs.push('project.root لازم يكون مسار موجود عشان حكام المهارات.');
   }
+  if (!hasSkill) {
+    // Overall Look judge needs code (project.root) or the live app (baseUrl) for full-page review.
+    const rootOk = c.project.root && exists(c.project.root);
+    const urlOk = typeof c.project.baseUrl === 'string' && c.project.baseUrl.trim().length > 0;
+    if (!rootOk && !urlOk) errs.push('حكام الشكل العام محتاجين كود المشروع (project.root موجود) أو رابط التطبيق الشغال (project.baseUrl).');
+  }
   const covered = new Set(active.flatMap((s) => s.owns || []));
-  for (const k of CRITERIA_KEYS) if (!covered.has(k)) errs.push(`المؤشر "${k}" مش مملوك لأي seat نشط.`);
+  for (const k of PANEL_CRITERIA_KEYS) if (!covered.has(k)) errs.push(`المؤشر "${k}" مش مملوك لأي seat نشط.`);
   if (c.mode === 'quick' && ['skill', 'dual'].includes(c.panel)) {
     const pools = quickPools(c);
-    for (const k of CRITERIA_KEYS) if (!(pools[k] || []).length) errs.push(`الوضع السريع: المؤشر "${k}" لازم يكون له مهارة واحدة على الأقل ضمن skill seats النشطة.`);
+    for (const k of PANEL_CRITERIA_KEYS) if (!(pools[k] || []).length) errs.push(`الوضع السريع: المؤشر "${k}" لازم يكون له مهارة واحدة على الأقل ضمن skill seats النشطة.`);
   }
   return errs;
 }
@@ -575,11 +606,14 @@ function validateConfig(c) {
 function loadCouncil(dir) {
   const cfgPath = pj(dir, 'config.json');
   if (!exists(cfgPath)) fail(`مفيش config.json في ${dir}. ابدأ بالأمر init.`);
+  const statePath = pj(dir, 'state.json');
+  const state = exists(statePath) ? readJsonLoose(statePath) : null;
+  if (state && state.rubricVersion && state.rubricVersion !== RUBRIC_VERSION) {
+    fail(`المجلس ده بإصدار rubric ${state.rubricVersion} والكود الحالي إصدار ${RUBRIC_VERSION}. الإصدار 3.0 غيّر المؤشرات (أضاف الشكل العام ودمج hierarchy+layout)؛ لازم baseline مزدوج جديد في مجلس/نسخة جديدة (مثلاً init --new-copy أو reset --yes بعد موافقة المستخدم).`);
+  }
   const config = normalizeConfig(readJsonLoose(cfgPath));
   const errs = validateConfig(config);
   if (errs.length) fail('config.json فيه أخطاء:\n- ' + errs.join('\n- '));
-  const statePath = pj(dir, 'state.json');
-  const state = exists(statePath) ? readJsonLoose(statePath) : null;
   return { config, state, statePath };
 }
 
@@ -588,8 +622,8 @@ function requireState(state) {
   return state;
 }
 
-// Virtual seats for Super Quick: N comprehensive judges per active panel, each owning all 10
-// indicators. They reuse the deep seat pipeline (packages, ingest, summary, decide, noise, report).
+// Virtual seats for Super Quick: N comprehensive judges per active panel, each owning the 9 panel
+// indicators (overall_look is judged separately by the Impeccable-only overall judge(s)).
 function superQuickSeats(config) {
   const n = Number.isInteger(config.superQuickJudges) ? config.superQuickJudges : 1;
   const bundle = (Array.isArray(config.superQuickSkills) && config.superQuickSkills.length
@@ -599,11 +633,11 @@ function superQuickSeats(config) {
     for (let i = 1; i <= n; i++) {
       out.push({
         id: `sq-skill-${i}`, kind: 'skill',
-        label: `حاكم Super Quick شامل (مهارات) #${i} — 10 مؤشرات`,
-        labelEn: `Super Quick comprehensive judge (skills) #${i} — 10 indicators`,
+        label: `حاكم Super Quick شامل (مهارات) #${i} — 9 مؤشرات`,
+        labelEn: `Super Quick comprehensive judge (skills) #${i} — 9 indicators`,
         model: '', maker: '', connector: 'subagent',
-        skills: [...bundle], owns: [...CRITERIA_KEYS], compare: false,
-        notes: `Super Quick: حكم شامل للعشرة مؤشرات في نداء واحد بحزمة المهارات (${bundle.join('، ')}) + impeccable الإلزامية.`,
+        skills: [...bundle], owns: [...PANEL_CRITERIA_KEYS], compare: false,
+        notes: `Super Quick: حكم شامل للـ9 مؤشرات في نداء واحد بحزمة المهارات (${bundle.join('، ')}) + impeccable الإلزامية. (الشكل العام يُقيَّم من حكام الشكل العام.)`,
       });
     }
   }
@@ -611,17 +645,36 @@ function superQuickSeats(config) {
     for (let i = 1; i <= n; i++) {
       out.push({
         id: `sq-image-${i}`, kind: 'image',
-        label: `حاكم Super Quick شامل (صور) #${i} — 10 مؤشرات`,
-        labelEn: `Super Quick comprehensive judge (images) #${i} — 10 indicators`,
+        label: `حاكم Super Quick شامل (صور) #${i} — 9 مؤشرات`,
+        labelEn: `Super Quick comprehensive judge (images) #${i} — 9 indicators`,
         model: '', maker: '', connector: 'subagent',
-        skills: [], owns: [...CRITERIA_KEYS], compare: true,
-        notes: 'Super Quick: حكم شامل للعشرة مؤشرات من اللقطات + مقارنة A/B العمياء ضمن نفس الطلب.',
+        skills: [], owns: [...PANEL_CRITERIA_KEYS], compare: true,
+        notes: 'Super Quick: حكم شامل للـ9 مؤشرات من اللقطات + مقارنة A/B العمياء ضمن نفس الطلب. (الشكل العام يُقيَّم من حكام الشكل العام.)',
       });
     }
   }
   return out;
 }
-const activeSeats = (config) => (isSuperQuick(config) ? superQuickSeats(config) : config.seats.filter((s) => s.active));
+// Overall Look judges (rubric 3.0): one to three fresh Impeccable-only judges per evaluation,
+// independent of the skill/image panels; they see same-round other-indicator numbers/notes.
+function overallSeats(config) {
+  const n = Number.isInteger(config.overallJudges) ? config.overallJudges : 1;
+  const out = [];
+  for (let i = 1; i <= n; i++) {
+    out.push({
+      id: `ov-${i}`, kind: 'overall',
+      label: `حاكم الشكل العام #${i}`,
+      labelEn: `Overall Look judge #${i}`,
+      model: '', maker: '', connector: 'subagent',
+      skills: ['impeccable'], owns: [OVERALL_KEY], compare: false,
+      notes: 'حكم الشكل العام: impeccable فقط + صور كاملة + دراسة كود عميقة + أرقام وملاحظات باقي المؤشرات في نفس الجولة. الوزن ×2 في المتوسط.',
+    });
+  }
+  return out;
+}
+const configuredActiveSeats = (config) => config.seats.filter((s) => s.active);
+const regularPanelSeats = (config) => (isSuperQuick(config) ? superQuickSeats(config) : configuredActiveSeats(config));
+const activeSeats = (config) => [...regularPanelSeats(config), ...overallSeats(config)];
 const seatById = (config, id) => activeSeats(config).find((s) => s.id === id);
 
 // ---------------------------------------------------------------------------
@@ -678,28 +731,30 @@ function modelRef(spec) {
 function resolveJudgeModel(config, kind, seat) {
   if (kind === 'skill') return (seat && seat.model) || modelRef(config.judgeModel) || '';
   if (kind === 'image') return (seat && seat.model) || modelRef(config.imageJudgeModel) || '';
+  if (kind === 'overall') return (seat && seat.model) || modelRef(config.overallJudgeModel) || modelRef(config.judgeModel) || modelRef(config.imageJudgeModel) || '';
   return (seat && seat.model) || '';
+}
+function resolveOverallLeadModel(config) {
+  return modelRef(config.overallLeadModel) || modelRef(config.workerModel) || (config.workerModels && config.workerModels.length ? config.workerModels[0].ref : '') || modelRef(config.judgeModel) || '';
 }
 
 function quickPools(config) {
   const pools = {};
-  for (const c of CRITERIA) {
+  for (const key of PANEL_CRITERIA_KEYS) {
     const list = [];
-    for (const s of activeSeats(config)) {
-      if (s.kind !== 'skill' || !(s.owns || []).includes(c.key)) continue;
+    for (const s of configuredActiveSeats(config)) {
+      if (s.kind !== 'skill' || !(s.owns || []).includes(key)) continue;
       for (const sk of s.skills || []) if (!list.includes(sk)) list.push(sk);
     }
-    pools[c.key] = list;
+    pools[key] = list;
   }
   return pools;
 }
 
-// Affinity between the 10 fixed indicators: higher = more natural to judge together.
-// Pairs at weight 5 (k=2 default): hierarchy+layout, typography+copy_rtl,
-// color_theme+consistency, behavior+affordance, a11y+responsive.
+// Affinity between the 9 panel indicators (overall_look has its own judge): higher = more natural to judge together.
+// Pairs at weight 5 (k=2 default): typography+copy_rtl, color_theme+consistency, behavior+affordance, a11y+responsive.
 const CRITERIA_AFFINITY = {
-  'hierarchy|layout': 5, 'hierarchy|typography': 2, 'hierarchy|color_theme': 2, 'hierarchy|consistency': 2, 'hierarchy|responsive': 2, 'hierarchy|a11y': 1,
-  'layout|responsive': 4, 'layout|typography': 1, 'layout|color_theme': 1, 'layout|consistency': 2, 'layout|a11y': 2,
+  'layout|responsive': 4, 'layout|typography': 2, 'layout|color_theme': 2, 'layout|consistency': 3, 'layout|a11y': 2,
   'typography|copy_rtl': 5, 'typography|consistency': 2, 'typography|color_theme': 2, 'typography|a11y': 1,
   'color_theme|consistency': 5, 'color_theme|a11y': 4,
   'behavior|affordance': 5, 'behavior|a11y': 3, 'behavior|responsive': 2,
@@ -712,8 +767,8 @@ function affinity(a, b) {
   return CRITERIA_AFFINITY[`${a}|${b}`] ?? CRITERIA_AFFINITY[`${b}|${a}`] ?? 0;
 }
 function quickGroupDefs(config) {
-  const k = Number.isInteger(config && config.indicatorsPerJudge) && config.indicatorsPerJudge >= 2 ? Math.min(10, config.indicatorsPerJudge) : 2;
-  const remaining = [...CRITERIA_KEYS];
+  const k = Number.isInteger(config && config.indicatorsPerJudge) && config.indicatorsPerJudge >= 2 ? Math.min(9, config.indicatorsPerJudge) : 2;
+  const remaining = [...PANEL_CRITERIA_KEYS];
   const groupCount = Math.ceil(remaining.length / k);
   const base = Math.floor(remaining.length / groupCount), extra = remaining.length % groupCount;
   const sizes = Array.from({ length: groupCount }, (_, i) => base + (i < extra ? 1 : 0));
@@ -887,7 +942,31 @@ function validateScoreResult(obj, seat) {
     }
   }
   if (!Array.isArray(obj.gaps) || obj.gaps.some((x) => typeof x !== 'string')) errs.push('gaps لازم array نصوص.');
-  if (seat.kind === 'skill') {
+  const patternGaps = [];
+  if (obj.patternGaps !== undefined) {
+    if (!Array.isArray(obj.patternGaps)) errs.push('patternGaps لازم array.');
+    else {
+      for (const [i, pg] of obj.patternGaps.entries()) {
+        if (!pg || typeof pg !== 'object' || Array.isArray(pg)) { errs.push(`patternGaps[${i}] لازم object.`); continue; }
+        if (typeof pg.title !== 'string' || !pg.title.trim()) errs.push(`patternGaps[${i}]: title مطلوب.`);
+        if (typeof pg.suggestion !== 'string' || !pg.suggestion.trim()) errs.push(`patternGaps[${i}]: suggestion مطلوب.`);
+        const status = pg.status === undefined ? 'missing' : String(pg.status);
+        if (!['missing', 'misplaced', 'wrong-behavior', 'unclear'].includes(status)) errs.push(`patternGaps[${i}]: status لازم missing|misplaced|wrong-behavior|unclear.`);
+        const sev = pg.severity === undefined ? 'P2' : String(pg.severity);
+        if (!['P1', 'P2', 'P3'].includes(sev)) errs.push(`patternGaps[${i}]: severity لازم P1|P2|P3.`);
+        const indicator = pg.indicator && CRITERIA_KEYS.includes(pg.indicator) ? pg.indicator : (pg.indicator ? '' : 'overall_look');
+        if (!indicator) errs.push(`patternGaps[${i}]: indicator غير معروف "${pg.indicator}".`);
+        if (errs.length) continue;
+        patternGaps.push({
+          patternId: String(pg.patternId || 'custom').trim() || 'custom', title: pg.title.trim(), status,
+          where: String(pg.where || '').trim(), why: String(pg.why || '').trim(), suggestion: pg.suggestion.trim(), severity: sev, indicator,
+        });
+      }
+    }
+  } else if (seat.kind === 'overall') {
+    errs.push('patternGaps مطلوبة لحاكم الشكل العام (مصفوفة، وتقدر تكون []).');
+  }
+  if (seat.kind === 'skill' || seat.kind === 'overall') {
     const impErrs = impeccableBlockErrors(obj.impeccable, seat.owns);
     errs.push(...impErrs);
   }
@@ -915,6 +994,7 @@ function validateScoreResult(obj, seat) {
       topFixes: obj.topFixes.map((x) => x.trim()).slice(0, 6),
       blockers: (obj.blockers || []).map((b) => ({ criterion: b.criterion, title: b.title.trim(), where: (b.where || '').trim(), why: b.why.trim() })),
       gaps: obj.gaps.map((g) => g.trim()),
+      ...(patternGaps.length || seat.kind === 'overall' ? { patternGaps } : {}),
       ...(impeccable ? { impeccable } : {}),
     },
   };
@@ -943,6 +1023,31 @@ function validateChoiceResult(obj, group, pool) {
   if (obj.reason !== undefined && typeof obj.reason !== 'string') errs.push('reason لازم نص لو موجود.');
   if (errs.length) return { ok: false, errors: errs, value: null };
   return { ok: true, errors: [], value: { schema: QUICK_CHOICE_SCHEMA, criteria: [...keys], skills: obj.skills.map((s) => s.trim()), reason: (obj.reason || '').trim() } };
+}
+
+// Normalizes optional patternGaps arrays from judge results. `allowedKeys` restricts indicator
+// to the judge's owned/group criteria when provided. Pushes human-readable errors into `errs`.
+function normalizePatternGaps(raw, errs, allowedKeys) {
+  const out = [];
+  if (raw === undefined || raw === null) return out;
+  if (!Array.isArray(raw)) { errs.push('patternGaps لازم array.'); return out; }
+  for (const [i, pg] of raw.entries()) {
+    if (!pg || typeof pg !== 'object' || Array.isArray(pg)) { errs.push(`patternGaps[${i}] لازم object.`); continue; }
+    if (typeof pg.title !== 'string' || !pg.title.trim()) { errs.push(`patternGaps[${i}]: title مطلوب.`); continue; }
+    if (typeof pg.suggestion !== 'string' || !pg.suggestion.trim()) { errs.push(`patternGaps[${i}]: suggestion مطلوب.`); continue; }
+    const status = pg.status === undefined ? 'missing' : String(pg.status);
+    if (!['missing', 'misplaced', 'wrong-behavior', 'unclear'].includes(status)) { errs.push(`patternGaps[${i}]: status لازم missing|misplaced|wrong-behavior|unclear.`); continue; }
+    const sev = pg.severity === undefined ? 'P2' : String(pg.severity);
+    if (!['P1', 'P2', 'P3'].includes(sev)) { errs.push(`patternGaps[${i}]: severity لازم P1|P2|P3.`); continue; }
+    let indicator = pg.indicator ? String(pg.indicator) : 'overall_look';
+    if (!CRITERIA_KEYS.includes(indicator)) { errs.push(`patternGaps[${i}]: indicator غير معروف "${pg.indicator}".`); continue; }
+    if (Array.isArray(allowedKeys) && allowedKeys.length && !allowedKeys.includes(indicator)) indicator = allowedKeys[0];
+    out.push({
+      patternId: String(pg.patternId || 'custom').trim() || 'custom', title: pg.title.trim(), status,
+      where: String(pg.where || '').trim(), why: String(pg.why || '').trim(), suggestion: pg.suggestion.trim(), severity: sev, indicator,
+    });
+  }
+  return out;
 }
 
 function validateQuickSkillResult(obj, group, skill) {
@@ -980,6 +1085,7 @@ function validateQuickSkillResult(obj, group, skill) {
     }
   }
   if (obj.gaps !== undefined && (!Array.isArray(obj.gaps) || obj.gaps.some((g) => typeof g !== 'string'))) errs.push('gaps لازم array نصوص.');
+  const patternGaps = normalizePatternGaps(obj.patternGaps, errs, keys);
   errs.push(...impeccableBlockErrors(obj.impeccable, keys));
   if (errs.length) return { ok: false, errors: errs, value: null };
   return {
@@ -992,6 +1098,7 @@ function validateQuickSkillResult(obj, group, skill) {
       }])),
       blockers: (obj.blockers || []).map((b) => ({ criterion: b.criterion, title: b.title.trim(), where: (b.where || '').trim(), why: b.why.trim() })),
       gaps: (obj.gaps || []).map((g) => g.trim()),
+      ...(patternGaps.length ? { patternGaps } : {}),
       impeccable: {
         skill: 'impeccable', version: String(obj.impeccable.version || '').trim(),
         commands: obj.impeccable.commands.map((x) => String(x).trim()).filter(Boolean),
@@ -1150,7 +1257,7 @@ function buildSummary({ config, round, role, seatResults, seatErrors, compare, u
     schema: 'oumara-ui-rating/summary@1', round, role, mode, complete, pending,
     ...(isQuick(config) ? { quickVariant: isSuperQuick(config) ? 'super' : 'standard' } : {}),
     computedAt: nowIso(), headline: null, panels: null, indicators: null, seats: null,
-    blockers: [], gaps: [], compare: compare || null,
+    blockers: [], gaps: [], patternGaps: [], compare: compare || null,
   };
   if (!complete) return summary;
 
@@ -1193,8 +1300,16 @@ function buildSummary({ config, round, role, seatResults, seatErrors, compare, u
     };
   }
 
-  const indMeans = CRITERIA.map((c) => (indicators[c.key] ? indicators[c.key].mean : null)).filter((v) => v !== null);
-  summary.headline = R(avg(indMeans));
+  let weightedSum = 0, weightTotal = 0;
+  for (const c of CRITERIA) {
+    const ind = indicators[c.key];
+    if (!ind) continue;
+    const w = CRITERIA_WEIGHTS[c.key] || 1;
+    weightedSum += ind.mean * w;
+    weightTotal += w;
+  }
+  summary.headline = R(weightTotal ? weightedSum / weightTotal : 0);
+  summary.weights = CRITERIA_WEIGHTS;
   summary.panels = panels;
   summary.indicators = indicators;
   summary.seats = seatStats;
@@ -1203,6 +1318,15 @@ function buildSummary({ config, round, role, seatResults, seatErrors, compare, u
     const r = seatResults[s.id];
     for (const b of r.blockers || []) summary.blockers.push({ seat: s.id, seatLabel: s.label, kind: s.kind, criterion: b.criterion, title: b.title, where: b.where || '', why: b.why || '' });
     for (const g of r.gaps || []) summary.gaps.push({ seat: s.id, seatLabel: s.label, kind: s.kind, text: g });
+    for (const pg of r.patternGaps || []) {
+      if (!pg || typeof pg !== 'object') continue;
+      summary.patternGaps.push({
+        seat: s.id, seatLabel: s.label, kind: s.kind,
+        patternId: String(pg.patternId || 'custom').trim() || 'custom', title: String(pg.title || '').trim(),
+        status: String(pg.status || 'missing'), where: String(pg.where || '').trim(), why: String(pg.why || '').trim(),
+        suggestion: String(pg.suggestion || '').trim(), severity: String(pg.severity || 'P2'), indicator: String(pg.indicator || OVERALL_KEY),
+      });
+    }
   }
   return summary;
 }
@@ -1281,21 +1405,27 @@ function evaluateTarget({ config, state, dir, round }) {
   for (const p of ['image', 'skill']) { const r = checkPanel(p); if (r) panelResults[p] = r; }
   res.panels = panelResults;
 
+  const overallInd = indicators[OVERALL_KEY];
+  const overallOk = !!(overallInd && overallInd.mean >= config.target - 1e-9);
+  res.overallLook = { mean: overallInd ? overallInd.mean : null, min: overallInd ? overallInd.min : null, max: overallInd ? overallInd.max : null, weight: CRITERIA_WEIGHTS[OVERALL_KEY] || 2, requiredForDual: config.panel === 'dual' ? config.target : null };
   let rulePass = false;
   if (config.panel === 'dual' && config.targetRule === 'both-panels') {
-    rulePass = !!(panelResults.image && panelResults.image.pass && panelResults.skill && panelResults.skill.pass);
+    rulePass = !!(panelResults.image && panelResults.image.pass && panelResults.skill && panelResults.skill.pass && overallOk);
     if (panelResults.image && !panelResults.image.pass) {
       res.failures.push(`لجنة الصور: المتوسط ${panelResults.image.mean} والهدف ${config.target} والأرضية ${floor}${panelResults.image.belowFloor.length ? ` (تحت الأرضية: ${panelResults.image.belowFloor.map((b) => b.criterion).join('، ')})` : ''}.`);
     }
     if (panelResults.skill && !panelResults.skill.pass) {
       res.failures.push(`لجنة المهارات: المتوسط ${panelResults.skill.mean} والهدف ${config.target} والأرضية ${floor}${panelResults.skill.belowFloor.length ? ` (تحت الأرضية: ${panelResults.skill.belowFloor.map((b) => b.criterion).join('، ')})` : ''}.`);
     }
+    if (!overallOk) res.failures.push(`الشكل العام: المتوسط ${overallInd ? overallInd.mean : '—'} لازم يجيب الهدف ${config.target} نفسه في dual (وزنه ×2).`);
   } else {
     const below = CRITERIA.map((c) => indicators[c.key]).filter(Boolean).filter((i) => i.mean < floor - 1e-9).map((i) => ({ criterion: i.key, mean: i.mean }));
     res.belowFloor = below;
-    rulePass = summary.headline >= config.target - 1e-9 && below.length === 0;
-    if (summary.headline < config.target - 1e-9) res.failures.push(`المتوسط ${summary.headline} أقل من الهدف ${config.target}.`);
+    const dualOk = config.panel !== 'dual' || overallOk;
+    rulePass = summary.headline >= config.target - 1e-9 && below.length === 0 && dualOk;
+    if (summary.headline < config.target - 1e-9) res.failures.push(`المتوسط الموزون (الشكل العام ×2) ${summary.headline} أقل من الهدف ${config.target}.`);
     if (below.length) res.failures.push(`مؤشرات تحت الأرضية ${floor}: ${below.map((b) => `${b.criterion}=${b.mean}`).join('، ')}.`);
+    if (config.panel === 'dual' && !overallOk) res.failures.push(`الشكل العام: المتوسط ${overallInd ? overallInd.mean : '—'} لازم يجيب الهدف ${config.target} نفسه في dual (وزنه ×2).`);
   }
 
   const ds = (state.dismissedBlockers || []).filter((d) => d.round === round);
@@ -1403,6 +1533,7 @@ function cmdInit(pos, flags) {
     slug: config.slug, runType: config.runType, panel: config.panel, mode: config.mode || 'deep',
     ...(config.mode === 'quick' ? { quickVariant: config.quickVariant } : {}),
     ...(isSuperQuick(config) ? { superQuickJudges: config.superQuickJudges, superQuickSkills: config.superQuickSkills } : {}),
+    overallJudges: config.overallJudges, overallJudgeModel: config.overallJudgeModel || null, overallLeadModel: config.overallLeadModel || null,
     judgeModel: config.judgeModel || null, imageJudgeModel: config.imageJudgeModel || null,
     workerModel: config.workerModel || null, workerModels: config.workerModels || [],
     captureModel: config.captureModel || null, captureModels: config.captureModels || [],
@@ -1410,6 +1541,7 @@ function cmdInit(pos, flags) {
     impeccable: imp ? { version: imp.version, engine: imp.engine, minVersion: IMPECCABLE_MIN_VERSION } : null,
     gitExclude: gitExclude || 'مش جوه git repo — مفيش exclude محتاج يتضاف',
     activeSeats: activeSeats(config).map((s) => ({ id: s.id, kind: s.kind, label: s.label, owns: s.owns, skills: s.skills, connector: s.connector, compare: !!s.compare })),
+    overallSeats: overallSeats(config).map((s) => ({ id: s.id, kind: s.kind, label: s.label })),
     ...(isStandardQuick(config) ? {
       indicatorsPerJudge: config.indicatorsPerJudge,
       quickPools: quickPools(config),
@@ -1513,8 +1645,20 @@ function copyBasePackage({ pkgDir, briefText, rubricText, evDst, copied, dir, rd
     if (exists(mDir)) {
       for (const f of fs.readdirSync(mDir).filter((x) => x.endsWith('.json'))) copyFile(pj(mDir, f), pj(pkgDir, 'measured', f));
     }
+    copyPatternLibrary(pkgDir);
   }
   if (kind === 'skill' || kind === 'choice') copyGateIntoDir(rd, pkgDir);
+}
+
+// Copies the UI pattern library into an isolated skill/overall judge package so judges never
+// need to read outside their package (keeps blind judging + one self-contained prompt).
+function copyPatternLibrary(pkgDir) {
+  const patDir = pj(pkgDir, 'patterns');
+  ensureDir(patDir);
+  for (const f of ['ui-pattern-library.json', 'ui-patterns-top.md']) {
+    const src = pj(SKILL_DIR, 'references', f);
+    if (exists(src)) copyFile(src, pj(patDir, f));
+  }
 }
 
 function criteriaListText(keys) {
@@ -1562,6 +1706,8 @@ function renderQuickSkillTask(group, skill, ctx) {
     RUN_COMMAND: ctx.config.project.runCommand || '',
     INVENTORY_PATH: pj(pkgDir, 'project-inventory.json'),
     MEASURED_DIR: pj(pkgDir, 'measured'),
+    PATTERNS_TOP_PATH: pj(pkgDir, 'patterns', 'ui-patterns-top.md'),
+    PATTERN_LIBRARY_PATH: pj(pkgDir, 'patterns', 'ui-pattern-library.json'),
     IMPECCABLE_GUIDE: impeccableGuideForKeys(group.keys),
     GATE_PATH: pj(pkgDir, 'impeccable', 'gate.json'),
     CRITIQUE_PATH: pj(pkgDir, 'impeccable', 'critique.md'),
@@ -1592,6 +1738,8 @@ function renderScoreTask(seat, ctx) {
     RUN_COMMAND: ctx.config.project.runCommand || '',
     INVENTORY_PATH: pj(ctx.seatDir, 'project-inventory.json'),
     MEASURED_DIR: pj(ctx.seatDir, 'measured'),
+    PATTERNS_TOP_PATH: pj(ctx.seatDir, 'patterns', 'ui-patterns-top.md'),
+    PATTERN_LIBRARY_PATH: pj(ctx.seatDir, 'patterns', 'ui-pattern-library.json'),
     SEAT_NOTES: seat.notes || '',
     CONNECTOR: seat.connector || 'subagent',
     IMPECCABLE_GUIDE: seat.kind === 'skill' ? impeccableGuideForKeys(seat.owns || []) : '',
@@ -1636,6 +1784,41 @@ function renderSuperImageTask(seat, ctx) {
   });
 }
 
+function renderOverallTask(seat, ctx) {
+  const tpl = readAsset('judge-overall.md');
+  const pkgDir = ctx.pkgDir;
+  const gateExists = exists(ctx.gatePath);
+  const gateNote = gateExists
+    ? 'البوابة المشتركة مسجلة للجولة دي.'
+    : 'البوابة المشتركة مش مسجلة للجولة دي (ممكن يحصل في لجنة صور فقط)؛ لو الملفات مش موجودة اعتمد على أوامر impeccable اللي شغّلتها بنفسك.';
+  return renderTemplate(tpl, {
+    SEAT_ID: seat.id,
+    SEAT_LABEL: seat.label,
+    TOKEN_DIR: pkgDir,
+    SHOTS_DIR: pj(pkgDir, 'shots'),
+    MANIFEST_PATH: pj(pkgDir, 'shots', 'manifest.json'),
+    BRIEF_PATH: pj(pkgDir, 'brief.md'),
+    RUBRIC_PATH: pj(pkgDir, 'rubric.md'),
+    OTHER_FEEDBACK_PATH: pj(pkgDir, 'other-indicators.md'),
+    OTHER_FEEDBACK: ctx.otherFeedback || '(لسه متولدش — اقرأ الملف من OTHER_FEEDBACK_PATH)',
+    PATTERNS_TOP_PATH: pj(pkgDir, 'patterns', 'ui-patterns-top.md'),
+    PATTERN_LIBRARY_PATH: pj(pkgDir, 'patterns', 'ui-pattern-library.json'),
+    OUTPUT_PATH: pj(pkgDir, 'out', 'result.json'),
+    PROJECT_ROOT: ctx.config.project.root || '(غير متاح — اعتمد على التطبيق الشغال والصور)',
+    BASE_URL: ctx.config.project.baseUrl || '',
+    RUN_COMMAND: ctx.config.project.runCommand || '',
+    INVENTORY_PATH: pj(pkgDir, 'project-inventory.json'),
+    MEASURED_DIR: pj(pkgDir, 'measured'),
+    GATE_PATH: ctx.gatePath,
+    CRITIQUE_PATH: ctx.critiquePath,
+    GATE_NOTE: gateNote,
+    IMPECCABLE_GUIDE: impeccableGuideForKeys([OVERALL_KEY]),
+    IMPECCABLE_MIN_VERSION,
+    RUBRIC_VERSION,
+    SEAT_NOTES: seat.notes || '',
+  });
+}
+
 function renderCompareTask(seat, ctx) {
   const tpl = readAsset('judge-compare-image.md');
   return renderTemplate(tpl, {
@@ -1659,7 +1842,7 @@ function syncMeasuredToSkillSeats(rd, meta, config) {
   const mDir = pj(rd, 'measured');
   meta.measured = meta.measured || {};
   if (!exists(mDir)) return [];
-  const seats = activeSeats(config).filter((s) => s.kind === 'skill');
+  const seats = activeSeats(config).filter((s) => s.kind === 'skill' || s.kind === 'overall');
   const copiedTo = [];
   for (const f of fs.readdirSync(mDir).filter((x) => x.endsWith('.json'))) {
     let env;
@@ -1749,7 +1932,7 @@ function syncGateToSkillSeats(rd, meta, config) {
   meta.gate = gateMetaFrom(rd);
   if (!meta.gate) return [];
   const copied = [];
-  for (const s of activeSeats(config).filter((x) => x.kind === 'skill')) {
+  for (const s of activeSeats(config).filter((x) => x.kind === 'skill' || x.kind === 'overall')) {
     const pkg = meta.packages && meta.packages[s.id];
     if (!pkg || !exists(pkg.dir)) continue;
     if (copyGateIntoDir(rd, pkg.dir)) copied.push({ seat: s.id, dir: pkg.dir });
@@ -1768,7 +1951,33 @@ function syncGateToQuickPackages(rd, meta, config) {
       if (pkg && pkg.dir && exists(pkg.dir) && copyGateIntoDir(rd, pkg.dir)) copied.push({ seat: `skill:${g.suffix}:${skill}`, dir: pkg.dir });
     }
   }
+  for (const s of overallSeats(config)) {
+    const pkg = meta.packages && meta.packages[s.id];
+    if (pkg && pkg.dir && exists(pkg.dir) && copyGateIntoDir(rd, pkg.dir)) copied.push({ seat: s.id, dir: pkg.dir });
+  }
   return copied;
+}
+
+// Every round gets isolated packages for the overall_look judge(s) too. Their review task.md is
+// generated later by `overall <dir> <round>` once the other indicators' results exist.
+function prepareOverallPackages({ config, tokenDir, evDst, copied, briefText, rubricText, inventoryExists, dir }) {
+  const packages = {};
+  const tasks = [];
+  for (const seat of overallSeats(config)) {
+    const seatDir = pj(tokenDir, 'seats', seat.id);
+    const shotsDir = pj(seatDir, 'shots');
+    ensureDir(shotsDir); ensureDir(pj(seatDir, 'out')); ensureDir(pj(seatDir, 'measured'));
+    for (const f of listEvidenceFiles(evDst)) copyFile(pj(evDst, f), pj(shotsDir, f));
+    writeJson(pj(shotsDir, 'manifest.json'), copied.manifest);
+    writeText(pj(seatDir, 'brief.md'), briefText);
+    writeText(pj(seatDir, 'rubric.md'), rubricText);
+    if (inventoryExists) copyFile(pj(dir, 'inventory.json'), pj(seatDir, 'project-inventory.json'));
+    // Pattern library travels inside the isolated overall-judge package (no external reads needed).
+    copyPatternLibrary(seatDir);
+    packages[seat.id] = { dir: seatDir, output: pj(seatDir, 'out', 'result.json'), task: null, overall: true };
+    tasks.push({ seat: seat.id, packageDir: seatDir, output: packages[seat.id].output, model: resolveJudgeModel(config, 'overall', seat) });
+  }
+  return { packages, tasks };
 }
 
 function cmdPrepare(pos, flags) {
@@ -1826,7 +2035,7 @@ function cmdPrepare(pos, flags) {
 
   // ---------------- Super Quick (quick + quickVariant "super"): one comprehensive judge per panel ----------------
   if (isSuperQuick(config)) {
-    const seats = activeSeats(config);
+    const seats = superQuickSeats(config);
     const comparers = seats.filter((s) => s.kind === 'image' && s.compare);
     const keptRound = state.keptRound || null;
     const canCompare = role === 'candidate' && !!keptRound && comparers.length > 0;
@@ -1849,6 +2058,7 @@ function cmdPrepare(pos, flags) {
         // Measured evidence + project inventory exist ONLY in skill-seat packages.
         ensureDir(pj(seatDir, 'measured'));
         if (inventoryExists) copyFile(pj(dir, 'inventory.json'), pj(seatDir, 'project-inventory.json'));
+        copyPatternLibrary(seatDir);
       }
       const pkg = { dir: seatDir, output: pj(seatDir, 'out', 'result.json') };
       if (canCompare && seat.kind === 'image' && seat.compare) {
@@ -1881,13 +2091,16 @@ function cmdPrepare(pos, flags) {
         ...(pkg.compare ? { compareIncluded: true } : {}),
       });
     }
+    const ov = prepareOverallPackages({ config, tokenDir, evDst, copied, briefText, rubricText, inventoryExists, dir });
+    Object.assign(packages, ov.packages);
     const roundMeta = {
       schema: 'oumara-ui-rating/round@1', round, role, mode: 'quick', quickVariant: 'super',
       superQuick: { judges: config.superQuickJudges, skills: config.superQuickSkills.slice(), canCompare },
       createdAt: nowIso(), token, tokenDir, keptRoundAtPrepare: state.keptRound || null,
       evidenceHashes: copied.hashes, fileMap: copied.fileMap,
-      packages, seats: seats.map((s) => s.id),
+      packages, seats: [...seats.map((s) => s.id), ...ov.tasks.map((t) => t.seat)],
       comparers: comparers.filter((s) => packages[s.id] && packages[s.id].compare).map((s) => s.id),
+      overall: { seats: ov.tasks.map((t) => t.seat), generated: false, feedbackFile: null, tasks: [] },
       measured: {}, gate: gateMetaFrom(rd),
     };
     if (round === '00b') {
@@ -1908,8 +2121,10 @@ function cmdPrepare(pos, flags) {
       superQuickJudges: config.superQuickJudges, superQuickSkills: config.superQuickSkills,
       seats: seats.map((s) => ({ id: s.id, kind: s.kind, label: s.label })),
       scoreTasks, compareTasks: [], compareEmbedded: canCompare && nImage > 0,
-      callsPerEvaluation: { skill: nSkill, image: nImage, total: nSkill + nImage },
-      note: `Super Quick: ${nSkill + nImage} نداء حكم إجمالي لكل تقييم (${nSkill} مهارات + ${nImage} صور). مفيش choice/expand ولا طلبات مهارات منفصلة. الصور بتعمل المقارنة العمياء A/B جوه نفس الطلب${canCompare ? ' في الجولة دي' : ' (مش مطلوبة في جولة الأساس)'}. لكل حاكم حزمة معزولة في judging/<token>/seats/<seat>/ — ابعت للحاكم حزمته هو بس.`,
+      overallSeats: ov.tasks.map((t) => ({ seat: t.seat, model: t.model })),
+      overallPending: true,
+      callsPerEvaluation: { skill: nSkill, image: nImage, overall: ov.tasks.length, total: nSkill + nImage + ov.tasks.length },
+      note: `Super Quick: ${nSkill + nImage} نداء حكم للمؤشرات الـ9 لكل تقييم (${nSkill} مهارات + ${nImage} صور) + ${ov.tasks.length} حكم/حكام للشكل العام. مفيش choice/expand ولا طلبات مهارات منفصلة. الصور بتعمل المقارنة العمياء A/B جوه نفس الطلب${canCompare ? ' في الجولة دي' : ' (مش مطلوبة في جولة الأساس)'}. **بعد ما الحكام العاديين يخلصوا شغّل: council.mjs overall <dir> ${round}** عشان تولّد مهمة حكم الشكل العام (بتاخد أرقام وملاحظات باقي المؤشرات) وبعدها شغّل حكام الشكل العام ثم ingest.`,
     }, null, 2));
     return;
   }
@@ -1944,15 +2159,21 @@ function cmdPrepare(pos, flags) {
       }
       quick.groups[g.suffix] = qc;
     }
+    const ov = prepareOverallPackages({ config, tokenDir, evDst, copied, briefText, rubricText, inventoryExists, dir });
     const roundMeta = {
       schema: 'oumara-ui-rating/round@1', round, role, mode: 'quick', indicatorsPerJudge: config.indicatorsPerJudge, createdAt: nowIso(),
       token, tokenDir, keptRoundAtPrepare: state.keptRound || null,
       evidenceHashes: copied.hashes, fileMap: copied.fileMap,
-      packages: {}, seats: quickSeatMeta(config).map((s) => s.id), comparers: [], measured: {},
+      packages: { ...ov.packages }, seats: [...quickSeatMeta(config).map((s) => s.id), ...ov.tasks.map((t) => t.seat)], comparers: [], measured: {},
+      overall: { seats: ov.tasks.map((t) => t.seat), generated: false, feedbackFile: null, tasks: [] },
       gate: gateMetaFrom(rd),
       quick,
     };
     syncQuickMeasuredMeta(rd, roundMeta);
+    if (round === '00b') {
+      syncMeasuredToSkillSeats(rd, roundMeta, config);
+      syncGateToSkillSeats(rd, roundMeta, config);
+    }
     writeJson(pj(rd, 'round.json'), roundMeta);
 
     state.rounds = state.rounds || [];
@@ -1962,18 +2183,20 @@ function cmdPrepare(pos, flags) {
       writeJson(pj(dir, 'state.json'), state);
     }
 
+    const overallTail = `بعد ما كل الحكام العاديين يخلصوا شغّل: council.mjs overall <dir> ${round} عشان تولّد مهمة حكم/حكام الشكل العام (بتاخد أرقام وملاحظات المؤشرات الـ9) وبعدها شغّلهم ثم ingest.`;
     const note = choiceTasks.length
-      ? `الوضع السريع (${config.indicatorsPerJudge} مؤشرات لكل حاكم): فيه حكام اختيار لمجموعات المؤشرات (choiceTasks) — كل حاكم مجموعة مستقل يجيب مرة واحدة في الجولة: مهارة واحدة ولا أكتر. بعد ما يخلصوا شغّل expand لتوليد طلبات المهارات المستقلة (skillTasks: مهارة واحدة لكل مجموعة مؤشرات)، وبعدها شغّل طلبات الصور (scoreTasks) إن وُجدت، ثم ingest.`
-      : `الوضع السريع (لجنة صور، ${config.indicatorsPerJudge} مؤشرات لكل حاكم): لكل مجموعة مؤشرات حاكم صور مستقل (scoreTasks) — شغّلهم ثم ingest.`;
+      ? `الوضع السريع (${config.indicatorsPerJudge} مؤشرات لكل حاكم على الـ9 مؤشرات): فيه حكام اختيار لمجموعات المؤشرات (choiceTasks) — كل حاكم مجموعة مستقل يجيب مرة واحدة في الجولة: مهارة واحدة ولا أكتر. بعد ما يخلصوا شغّل expand لتوليد طلبات المهارات المستقلة (skillTasks)، وبعدها شغّل طلبات الصور (scoreTasks) إن وُجدت. ${overallTail}`
+      : `الوضع السريع (لجنة صور، ${config.indicatorsPerJudge} مؤشرات لكل حاكم على الـ9 مؤشرات): لكل مجموعة مؤشرات حاكم صور مستقل (scoreTasks). ${overallTail}`;
     console.log(JSON.stringify({
       ok: true, round, role, mode: 'quick', indicatorsPerJudge: config.indicatorsPerJudge, roundDir: rd,
       groups: groups.map((g) => ({ id: g.suffix, criteria: g.keys, label: g.labelAr, pool: g.pool })),
-      choiceTasks, scoreTasks, compareTasks: [], note,
+      choiceTasks, scoreTasks, compareTasks: [],
+      overallSeats: ov.tasks.map((t) => ({ seat: t.seat, model: t.model })), overallPending: true, note,
     }, null, 2));
     return;
   }
 
-  const seats = activeSeats(config);
+  const seats = regularPanelSeats(config);
   const comparers = seats.filter((s) => s.kind === 'image' && s.compare);
   const keptRound = state.keptRound || null;
   const canCompare = role === 'candidate' && !!keptRound && comparers.length > 0;
@@ -1998,6 +2221,7 @@ function cmdPrepare(pos, flags) {
       // Measured evidence + project inventory exist ONLY in skill-seat packages.
       ensureDir(pj(seatDir, 'measured'));
       if (inventoryExists) copyFile(pj(dir, 'inventory.json'), pj(seatDir, 'project-inventory.json'));
+      copyPatternLibrary(seatDir);
     }
     const taskPath = pj(seatDir, 'task.md');
     writeText(taskPath, renderScoreTask(seat, { config, seatDir }));
@@ -2027,14 +2251,17 @@ function cmdPrepare(pos, flags) {
     scoreTasks.push({ seat: seat.id, kind: seat.kind, task: taskPath, output: pkg.output, packageDir: seatDir, model: resolveJudgeModel(config, seat.kind, seat) });
   }
 
+  const ov = prepareOverallPackages({ config, tokenDir, evDst, copied, briefText, rubricText, inventoryExists, dir });
+  Object.assign(packages, ov.packages);
   const roundMeta = {
     schema: 'oumara-ui-rating/round@1', round, role, createdAt: nowIso(),
     token, tokenDir, keptRoundAtPrepare: state.keptRound || null,
     evidenceHashes: copied.hashes,
     fileMap: copied.fileMap,
     packages,
-    seats: seats.map((s) => s.id),
+    seats: [...seats.map((s) => s.id), ...ov.tasks.map((t) => t.seat)],
     comparers: compareTasks.map((t) => t.seat),
+    overall: { seats: ov.tasks.map((t) => t.seat), generated: false, feedbackFile: null, tasks: [] },
     measured: {},
     gate: gateMetaFrom(rd),
   };
@@ -2057,7 +2284,9 @@ function cmdPrepare(pos, flags) {
     ok: true, round, role, roundDir: rd,
     scoreTasks,
     compareTasks,
-    note: 'لكل حاكم حزمة مستقلة في judging/<token>/seats/<seat>/ فيها task.md و out/result.json — ابعت للحاكم حزمته هو بس (subagent جديد لكل حاكم). ممنوع حد يشوف حزمة حاكم تاني.',
+    overallSeats: ov.tasks.map((t) => ({ seat: t.seat, model: t.model })),
+    overallPending: true,
+    note: `لكل حاكم حزمة مستقلة في judging/<token>/seats/<seat>/ فيها task.md و out/result.json — ابعت للحاكم حزمته هو بس (subagent جديد لكل حاكم). ممنوع حد يشوف حزمة حاكم تاني. **بعد ما الحكام العاديين يخلصوا شغّل: council.mjs overall <dir> ${round}** عشان تولّد مهمة حكم/حكام الشكل العام (بتاخد أرقام وملاحظات المؤشرات الـ9) وبعدها شغّلهم ثم ingest.`,
   }, null, 2));
 }
 
@@ -2167,10 +2396,12 @@ function aggregateSkillUnit(group, chosen, vals) {
   }
   const blockers = [];
   const gaps = [];
+  const patternGaps = [];
   for (const sk of chosen) {
     const r = vals[sk];
     for (const b of r.blockers || []) if (group.keys.includes(b.criterion)) blockers.push({ criterion: b.criterion, title: b.title, where: b.where || '', why: b.why });
     for (const g of r.gaps || []) gaps.push(`${sk}: ${g}`);
+    for (const pg of r.patternGaps || []) patternGaps.push({ ...pg, sourceSeat: `q-skill-${group.suffix}` });
   }
   const seenFix = new Set();
   const topFixes = [];
@@ -2190,6 +2421,7 @@ function aggregateSkillUnit(group, chosen, vals) {
     verdict: `حكم مستقل لمؤشرات (${group.labelAr}) من ${chosen.length} مهارة: متوسط ${overall.toFixed(2)}.`,
     scores: criteriaOut,
     topFixes, blockers, gaps, chosenSkills: chosen,
+    ...(patternGaps.length ? { patternGaps } : {}),
     impeccable: {
       skill: 'impeccable', version: impVersions.join(', ') || '',
       commands: impCommands, findings: impFindings,
@@ -2249,6 +2481,22 @@ function ingestQuickRound({ dir, round, config, state, rd, meta }) {
       seatResults[seat.id] = v.value;
       writeJson(pj(rd, 'judges', `${seat.id}.json`), v.value);
     }
+  }
+  for (const seat of overallSeats(config)) {
+    unitSeats.push(seat);
+    const pkg = meta.packages && meta.packages[seat.id];
+    if (!meta.overall || !meta.overall.tasks || !meta.overall.tasks.length) {
+      seatErrors[seat.id] = `شغّل council.mjs overall <dir> ${round} الأول عشان تولّد مهمة حكم الشكل العام`;
+      continue;
+    }
+    const outPath = pkg ? pkg.output : null;
+    if (!outPath || !exists(outPath)) { seatErrors[seat.id] = 'لم يصل رد (الملف مش موجود)'; continue; }
+    let parsed;
+    try { parsed = readJsonLoose(outPath); } catch (e) { seatErrors[seat.id] = e.message; continue; }
+    const v = validateScoreResult(parsed, seat);
+    if (!v.ok) { seatErrors[seat.id] = v.errors.join(' | '); continue; }
+    seatResults[seat.id] = v.value;
+    writeJson(pj(rd, 'judges', `${seat.id}.json`), v.value);
   }
   const summary = buildSummary({ config, round, role: meta.role, seatResults, seatErrors, compare: null, unitsOverride: unitSeats });
   const measuredDir = pj(rd, 'measured');
@@ -2350,6 +2598,211 @@ function ingestSuperQuickRound({ dir, round, config, state, rd, meta }) {
     blockers: summary.blockers.length, gaps: summary.gaps.length,
     compare: summary.compare ? { complete: summary.compare.complete, votesCandidate: summary.compare.votesCandidate, votesKept: summary.compare.votesKept, ties: summary.compare.ties, majorityCandidate: summary.compare.majorityCandidate, total: summary.compare.total } : null,
     next: summary.complete ? 'شغّل diff/decide (أو noise لو ده baseline)' : 'لسه فيه حكام Super Quick ناقصة/غير صالحة — كمّلهم بس واعمل ingest تاني',
+  }, null, 2));
+}
+
+// Validate the regular judges' outputs for a round without ingesting, so the Overall Look
+// judge(s) can be given the same-round numbers + notes of the other 9 indicators.
+function regularItemsForOverall({ config, rd, meta }) {
+  const items = [];
+  const errors = [];
+  if (isSuperQuick(config)) {
+    for (const seat of superQuickSeats(config)) {
+      const pkg = meta.packages && meta.packages[seat.id];
+      const out = pkg ? pkg.output : null;
+      if (!out || !exists(out)) { errors.push(`${seat.id}: لسه ما ردّش`); continue; }
+      let parsed;
+      try { parsed = readJsonLoose(out); } catch (e) { errors.push(`${seat.id}: ${e.message}`); continue; }
+      const needsCompare = !!(pkg.compare && seat.kind === 'image');
+      const v = seat.kind === 'image' ? validateSuperImageResult(parsed, seat, needsCompare) : validateScoreResult(parsed, seat);
+      if (!v.ok) { errors.push(`${seat.id}: ${v.errors.join(' | ')}`); continue; }
+      items.push({ seatId: seat.id, kind: seat.kind, label: seat.label, owns: [...seat.owns], result: v.value });
+    }
+    return { items, errors };
+  }
+  if (isQuick(config)) {
+    for (const g of quickGroupDefs(config)) {
+      const qc = meta.quick && meta.quick.groups && meta.quick.groups[g.suffix];
+      if (!qc) { errors.push(`مجموعة ${g.suffix}: مش موجودة في round.json`); continue; }
+      if (qc.choice) {
+        let choiceErr = null, chosen = [];
+        if (!exists(qc.choice.output)) choiceErr = 'اختيار المهارات لسه ما وصلش';
+        else {
+          try {
+            const v = validateChoiceResult(readJsonLoose(qc.choice.output), g, qc.pool || []);
+            if (!v.ok) choiceErr = v.errors.join(' | '); else chosen = v.value.skills;
+          } catch (e) { choiceErr = e.message; }
+        }
+        if (!choiceErr) {
+          const missing = chosen.filter((sk) => !qc.skills || !qc.skills[sk]);
+          if (!qc.chosen || !qc.chosen.length) choiceErr = 'الاختيار لسه ما اتفردش — شغّل expand';
+          else if (missing.length) choiceErr = `طلبات المهارات لسه ما اتولدتش (${missing.join('، ')}) — شغّل expand`;
+        }
+        if (choiceErr) errors.push(`q-skill-${g.suffix}: ${choiceErr}`);
+        else {
+          for (const sk of chosen) {
+            const pkg = qc.skills[sk];
+            const p = pkg && pkg.output;
+            if (!p || !exists(p)) { errors.push(`q-skill-${g.suffix}/${sk}: لسه ما ردّش`); continue; }
+            try {
+              const v = validateQuickSkillResult(readJsonLoose(p), g, sk);
+              if (!v.ok) errors.push(`q-skill-${g.suffix}/${sk}: ${v.errors.join(' | ')}`);
+              else items.push({ seatId: `q-skill-${g.suffix}/${sk}`, kind: 'skill', label: `${g.labelAr} — ${sk}`, owns: [...g.keys], result: v.value });
+            } catch (e) { errors.push(`q-skill-${g.suffix}/${sk}: ${e.message}`); }
+          }
+        }
+      }
+      if (qc.image) {
+        const seat = qc.image.seat;
+        const p = qc.image.output;
+        if (!p || !exists(p)) errors.push(`${seat.id}: لسه ما ردّش`);
+        else {
+          try {
+            const v = validateScoreResult(readJsonLoose(p), seat);
+            if (!v.ok) errors.push(`${seat.id}: ${v.errors.join(' | ')}`);
+            else items.push({ seatId: seat.id, kind: 'image', label: seat.label, owns: [...seat.owns], result: v.value });
+          } catch (e) { errors.push(`${seat.id}: ${e.message}`); }
+        }
+      }
+    }
+    return { items, errors };
+  }
+  for (const seat of configuredActiveSeats(config)) {
+    const pkg = meta.packages && meta.packages[seat.id];
+    const out = pkg ? pkg.output : null;
+    if (!out || !exists(out)) { errors.push(`${seat.id}: لسه ما ردّش`); continue; }
+    try {
+      const v = validateScoreResult(readJsonLoose(out), seat);
+      if (!v.ok) errors.push(`${seat.id}: ${v.errors.join(' | ')}`);
+      else items.push({ seatId: seat.id, kind: seat.kind, label: seat.label, owns: [...seat.owns], result: v.value });
+    } catch (e) { errors.push(`${seat.id}: ${e.message}`); }
+  }
+  return { items, errors };
+}
+
+function buildOverallFeedbackMarkdown({ config, round, items }) {
+  const crit = {};
+  for (const key of PANEL_CRITERIA_KEYS) crit[key] = { key, name: CRITERIA_BY_KEY[key].ar, values: [], skillValues: [], imageValues: [], notes: [], notesSeen: new Set(), suggestions: [], suggMap: new Map(), blockers: [] };
+  const gaps = new Map();
+  const topFixes = new Map();
+  for (const it of items) {
+    for (const fx of it.result.topFixes || []) { const s = String(fx || '').trim(); const nk = normAr(s); if (s && nk && !topFixes.has(nk)) topFixes.set(nk, s); }
+    for (const g of it.result.gaps || []) { const s = String(g || '').trim(); if (s) gaps.set(`${it.seatId}::${normAr(s)}`, `${it.label}: ${s}`); }
+    for (const b of it.result.blockers || []) {
+      const cd = crit[b.criterion];
+      if (cd) cd.blockers.push({ title: b.title || '', where: b.where || '', why: b.why || '' });
+    }
+    for (const key of it.owns) {
+      const entry = it.result.scores && it.result.scores[key];
+      const cd = crit[key];
+      if (!entry || !cd) continue;
+      cd.values.push(entry.score);
+      if (it.kind === 'skill') cd.skillValues.push(entry.score);
+      if (it.kind === 'image') cd.imageValues.push(entry.score);
+      const note = String(entry.note || '').trim();
+      const sug = String(entry.suggestion || '').trim();
+      const ev = Array.isArray(entry.evidence) ? entry.evidence.map((x) => String(x).trim()).filter(Boolean) : [];
+      if (note) {
+        const nk = normAr(note);
+        if (!cd.notesSeen.has(nk)) { cd.notesSeen.add(nk); cd.notes.push({ text: note, score: entry.score, confidence: entry.confidence || '', evidence: ev }); }
+      }
+      if (sug) {
+        const sk = normAr(sug);
+        if (sk) {
+          if (cd.suggMap.has(sk)) { const s = cd.suggMap.get(sk); s.count++; s.evidence = [...new Set([...s.evidence, ...ev])]; }
+          else cd.suggMap.set(sk, { text: sug, count: 1, evidence: [...new Set(ev)] });
+        }
+      }
+    }
+  }
+  const R = (x) => roundFor(config, x);
+  const rows = PANEL_CRITERIA_KEYS.map((k) => crit[k]);
+  const allMeans = rows.filter((c) => c.values.length).map((c) => R(avg(c.values)));
+  const L = [];
+  L.push(`# أرقام وملاحظات المؤشرات التانية — جولة ${round} (الـ9 مؤشرات بدون الشكل العام)`);
+  L.push('');
+  L.push('> دي نتائج الحكام التانيين في نفس الجولة (أرقام + ملاحظات + اقتراحات + blockers/gaps، من غير أسماء حكام). استخدمها كمدخل يساعدك تلاقي أماكن المشاكل، لكن **لازم تشوف الدليل بنفسك** (صور/كود/تطبيق) ومش تنقل الملاحظات كما هي. متخصمش نفس العيب مرتين: العيب المحدود في عنصره الأقرب، والشكل العام يخصم على النمط السيستمي/التماسك الكلي.');
+  L.push('');
+  L.push(`- **متوسط المؤشرات الـ9:** ${allMeans.length ? R(avg(allMeans)) : '—'} / 10`);
+  L.push(`- **المؤشرات مرتبة من الأضعف للأقوى:** ${rows.slice().sort((a, b) => (a.values.length ? R(avg(a.values)) : 99) - (b.values.length ? R(avg(b.values)) : 99)).map((c) => `\`${c.key}\` ${c.values.length ? R(avg(c.values)) : '—'}`).join(' → ')}`);
+  L.push('');
+  const sorted = rows.slice().sort((a, b) => (a.values.length ? R(avg(a.values)) : 99) - (b.values.length ? R(avg(b.values)) : 99));
+  for (const c of sorted) {
+    const mean = c.values.length ? R(avg(c.values)) : null;
+    L.push(`## \`${c.key}\` — ${c.name} | المتوسط: ${mean === null ? '—' : mean}/10`);
+    if (c.skillValues.length && c.imageValues.length) {
+      L.push(`- لجنة المهارات: ${R(avg(c.skillValues))} / 10 | لجنة الصور: ${R(avg(c.imageValues))} / 10`);
+    }
+    if (c.blockers.length) {
+      L.push('**Blockers:**');
+      for (const b of c.blockers) L.push(`- ${b.title}${b.where ? ` — where: \`${b.where}\`` : ''} — ${b.why}`);
+    }
+    L.push(`**ملاحظات الحكام [${c.notes.length}]:**`);
+    for (const n of c.notes) {
+      const meta = [];
+      if (n.score !== undefined && n.score !== null) meta.push(`درجة ${n.score}`);
+      if (n.confidence) meta.push(`ثقة ${n.confidence}`);
+      if (n.evidence.length) meta.push(`أدلة: ${n.evidence.map((e) => '`' + e + '`').join('، ')}`);
+      L.push(`- ${n.text}${meta.length ? ` — _(${meta.join(' · ')})_` : ''}`);
+    }
+    if (!c.notes.length) L.push('- —');
+    const suggestions = [...c.suggMap.values()].sort((a, b) => b.count - a.count || b.text.length - a.text.length);
+    L.push(`**الاقتراحات [${suggestions.length}]:**`);
+    for (const s of suggestions) L.push(`- ${s.text}${s.count > 1 ? ` — _تكرر من ${s.count} مصادر_` : ''}${s.evidence.length ? ` — أدلة: ${s.evidence.map((e) => '`' + e + '`').join('، ')}` : ''}`);
+    if (!suggestions.length) L.push('- —');
+    L.push('');
+  }
+  if (topFixes.size) {
+    L.push('## أهم الإصلاحات المجمعة من الحكام');
+    for (const fx of topFixes.values()) L.push(`- ${fx}`);
+    L.push('');
+  }
+  if (gaps.size) {
+    L.push('## فجوات الأدلة (gaps)');
+    for (const g of gaps.values()) L.push(`- ${g}`);
+    L.push('');
+  }
+  return { markdown: L.join('\n') + '\n', stats: { criteria: rows.length, notes: rows.reduce((n, c) => n + c.notes.length, 0), suggestions: rows.reduce((n, c) => n + c.suggMap.size, 0), blockers: rows.reduce((n, c) => n + c.blockers.length, 0), gaps: gaps.size } };
+}
+
+function cmdOverall(pos, flags) {
+  const dir = path.resolve(pos[1] || '');
+  const round = pos[2];
+  if (!pos[1] || !validRoundId(round)) fail('استخدم: council.mjs overall <councilDir> <round>  (بعد ما الحكام العاديين يخلصوا وقبل ingest النهائي)');
+  const { config, state } = loadCouncil(dir);
+  requireState(state);
+  ensureImpeccableForSkillPanel(config);
+  const rd = roundDir(dir, round);
+  const metaPath = pj(rd, 'round.json');
+  if (!exists(metaPath)) fail(`الجولة ${round} مش متجهزة. شغّل prepare الأول.`);
+  const meta = readJsonLoose(metaPath);
+  const { items, errors } = regularItemsForOverall({ config, rd, meta });
+  if (errors.length) fail(`نتائج المؤشرات التانية لسه ناقصة/غير صالحة لحكم الشكل العام:\n- ${errors.join('\n- ')}`);
+  if (!items.length) fail('مفيش نتائج مؤشرات تانية متاحة.');
+  const { markdown, stats } = buildOverallFeedbackMarkdown({ config, round, items });
+  const feedbackFile = pj(rd, 'overall-feedback.md');
+  writeText(feedbackFile, markdown);
+  const overallTasks = [];
+  for (const seat of overallSeats(config)) {
+    const pkg = meta.packages && meta.packages[seat.id];
+    if (!pkg || !pkg.dir || !exists(pkg.dir)) fail(`حزمة حكم الشكل العام ${seat.id} مش موجودة في round.json — أعد prepare --force.`);
+    ensureDir(pj(pkg.dir, 'out'));
+    ensureDir(pj(pkg.dir, 'measured'));
+    writeText(pj(pkg.dir, 'other-indicators.md'), markdown);
+    const taskPath = pj(pkg.dir, 'task.md');
+    writeText(taskPath, renderOverallTask(seat, { pkgDir: pkg.dir, config, otherFeedback: markdown, gatePath: pj(pkg.dir, 'impeccable', 'gate.json'), critiquePath: pj(pkg.dir, 'impeccable', 'critique.md') }));
+    pkg.task = taskPath;
+    pkg.generatedAt = nowIso();
+    overallTasks.push({ seat: seat.id, label: seat.label, task: taskPath, output: pkg.output, packageDir: pkg.dir, model: resolveJudgeModel(config, 'overall', seat) });
+  }
+  meta.overall = {
+    seats: overallTasks.map((t) => t.seat), generated: true, generatedAt: nowIso(), feedbackFile,
+    tasks: overallTasks.map((t) => ({ seat: t.seat, task: t.task, output: t.output })),
+  };
+  writeJson(metaPath, meta);
+  console.log(JSON.stringify({
+    ok: true, round, feedbackFile, overallTasks, stats,
+    note: 'شغّل حكام الشكل العام (جلسة مستقلة لكل واحد — read-only، impeccable فقط) وكل واحد ياخد حزمته: task.md + other-indicators.md + الصور + الكود + gate/measured، وبعدها ingest النهائي. الموديل: overallJudgeModel أو judgeModel.',
   }, null, 2));
 }
 
@@ -2508,21 +2961,42 @@ function quickRoundProgress(dir, config, round, meta) {
       if (ok) image.done++; else image.pending.push({ group: g.suffix, criteria: [...g.keys], label: `${g.labelAr} — صور`, reason });
     }
   }
+  const overall = { done: 0, total: 0, pending: [] };
+  for (const seat of overallSeats(config)) {
+    overall.total++;
+    let ok = false, reason = 'لسه ما ردّش';
+    if (!meta.overall || !meta.overall.tasks || !meta.overall.tasks.length) {
+      reason = `شغّل council.mjs overall <dir> ${round} الأول عشان تولّد مهمة حكم الشكل العام`;
+    } else {
+      const pkg = meta.packages && meta.packages[seat.id];
+      const outPath = pkg ? pkg.output : null;
+      if (outPath && exists(outPath)) {
+        try {
+          const v = validateScoreResult(readJsonLoose(outPath), seat);
+          if (v.ok) ok = true; else reason = v.errors.join(' | ');
+        } catch (e) { reason = e.message; }
+      }
+    }
+    if (ok) overall.done++; else overall.pending.push({ seat: seat.id, label: seat.label, reason });
+  }
   let phase = 'complete';
   if (choices.pending.length) phase = 'choice';
   else if (needsExpand) phase = 'expand';
   else if (skills.pending.length || image.pending.length) phase = 'skills';
+  else if (overall.pending.length) phase = 'overall';
   const pendingAll = [
     ...choices.pending.map((p) => ({ seat: `choice:${p.group}`, label: `اختيار ${p.label}`, reason: p.reason })),
     ...skills.pending.map((p) => ({ seat: `skill:${p.group}:${p.skill}`, label: p.label, reason: p.reason })),
     ...image.pending.map((p) => ({ seat: `image:${p.group}`, label: p.label, reason: p.reason })),
+    ...overall.pending.map((p) => ({ seat: `overall:${p.seat}`, label: p.label, reason: p.reason })),
   ];
   return {
     round, mode: 'quick', phase,
     choices: { done: choices.done, total: choices.total, pending: choices.pending },
     skills: { done: skills.done, total: skills.total, pending: skills.pending },
     image: { done: image.done, total: image.total, pending: image.pending },
-    scores: { done: skills.done + image.done, total: skills.total + image.total, doneSeats: [], pending: pendingAll },
+    overall,
+    scores: { done: skills.done + image.done + overall.done, total: skills.total + image.total + overall.total, doneSeats: [], pending: pendingAll },
     compare: { done: 0, total: 0, doneSeats: [], pending: [] },
     complete: phase === 'complete' && !pendingAll.length,
   };
@@ -2537,7 +3011,9 @@ function superQuickRoundProgress(dir, config, round, meta) {
     const outPath = pkg ? pkg.output : null;
     const hasCompare = !!(pkg && pkg.compare);
     let ok = false, reason = 'لسه ما ردّش';
-    if (outPath && exists(outPath)) {
+    if (seat.kind === 'overall' && !(meta.overall && meta.overall.tasks && meta.overall.tasks.length)) {
+      reason = `شغّل council.mjs overall <dir> ${round} الأول عشان تولّد مهمة حكم الشكل العام`;
+    } else if (outPath && exists(outPath)) {
       try {
         const parsed = readJsonLoose(outPath);
         const v = seat.kind === 'image' ? validateSuperImageResult(parsed, seat, hasCompare) : validateScoreResult(parsed, seat);
@@ -2549,8 +3025,9 @@ function superQuickRoundProgress(dir, config, round, meta) {
     if (hasCompare) (ok ? cmpDone : cmpPending).push({ seat: seat.id, label: seat.label, reason: ok ? '' : reason });
   }
   const total = seats.length;
+  const phase = !pending.length ? 'complete' : (pending.every((p) => p.kind === 'overall') ? 'overall' : 'judging');
   return {
-    round, mode: 'quick', quickVariant: 'super', phase: pending.length ? 'judging' : 'complete', total,
+    round, mode: 'quick', quickVariant: 'super', phase, total,
     choices: { done: 0, total: 0, pending: [] },
     skills: { done: 0, total: 0, pending: [] },
     image: { done: 0, total: 0, pending: [] },
@@ -2574,11 +3051,19 @@ function roundProgress(dir, config, round) {
     const pkg = meta.packages && meta.packages[seat.id];
     const outPath = pkg ? pkg.output : pj(tokenDir, 'out', `${seat.id}.json`);
     let ok = false;
-    if (exists(outPath)) {
-      try { const parsed = readJsonLoose(outPath); ok = validateScoreResult(parsed, seat).ok; } catch { ok = false; }
+    let reason = 'لسه ما ردّش';
+    if (seat.kind === 'overall' && !(meta.overall && meta.overall.tasks && meta.overall.tasks.length)) {
+      reason = `شغّل council.mjs overall <dir> ${round} الأول عشان تولّد مهمة حكم الشكل العام`;
+    } else if (exists(outPath)) {
+      try {
+        const parsed = readJsonLoose(outPath);
+        const v = validateScoreResult(parsed, seat);
+        ok = v.ok;
+        if (!ok) reason = v.errors.join(' | ');
+      } catch (e) { ok = false; reason = e.message; }
     }
     if (ok) done.push({ seat: seat.id, label: seat.label, kind: seat.kind });
-    else pending.push({ seat: seat.id, label: seat.label, kind: seat.kind, reason: exists(outPath) ? 'رد غير مكتمل/غير صالح' : 'لسه ما ردّش' });
+    else pending.push({ seat: seat.id, label: seat.label, kind: seat.kind, reason });
   }
   const cmpDone = [], cmpPending = [];
   if (meta.packages) {
@@ -3065,7 +3550,7 @@ function buildStatus(dir) {
     ...(prog.quickVariant ? { quickVariant: prog.quickVariant } : {}),
     scores: { done: prog.scores.done, total: prog.scores.total, pending: prog.scores.pending.map((p) => ({ seat: p.seat, label: p.label, reason: p.reason })) },
     compare: { done: prog.compare.done, total: prog.compare.total, pending: prog.compare.pending.map((p) => ({ seat: p.seat, label: p.label })) },
-    ...(prog.mode === 'quick' && prog.quickVariant !== 'super' ? { choices: prog.choices, skills: prog.skills, image: prog.image } : {}),
+    ...(prog.mode === 'quick' && prog.quickVariant !== 'super' ? { choices: prog.choices, skills: prog.skills, image: prog.image, ...(prog.overall ? { overall: prog.overall } : {}) } : {}),
   });
   const pendingBits = (prog) => {
     const bits = [];
@@ -3074,6 +3559,7 @@ function buildStatus(dir) {
       else if (prog.phase === 'expand') bits.push('الاختيارات جاهزة — شغّل expand لتوليد طلبات المهارات المستقلة');
       if (prog.skills.pending.length) bits.push(`طلبات المهارات المستقلة: ${prog.skills.pending.map((p) => `${p.label} (${p.reason})`).join('، ')}`);
       if (prog.image.pending.length) bits.push(`حكام الصور لكل مؤشر: ${prog.image.pending.map((p) => `${p.label} (${p.reason})`).join('، ')}`);
+      if (prog.overall && prog.overall.pending.length) bits.push(`حكام الشكل العام: ${prog.overall.pending.map((p) => `${p.label} (${p.reason})`).join('، ')}`);
       return bits.join(' | ');
     }
     if (prog.scores.pending.length) bits.push(`${prog.mode === 'quick' ? 'حكام Super Quick' : 'score'}: ${prog.scores.pending.map((p) => `${p.label} (${p.reason})`).join('، ')}`);
@@ -3259,7 +3745,7 @@ function cmdDoctor(pos, flags) {
   }
   const available = BENCH_SKILLS.filter((s) => installed[s]);
   const missing = BENCH_SKILLS.filter((s) => !installed[s]);
-  const templateMissing = ['brief-template.md', 'compare-brief-template.md', 'judge-score-image.md', 'judge-score-skill.md', 'judge-compare-image.md', 'judge-quick-choice.md', 'judge-quick-skill.md', 'judge-super-image.md']
+  const templateMissing = ['brief-template.md', 'compare-brief-template.md', 'judge-score-image.md', 'judge-score-skill.md', 'judge-compare-image.md', 'judge-quick-choice.md', 'judge-quick-skill.md', 'judge-super-image.md', 'judge-overall.md']
     .filter((f) => !exists(pj(ASSETS_DIR, f)));
   const reportDistOk = exists(pj(SKILL_DIR, 'report-app', 'dist', 'index.html'));
   const seatRecommended = {
@@ -3302,7 +3788,7 @@ function cmdDoctor(pos, flags) {
 // every relevant note/suggestion/evidence/acceptance hint into the worker prompt itself.
 // ---------------------------------------------------------------------------
 const FIX_SKILL_ROUTE = {
-  hierarchy: ['ui-polish', 'design-tokens', 'ui-ux-pro-max', 'no-ui-slop', 'impeccable'],
+  overall_look: ['impeccable'],
   layout: ['ui-polish', 'design-tokens', 'ui-ux-pro-max', 'no-ui-slop', 'impeccable'],
   typography: ['ui-polish', 'ui-ux-pro-max', 'dualkit-type-pairing', 'no-ui-slop', 'impeccable'],
   color_theme: ['ui-polish', 'design-tokens', 'ui-ux-pro-max', 'no-ui-slop', 'impeccable'],
@@ -3314,8 +3800,8 @@ const FIX_SKILL_ROUTE = {
   responsive: ['mobile-native', 'break-ui', 'impeccable'],
 };
 const FIX_ACCEPTANCE_HINTS = {
-  hierarchy: 'أولوية بصرية واضحة لكل شاشة/حالة: عنصر رئيسي مسيطر واحد، مفيش تنافس/زحمة، وتسلسل ثابت عبر المقاسات (راجع anchors في الـ rubric).',
-  layout: 'محاذاة وإيقاع مسافات متسق؛ مفيش تراكب/قص/ضغط؛ تخطيط سليم عبر كل المقاسات المذكورة في النطاق.',
+  overall_look: 'ديزاين سيستم متماسك على الصفحات الكاملة: التوكنز والثيمات والعناصر المشتركة (هيدر/تنقل/فوتر/أزرار/حقول/كروت/حوارات) متسقة عبر الصفحات والمقاسات والثيمات؛ راجع لقطات كاملة + كود؛ متخصمش عيب عنصر واحد مرتين.',
+  layout: 'تخطيط وتسلسل بصري واضحان: أولوية بصرية وعنصر مسيطر لكل شاشة/حالة، محاذاة وإيقاع مسافات متسق، مفيش تراكب/قص/زحمة، وتخطيط سليم عبر كل المقاسات المذكورة في النطاق (راجع anchors في الـ rubric).',
   typography: 'سلم أحجام/أوزان واضح، قراءة عربي مريحة، line-height مناسب، مفيش قص/overflow للنص الطويل أو الإنجليزي، وأصغر خط ≥ 12px.',
   color_theme: 'قِس التباين فعليًا: نص عادي ≥ 4.5:1، نص كبير/رسوم وحدود بصرية ≥ 3:1، في كل الثيمات المذكورة؛ ومفيش ألوان hard-coded متجاهلة التوكنز.',
   consistency: 'نفس العنصر بنفس الشكل/السلوك عبر الشاشات؛ توكنز بدل قيم متفرقة؛ `detect` قبل/بعد يوضح انخفاض المخالفات.',
@@ -3359,6 +3845,7 @@ function collectRoundFeedback({ dir, config, state, round }) {
     };
   }
   const globalTopFixes = new Map();
+  const patternGaps = [];
   for (const b of summary.blockers || []) {
     const cd = crits[b.criterion];
     if (cd) cd.blockers.push({ title: b.title || '', where: b.where || '', why: b.why || '' });
@@ -3372,6 +3859,14 @@ function collectRoundFeedback({ dir, config, state, round }) {
         const text = String(fx || '').trim();
         const nk = normAr(text);
         if (text && nk && !globalTopFixes.has(nk)) globalTopFixes.set(nk, text);
+      }
+      for (const pg of d.patternGaps || []) {
+        if (!pg || typeof pg !== 'object') continue;
+        patternGaps.push({
+          seat: d.seat || '', patternId: String(pg.patternId || 'custom').trim(), title: String(pg.title || '').trim(),
+          status: String(pg.status || 'missing'), where: String(pg.where || '').trim(), why: String(pg.why || '').trim(),
+          suggestion: String(pg.suggestion || '').trim(), severity: String(pg.severity || 'P2'), indicator: String(pg.indicator || 'overall_look'),
+        });
       }
       for (const [k, entry] of Object.entries(d.scores || {})) {
         const cd = crits[k];
@@ -3487,18 +3982,29 @@ function collectRoundFeedback({ dir, config, state, round }) {
     title: config.title || '', productBrief: config.productBrief || '',
     target, floor, noise: state.noise, headline: summary.headline, panels: summary.panels,
     complete: summary.complete, criteria: crits, topFixes: [...globalTopFixes.values()].slice(0, 12),
-    blockers: summary.blockers || [], gaps: summary.gaps || [],
+    patternGaps, blockers: summary.blockers || [], gaps: summary.gaps || [],
     gate, measured, behaviorPass, prevRounds, inventory, scripts: scripts || {}, projectRoot: root,
     packageManager: (inventory && inventory.packageManager) || '',
     scope: config.scope || {}, protected: config.protected || [], overrides: config.overrides || [],
   };
 }
-function buildFixbriefPrompt({ feedback, criteriaKeys, workerLabel, round, commitPolicy }) {
+function buildFixbriefPrompt({ feedback, criteriaKeys, workerLabel, round, commitPolicy, role, patternDecisions }) {
   const fb = feedback;
+  const isLead = role === 'overall-lead';
+  const patt = patternDecisions || { approved: [], pending: [], rejected: [] };
+  const relevantPattern = (p) => isLead || criteriaKeys.includes(p.indicator);
+  const approvedPatterns = (patt.approved || []).filter(relevantPattern);
+  const pendingPatterns = (patt.pending || []).filter(relevantPattern);
   const allRows = CRITERIA_KEYS.map((k) => fb.criteria[k]).filter(Boolean);
   const rankedAll = allRows.slice().sort((a, b) => (a.mean ?? 99) - (b.mean ?? 99));
   const rankOf = (k) => rankedAll.findIndex((c) => c.key === k) + 1;
-  const rows = criteriaKeys.map((k) => fb.criteria[k]).filter(Boolean).sort((a, b) => (a.mean ?? 99) - (b.mean ?? 99) || criteriaKeys.indexOf(a.key) - criteriaKeys.indexOf(b.key));
+  const rows = criteriaKeys.map((k) => fb.criteria[k]).filter(Boolean).sort((a, b) => {
+    if (isLead) {
+      if (a.key === OVERALL_KEY && b.key !== OVERALL_KEY) return -1;
+      if (b.key === OVERALL_KEY && a.key !== OVERALL_KEY) return 1;
+    }
+    return (a.mean ?? 99) - (b.mean ?? 99) || criteriaKeys.indexOf(a.key) - criteriaKeys.indexOf(b.key);
+  });
   const strong = allRows.filter((c) => c.mean !== null).sort((a, b) => b.mean - a.mean).slice(0, 3);
   const modeLabel = fb.mode === 'quick' ? (fb.quickVariant === 'super' ? 'Super Quick' : 'Quick') : 'Deep';
   const fmtScore = (v) => (v === null || v === undefined ? '—' : String(round1(v)).replace(/\.0$/, '.0'));
@@ -3507,14 +4013,26 @@ function buildFixbriefPrompt({ feedback, criteriaKeys, workerLabel, round, commi
   const scope = fb.scope || {};
   const fixLabel = `جولة ${round} — ${workerLabel}`;
 
-  push(`# 🎯 Worker Execution Prompt — OUMARA UI & UX Rating (${fixLabel})`, '');
+  push(isLead
+    ? `# 🎯 Overall Look Lead — Worker Execution Prompt (${fixLabel})`
+    : `# 🎯 Worker Execution Prompt — OUMARA UI & UX Rating (${fixLabel})`, '');
   push('## 🎯 الهدف (Goal)');
-  push(`نفّذ كل الإصلاحات المطلوبة في البرومت ده على المشروع \`${fb.projectRoot || '(project root)'}\` على الأسطح المصرّح بها، بحيث:`, '');
-  push('1. كل بند في «الأولويات القصوى» و«المهام لكل مؤشر» يتنفذ بالكامل — مش ملخص ولا جزء منه.');
-  push('2. كل معيار قبول يتحقق فعليًا بفحص مباشر (DOM/Computed style/قياس/سلوك/اختبار/لقطة) — مش تقدير.');
-  push('3. أوامر التحقق المتاحة (build/typecheck/lint/test) تنجح بعد التعديل.');
-  push('4. مفيش regression في المؤشرات القوية المذكورة تحت، وممنوع لمس `protected`/`overrides` أو أي حاجة برّه النطاق.');
-  push('5. سلّم جدول (إصلاح → ملفات → commit → تحقق) + Checklist Done/Not done في آخر ردك. **متعتبرش نفسك خلصت قبل ما كل بند يبقى Done أو مكتوب صراحةً Not done + السبب.**', '');
+  if (isLead) {
+    push(`أنت **Overall Look Lead** — مرحلة التنفيذ النهائية **بعد الـ workers العاديين** في مرحلة إصلاح جولة ${round} على المشروع \`${fb.projectRoot || '(project root)'}\`. مهمتك مراجعة شاملة أخيرة بمنظور **الشكل العام (overall_look — الوزن ×2)**:`, '');
+    push('1. راجع تعديلات الـ workers الحالية الأول (`git status` / `git diff` / آخر commits) وحافظ على الشغل الناجح منهم ومتكررهوش.');
+    push('2. استخدم **impeccable فقط** (مفيش مهارات تخصصية تانية) + صور الصفحات الكاملة + دراسة كود عميقة + ملاحظات كل المؤشرات تحت.');
+    push('3. افتح التطبيق الشغال (أو شغّله) وتصفح **الصفحات الأساسية كاملة** والعناصر المشتركة في النطاق، وصوّر بنفسك (full-page + عناصر مشتركة) قبل/بعد؛ **أي حاجة ظاهرة في الصورة/الصفحة دوّر عليها في الكود وصلّحها**.');
+    push('4. ركّز على: تماسك الديزاين سيستم والعناصر المشتركة (هيدر/تنقل/فوتر/أزرار/حقول/كروت/حوارات/جداول/أيقونات/شارات)، التوكنز والثيمات، التماسك البصري الشامل بين الصفحات والحالات، واللمسة النهائية؛ ونفّذ إصلاحات `overall_look` + اللي يخلي باقي المؤشرات متفقة بصريًا.');
+    push('5. احترم `protected`/`overrides` والنطاق، واعمل commits محلية مستقلة لكل إصلاح، وحقّق كل إصلاح فعليًا (لقطة/قياس/فحص) قبل التسليم.');
+    push('6. سلّم جدول (إصلاح → ملفات → commit → تحقق) + Checklist Done/Not done + ملخص اللقطات/الفحوصات اللي عملتها. **متعتبرش نفسك خلصت قبل ما كل بند يبقى Done أو Not done + السبب.**', '');
+  } else {
+    push(`نفّذ كل الإصلاحات المطلوبة في البرومت ده على المشروع \`${fb.projectRoot || '(project root)'}\` على الأسطح المصرّح بها، بحيث:`, '');
+    push('1. كل بند في «الأولويات القصوى» و«المهام لكل مؤشر» يتنفذ بالكامل — مش ملخص ولا جزء منه.');
+    push('2. كل معيار قبول يتحقق فعليًا بفحص مباشر (DOM/Computed style/قياس/سلوك/اختبار/لقطة) — مش تقدير.');
+    push('3. أوامر التحقق المتاحة (build/typecheck/lint/test) تنجح بعد التعديل.');
+    push('4. مفيش regression في المؤشرات القوية المذكورة تحت، وممنوع لمس `protected`/`overrides` أو أي حاجة برّه النطاق.');
+    push('5. سلّم جدول (إصلاح → ملفات → commit → تحقق) + Checklist Done/Not done في آخر ردك. **متعتبرش نفسك خلصت قبل ما كل بند يبقى Done أو مكتوب صراحةً Not done + السبب.**', '');
+  }
 
   // 0) top priorities
   push('## 0) الأولويات القصوى — ابدأ من هنا');
@@ -3538,10 +4056,27 @@ function buildFixbriefPrompt({ feedback, criteriaKeys, workerLabel, round, commi
     }
     push('');
   }
-  if (!pr) push('مفيش P0/P1 ولا blockers في الجولة دي — نفّذ مهام المؤشرات تحت بالترتيب من الأضعف للأقوى.', '');
-  push('**ترتيب المؤشرات في نطاقك (من الأضعف للأقوى):** ' + rows.map((c) => `\`${c.key}\` ${fmtScore(c.mean)}`).join(' → '));
+  if (!pr) push(isLead
+    ? 'مفيش P0/P1 ولا blockers في الجولة دي — نفّذ مراجعة الشكل العام الشاملة تحت (overall_look أولاً) ثم الباقي.'
+    : 'مفيش P0/P1 ولا blockers في الجولة دي — نفّذ مهام المؤشرات تحت بالترتيب من الأضعف للأقوى.', '');
+  push((isLead ? '**ترتيب المؤشرات (الشكل العام أولاً ثم الباقي من الأضعف للأقوى):** ' : '**ترتيب المؤشرات في نطاقك (من الأضعف للأقوى):** ') + rows.map((c) => `\`${c.key}\` ${fmtScore(c.mean)}${c.key === OVERALL_KEY ? ' (×2)' : ''}`).join(' → '));
   if (strong.length) push(`**مؤشرات قوية — حافظ عليها ومتكسرش حاجة فيها:** ` + strong.map((c) => `\`${c.key}\` ${fmtScore(c.mean)}`).join('، '));
   push('');
+
+  // 0b) user-approved UI pattern library fixes (from Grilling decisions)
+  if (approvedPatterns.length) {
+    push('## 0ب) إصلاحات مكتبة الأنماط المعتمدة من المستخدم — نفّذها في الجولة دي');
+    push('> دي مقترحات من مراجعة **مكتبة أنماط الواجهات** (أماكن متعارف عليها/سلوكيات قياسية) ووافق عليها المستخدم في جولة Grilling. نفّذها بالكامل ضمن النطاق.');
+    for (const p of approvedPatterns) {
+      push(`- [ ] **${p.title}** — \`${p.patternId}\` (${p.status}, ${p.severity}, مؤشر: \`${p.indicator}\`)${p.where ? ` — where: \`${p.where}\`` : ''}${p.why ? ` — why: ${p.why}` : ''}${p.suggestion ? ` — المطلوب: ${p.suggestion}` : ''}`);
+    }
+    push('');
+  }
+  if (pendingPatterns.length) {
+    push('## 0ج) مقترحات مكتبة أنماط لسه بانتظار موافقة المستخدم — ممنوع تنفيذها في الجولة دي');
+    for (const p of pendingPatterns) push(`- ${p.title} (\`${p.patternId}\`${p.indicator ? ` · ${p.indicator}` : ''}) — بانتظار قرار المستخدم`);
+    push('');
+  }
 
   // 1) project & scope
   push('## 1) المشروع والنطاق (اقرأه قبل أي تعديل)');
@@ -3700,17 +4235,25 @@ function buildFixbriefPrompt({ feedback, criteriaKeys, workerLabel, round, commi
   const imp = findImpeccable();
   push('**impeccable (إلزامية فوق أي مهارة — >= ' + IMPECCABLE_MIN_VERSION + '):** ' + (imp && imp.path ? '`' + pj(imp.path, 'SKILL.md') + '`' : 'ثبتها/استخدم أداة skill') + ' — اقرأ `SKILL.md` وطبّق الأوامر المناسبة لمؤشراتك، وشغّل `impeccable detect` قبل/بعد على الملفات المعدّلة وسجّل النتيجة.');
   push(`- **craft-floor:** \`${pj(SKILL_DIR, 'references', 'craft-floor.md')}\` — اقرأه قبل التعديل.`);
-  push('- **الأوامر المرتبطة بمؤشراتك (لازم تستخدم/تطبق المناسب لكل مؤشر):**');
-  for (const line of impeccableGuideForKeys(criteriaKeys).split('\n')) push(`  ${line}`);
-  const specialist = [];
-  for (const k of criteriaKeys) for (const sk of FIX_SKILL_ROUTE[k] || []) if (sk !== 'impeccable' && !specialist.includes(sk)) specialist.push(sk);
-  push('- **مهارات تخصصية مقترحة لمؤشراتك (اقرأ `SKILL.md` لكل مهارة متاحة قبل التعديل):**');
-  for (const sk of specialist) {
-    const dirs = findSkillDirs(sk);
-    if (dirs.length) push(`  - \`${sk}\` → \`${pj(dirs[0], 'SKILL.md')}\``);
-    else push(`  - \`${sk}\` → غير مثبتة (متثبتش حاجة بنفسك؛ كمّل بالمتاح)`);
+  if (isLead) {
+    push('- **أنت Overall Look Lead: مسموح لك بـ `impeccable` فقط — ممنوع تحميل مهارات تخصصية تانية.**');
+    push('- **الأوامر المرتبطة بالشكل العام (لازم تستخدم/تطبق المناسب منها):**');
+    for (const line of impeccableGuideForKeys([OVERALL_KEY]).split('\n')) push(`  ${line}`);
+  } else {
+    push('- **الأوامر المرتبطة بمؤشراتك (لازم تستخدم/تطبق المناسب لكل مؤشر):**');
+    for (const line of impeccableGuideForKeys(criteriaKeys).split('\n')) push(`  ${line}`);
+    const specialist = [];
+    for (const k of criteriaKeys) for (const sk of FIX_SKILL_ROUTE[k] || []) if (sk !== 'impeccable' && !specialist.includes(sk)) specialist.push(sk);
+    push('- **مهارات تخصصية مقترحة لمؤشراتك (اقرأ `SKILL.md` لكل مهارة متاحة قبل التعديل):**');
+    for (const sk of specialist) {
+      const dirs = findSkillDirs(sk);
+      if (dirs.length) push(`  - \`${sk}\` → \`${pj(dirs[0], 'SKILL.md')}\``);
+      else push(`  - \`${sk}\` → غير مثبتة (متثبتش حاجة بنفسك؛ كمّل بالمتاح)`);
+    }
+    push('- **قاعدة الأولوية:** `protected`/`overrides`/هذا البرومت > impeccable > باقي المهارات. ممنوع تكتب `PRODUCT.md`/`DESIGN.md` أو تثبّت hooks.');
   }
-  push('- **قاعدة الأولوية:** `protected`/`overrides`/هذا البرومت > impeccable > باقي المهارات. ممنوع تكتب `PRODUCT.md`/`DESIGN.md` أو تثبّت hooks.', '');
+  if (isLead) push('- ممنوع تكتب `PRODUCT.md`/`DESIGN.md` أو تثبّت hooks.');
+  push('');
 
   // 7) verification
   push('## 7) أوامر وفخاخ التحقق (إلزامية قبل التسليم)');
@@ -3738,7 +4281,9 @@ function buildFixbriefPrompt({ feedback, criteriaKeys, workerLabel, round, commi
     push('4. اعمل **commit محلي مستقل لكل إصلاح قابل للعزل** (مسارات محددة صراحةً فقط؛ ممنوع `git add .` أو `git add -A`؛ تأكد إن `.oumara/` مش داخلة أي commit). لو إصلاحان مرتبطين في نفس الملف لدرجة ما يتفصلوش → commit واحد واذكر السبب.');
   }
   push('5. سيب `.oumara/` من غير أي تعديل (بيانات المجلس والأدلة للقراءة فقط).');
-  push('6. ماتكتبش تقرير اجتماعي ولا مقدمات طويلة — التسليم جدول + checklist + النتائج.', '');
+  push('6. ماتكتبش تقرير اجتماعي ولا مقدمات طويلة — التسليم جدول + checklist + النتائج.');
+  if (isLead) push('7. مسموح لك تشغّل التطبيق (dev server) وتستخدم أدوات المتصفح/Playwright/سطر الأوامر للتصوير والتحقق؛ احفظ أي لقطات تحقق في مجلد مؤقت خارج المشروع (مش جوه الريبو ولا `.oumara/`). راجع `git status`/`git diff`/آخر commits للـ workers قبل التعديل، حافظ على إصلاحاتهم الناجحة، ومتكررهاش.');
+  push('');
 
   // 9) delivery
   push('## 9) التسليم (في آخر ردك)');
@@ -3748,26 +4293,170 @@ function buildFixbriefPrompt({ feedback, criteriaKeys, workerLabel, round, commi
   push('4. سطر: «اللي ماتعملش وليه» + أي بند «Not verified» وسببه.');
   return L.join('\n') + '\n';
 }
+// ---------------------------------------------------------------------------
+// patterns — UI pattern-library proposals from judges' patternGaps, plus user decisions
+// (Grilling approvals) used by fixbrief in the next execution round.
+// ---------------------------------------------------------------------------
+function patternDecisionKey(p) {
+  return `${norm(p.patternId || 'custom')}__${norm(p.title || '')}__${norm(p.where || '')}`;
+}
+function buildPatternProposals(dir, round) {
+  const rd = roundDir(dir, round);
+  const jd = pj(rd, 'judges');
+  const raw = [];
+  if (exists(jd)) {
+    for (const f of fs.readdirSync(jd).filter((x) => x.endsWith('.json')).sort()) {
+      let d;
+      try { d = readJsonLoose(pj(jd, f)); } catch { continue; }
+      for (const pg of d.patternGaps || []) {
+        if (!pg || typeof pg !== 'object') continue;
+        const title = String(pg.title || '').trim();
+        if (!title) continue;
+        raw.push({
+          patternId: String(pg.patternId || 'custom').trim() || 'custom',
+          title,
+          status: String(pg.status || 'missing'),
+          severity: ['P1', 'P2', 'P3'].includes(pg.severity) ? pg.severity : 'P2',
+          indicator: CRITERIA_KEYS.includes(pg.indicator) ? pg.indicator : OVERALL_KEY,
+          where: String(pg.where || '').trim(),
+          why: String(pg.why || '').trim(),
+          suggestion: String(pg.suggestion || '').trim(),
+          sourceSeat: d.seat || '',
+        });
+      }
+    }
+  }
+  const merged = new Map();
+  for (const p of raw) {
+    const key = patternDecisionKey(p);
+    if (!merged.has(key)) merged.set(key, { ...p, sources: [p.sourceSeat].filter(Boolean), occurrences: 1 });
+    else {
+      const m = merged.get(key);
+      m.occurrences++;
+      if (p.sourceSeat && !m.sources.includes(p.sourceSeat)) m.sources.push(p.sourceSeat);
+      if (!m.why && p.why) m.why = p.why;
+      if (!m.suggestion && p.suggestion) m.suggestion = p.suggestion;
+    }
+  }
+  const sevRank = { P1: 0, P2: 1, P3: 2 };
+  const proposals = [...merged.values()]
+    .sort((a, b) => (sevRank[a.severity] ?? 9) - (sevRank[b.severity] ?? 9) || a.title.localeCompare(b.title, 'ar'))
+    .map((p, i) => ({
+      id: `PG${i + 1}`, ...p,
+      decisionKey: patternDecisionKey(p),
+      recommended: p.severity === 'P1' || ['missing', 'misplaced', 'wrong-behavior'].includes(p.status),
+      whyRecommended: 'مقترح من مكتبة الأنماط لأن ده مكان/سلوك متعارف عليه؛ غيابه أو وضعه الغلط بيأثر على الفهم والاستخدام وبرضه على مؤشر ' + p.indicator + '.',
+    }));
+  return proposals;
+}
+function loadPatternState(dir, round) {
+  const p = pj(roundDir(dir, round), 'pattern-proposals.json');
+  if (!exists(p)) return null;
+  try { return readJsonLoose(p); } catch { return null; }
+}
+function patternDecisionsFor(dir, round) {
+  const st = loadPatternState(dir, round);
+  if (!st || !Array.isArray(st.proposals)) return { approved: [], pending: [], rejected: [], proposals: [] };
+  const decisions = st.decisions || {};
+  const withDecision = st.proposals.map((p) => ({ ...p, decision: (decisions[p.decisionKey] && decisions[p.decisionKey].decision) || 'pending' }));
+  return {
+    proposals: withDecision,
+    approved: withDecision.filter((p) => p.decision === 'approve'),
+    rejected: withDecision.filter((p) => p.decision === 'reject'),
+    pending: withDecision.filter((p) => p.decision === 'pending'),
+  };
+}
+function cmdPatterns(pos, flags) {
+  const dir = path.resolve(pos[1] || '');
+  if (!pos[1]) fail('استخدم: council.mjs patterns <councilDir> [round] [--approve PG1,PG2 | --reject PG3] [--note "..."]');
+  const { state } = loadCouncil(dir);
+  requireState(state);
+  const round = pos[2] || state.keptRound || '00';
+  if (!validRoundId(round)) fail('round غير صالح (مثل 00 أو 01).');
+  const rd = roundDir(dir, round);
+  if (!exists(pj(rd, 'summary.json'))) fail(`مفيش summary للجولة ${round}. اعمل ingest الأول.`);
+  const pPath = pj(rd, 'pattern-proposals.json');
+  if (flags.approve || flags.reject !== undefined) {
+    const existing = loadPatternState(dir, round);
+    if (!existing || !Array.isArray(existing.proposals) || !existing.proposals.length) fail(`مفيش مقترحات مكتبة أنماط محفوظة للجولة ${round}. شغّل patterns <dir> ${round} الأول.`);
+    const idsFor = (v) => {
+      if (v === undefined || v === null || v === true) return [];
+      const list = String(v).split(/[,\s]+/).map((x) => x.trim()).filter(Boolean);
+      if (list.includes('all')) return existing.proposals.filter((p) => !((existing.decisions || {})[p.decisionKey])).map((p) => p.id);
+      return list;
+    };
+    const approveIds = idsFor(flags.approve);
+    const rejectIds = idsFor(flags.reject);
+    const overlap = approveIds.find((id) => rejectIds.includes(id));
+    if (overlap) fail(`المقترح ${overlap} متكرر في approve وreject — اختار قرار واحد.`);
+    const decisions = existing.decisions || {};
+    const touched = [];
+    for (const [ids, decision] of [[approveIds, 'approve'], [rejectIds, 'reject']]) {
+      for (const id of ids) {
+        const p = existing.proposals.find((x) => x.id === id || x.patternId === id);
+        if (!p) fail(`مقترح غير موجود: ${id}`);
+        decisions[p.decisionKey] = { decision, note: flags.note ? String(flags.note) : '', decidedAt: nowIso(), id: p.id };
+        touched.push({ id: p.id, title: p.title, decision });
+      }
+    }
+    existing.decisions = decisions;
+    existing.updatedAt = nowIso();
+    writeJson(pPath, existing);
+    const after = patternDecisionsFor(dir, round);
+    console.log(JSON.stringify({
+      ok: true, round, updated: touched,
+      counts: { total: after.proposals.length, approved: after.approved.length, rejected: after.rejected.length, pending: after.pending.length },
+      approved: after.approved.map((p) => ({ id: p.id, title: p.title, indicator: p.indicator })),
+      pending: after.pending.map((p) => ({ id: p.id, title: p.title, indicator: p.indicator })),
+      next: after.pending.length ? 'لسه فيه مقترحات محتاجة قرار المستخدم — كمّل Grilling وسجّل القرارات.' : 'كل المقترحات اتحسمت — شغّل fixbrief (worker ثم overall-lead) والمعتمد هيدخل في البرومت.',
+    }, null, 2));
+    return;
+  }
+  const proposals = buildPatternProposals(dir, round);
+  const existing = loadPatternState(dir, round);
+  const decisions = (existing && existing.decisions) || {};
+  const out = {
+    schema: 'oumara-ui-rating/pattern-proposals@1', round, generatedAt: nowIso(),
+    library: { file: 'references/ui-pattern-library.json', version: '1.0.0' },
+    proposals, decisions,
+  };
+  writeJson(pPath, out);
+  const after = patternDecisionsFor(dir, round);
+  console.log(JSON.stringify({
+    ok: true, round, file: pPath,
+    counts: { total: after.proposals.length, approved: after.approved.length, rejected: after.rejected.length, pending: after.pending.length },
+    proposals: after.proposals.map((p) => ({
+      id: p.id, patternId: p.patternId, title: p.title, status: p.status, severity: p.severity,
+      indicator: p.indicator, where: p.where, why: p.why, suggestion: p.suggestion,
+      recommended: p.recommended, whyRecommended: p.whyRecommended, decision: p.decision,
+    })),
+    grillingHint: 'اعرض كل مقترح pending على المستخدم في جولة Grilling — سؤال واحد ورا التاني بأداة الاختيار native: «نعمل التعديل ده؟ (موصى به/لا)» مع سبب الترشيح وأثره على الاستخدام والمؤشرات، وبعد كل رد سجّل القرار بـ: council.mjs patterns <dir> <round> --approve PGx --reject PGy --note "سبب المستخدم".',
+  }, null, 2));
+}
+
 function cmdFixbrief(pos, flags) {
   const dir = path.resolve(pos[1] || '');
-  if (!pos[1]) fail('استخدم: council.mjs fixbrief <councilDir> [round] [--criteria a,b,c] [--worker label] [--out file] [--no-commits]');
+  if (!pos[1]) fail('استخدم: council.mjs fixbrief <councilDir> [round] [--role worker|overall-lead] [--criteria a,b,c] [--worker label] [--out file] [--no-commits]');
   const { config, state } = loadCouncil(dir);
   requireState(state);
+  const role = flags.role ? String(flags.role).trim() : 'worker';
+  if (!['worker', 'overall-lead'].includes(role)) fail('--role لازم worker أو overall-lead.');
   const round = pos[2] || state.keptRound || '00';
   if (!validRoundId(round)) fail('round غير صالح (مثال: 00 أو 01 أو 01r).');
   const rd = roundDir(dir, round);
   if (!exists(pj(rd, 'summary.json'))) fail(`مفيش summary للجولة ${round}. اعمل ingest الأول.`);
-  let criteriaKeys = [...CRITERIA_KEYS];
+  let criteriaKeys = role === 'overall-lead' ? [...CRITERIA_KEYS] : [...PANEL_CRITERIA_KEYS];
   if (flags.criteria) {
     const list = String(flags.criteria).split(/[,\s]+/).map((x) => x.trim()).filter(Boolean);
     for (const k of list) if (!CRITERIA_KEYS.includes(k)) fail(`مؤشر غير معروف في --criteria: ${k}`);
     criteriaKeys = [...new Set(list)];
     if (!criteriaKeys.length) fail('--criteria لازم فيه مؤشر واحد على الأقل.');
   }
-  const workerLabel = flags.worker ? String(flags.worker).trim() : 'all';
+  const workerLabel = flags.worker ? String(flags.worker).trim() : (role === 'overall-lead' ? 'overall-lead' : 'all');
   const feedback = collectRoundFeedback({ dir, config, state, round });
   feedback.councilDir = dir;
-  const prompt = buildFixbriefPrompt({ feedback, criteriaKeys, workerLabel, round, commitPolicy: flags['no-commits'] ? 'worktree' : 'commit' });
+  const patternDecisions = patternDecisionsFor(dir, round);
+  const prompt = buildFixbriefPrompt({ feedback, criteriaKeys, workerLabel, round, commitPolicy: flags['no-commits'] ? 'worktree' : 'commit', role, patternDecisions });
   const fixesDir = pj(dir, 'fixes', `round-${round}`);
   ensureDir(fixesDir);
   const safeLabel = workerLabel.replace(/[^a-zA-Z0-9._-]+/g, '-').replace(/^-+|-+$/g, '') || 'all';
@@ -3776,7 +4465,7 @@ function cmdFixbrief(pos, flags) {
   writeText(promptFile, prompt);
   const feedbackFile = pj(fixesDir, 'feedback.json');
   const criteriaJson = Object.fromEntries(Object.entries(feedback.criteria).map(([k, v]) => [k, { ...v, evidence: [...v.evidence] }]));
-  writeJson(feedbackFile, { schema: 'oumara-ui-rating/fix-feedback@1', generatedAt: nowIso(), round, worker: workerLabel, criteria: criteriaKeys, ...feedback, criteria: criteriaJson });
+  writeJson(feedbackFile, { schema: 'oumara-ui-rating/fix-feedback@1', generatedAt: nowIso(), round, role, worker: workerLabel, criteria: criteriaKeys, ...feedback, criteria: criteriaJson });
   const counts = {
     criteria: criteriaKeys.length,
     notes: criteriaKeys.reduce((n, k) => n + (feedback.criteria[k] ? feedback.criteria[k].notes.length : 0), 0),
@@ -3788,9 +4477,12 @@ function cmdFixbrief(pos, flags) {
     gaps: feedback.gaps.length, prevRounds: feedback.prevRounds.length,
   };
   console.log(JSON.stringify({
-    ok: true, round, worker: workerLabel, criteria: criteriaKeys, promptFile, feedbackFile,
+    ok: true, round, role, worker: workerLabel, criteria: criteriaKeys, promptFile, feedbackFile,
     chars: prompt.length, counts,
-    note: 'اقرأ promptFile كامل وابعته كنص الـ prompt للـ worker (مش ملخص ومش «اقرأ الملف» بس) — الملاحظات الكاملة والـ rubric والبوابة والقياسات وسجل الجولات جواه. لو هتشغّل أكتر من worker وزّع المؤشرات بـ --worker و--criteria على ملفات غير متداخلة.',
+    recommendedModel: role === 'overall-lead' ? resolveOverallLeadModel(config) : '',
+    note: role === 'overall-lead'
+      ? 'اقرأ promptFile كامل وابعته كنص الـ prompt للـ Overall Look Lead **بعد ما الـ workers العاديين يخلصوا** (في مرحلة الإصلاح). الـ Lead يستخدم impeccable فقط + صور كاملة + كود + كل الملاحظات، يعدّل، يصور ويتحقق، ويعمل commits مستقلة.'
+      : 'اقرأ promptFile كامل وابعته كنص الـ prompt للـ worker (مش ملخص ومش «اقرأ الملف» بس) — الملاحظات الكاملة والـ rubric والبوابة والقياسات وسجل الجولات جواه. لو هتشغّل أكتر من worker وزّع المؤشرات بـ --worker و--criteria على ملفات غير متداخلة. بعد الـ workers شغّل fixbrief --role overall-lead للـ Lead.',
   }, null, 2));
 }
 
@@ -3799,6 +4491,7 @@ function cmdFixbrief(pos, flags) {
 // ---------------------------------------------------------------------------
 function cleanDetail(raw) {
   const o = { schema: raw.schema, seat: raw.seat, verdict: raw.verdict, scores: {}, topFixes: raw.topFixes || [], blockers: raw.blockers || [], gaps: raw.gaps || [] };
+  if (Array.isArray(raw.patternGaps) && raw.patternGaps.length) o.patternGaps = raw.patternGaps;
   if (raw.impeccable && typeof raw.impeccable === 'object') o.impeccable = raw.impeccable;
   for (const [k, v] of Object.entries(raw.scores || {})) {
     o.scores[k] = { score: v.score, note: v.note, suggestion: v.suggestion, evidence: v.evidence || [], confidence: v.confidence || 'medium' };
@@ -3818,9 +4511,8 @@ function cleanDetail(raw) {
 function buildReport(dir) {
   const { config, state } = loadCouncil(dir);
   requireState(state);
-  const seats = isStandardQuick(config)
-    ? quickSeatMeta(config)
-    : activeSeats(config).map((s) => ({ id: s.id, kind: s.kind, label: s.label, labelEn: s.labelEn || undefined, model: s.model, maker: s.maker, connector: s.connector, skills: s.skills, owns: s.owns, compare: s.compare }));
+  const seatList = isStandardQuick(config) ? [...quickSeatMeta(config), ...overallSeats(config)] : activeSeats(config);
+  const seats = seatList.map((s) => ({ id: s.id, kind: s.kind, label: s.label, labelEn: s.labelEn || undefined, model: s.model, maker: s.maker, connector: s.connector, skills: s.skills, owns: s.owns, compare: s.compare }));
   const candidates = (state.rounds || []).filter((r) => r.role === 'candidate' && r.decided);
   const lastRound = state.keptRound || '00';
   const keptRounds = ['00', ...candidates.filter((r) => r.kept).map((r) => r.round)].filter((r, i, a) => a.indexOf(r) === i);
@@ -3922,6 +4614,7 @@ function buildReport(dir) {
       panel: config.panel, runType: config.runType, mode: config.mode || 'deep', language: config.language,
       ...(config.mode === 'quick' ? { quickVariant: isSuperQuick(config) ? 'super' : 'standard' } : {}),
       ...(isSuperQuick(config) ? { superQuick: { judges: config.superQuickJudges, skills: config.superQuickSkills } } : {}),
+      overallJudges: config.overallJudges, weights: CRITERIA_WEIGHTS,
       rubricVersion: RUBRIC_VERSION, impeccableMinVersion: IMPECCABLE_MIN_VERSION,
       target: config.target, floor: round1(config.target - config.floorOffset), floorOffset: config.floorOffset,
       targetRule: config.panel === 'dual' ? config.targetRule : 'combined', maxRounds: config.maxRounds,
@@ -4040,8 +4733,8 @@ function cmdReport(pos, flags) {
 // main
 // ---------------------------------------------------------------------------
 const COMMANDS = {
-  init: cmdInit, inventory: cmdInventory, prepare: cmdPrepare, expand: cmdExpand, measure: cmdMeasure, gate: cmdGate, progress: cmdProgress, ingest: cmdIngest, noise: cmdNoise, diff: cmdDiff, decide: cmdDecide,
-  behavior: cmdBehavior, dismiss: cmdDismiss, target: cmdTarget, fixbrief: cmdFixbrief, status: cmdStatus, councils: cmdCouncils, reset: cmdReset, doctor: cmdDoctor, report: cmdReport,
+  init: cmdInit, inventory: cmdInventory, prepare: cmdPrepare, expand: cmdExpand, measure: cmdMeasure, gate: cmdGate, progress: cmdProgress, overall: cmdOverall, ingest: cmdIngest, noise: cmdNoise, diff: cmdDiff, decide: cmdDecide,
+  behavior: cmdBehavior, dismiss: cmdDismiss, target: cmdTarget, fixbrief: cmdFixbrief, patterns: cmdPatterns, status: cmdStatus, councils: cmdCouncils, reset: cmdReset, doctor: cmdDoctor, report: cmdReport,
   'cleanup-info': cmdCleanupInfo, cleanup: cmdCleanup,
 };
 
@@ -4068,8 +4761,10 @@ function main() {
   diff <dir> <round> [--kept 00]                     فرق الدرجات مقابل آخر نسخة محفوظة
   decide <dir> <round> [--changes "…"] [--note "…"] [--override keep|revert --reason "…"]
   behavior <dir> <round> --file <checks.json>        تسجيل Behavior pass
-  fixbrief <dir> [round] [--criteria a,b,c] [--worker label] [--out file] [--no-commits]
-                                                    توليد worker prompt كامل من الجولة المحقونة (ملاحظات/اقتراحات/أدلة/rubric/بوابة/قياسات/سجل/مهارات/تحقق) — ابعته كنص الـ prompt للـ worker
+  fixbrief <dir> [round] [--role worker|overall-lead] [--criteria a,b,c] [--worker label] [--out file] [--no-commits]
+                                                    توليد worker prompt كامل من الجولة المحقونة (ملاحظات/اقتراحات/أدلة/rubric/بوابة/قياسات/سجل/مهارات/تحقق + إصلاحات مكتبة الأنماط المعتمدة) — ابعته كنص الـ prompt للـ worker/الـ Overall Lead
+  patterns <dir> [round] [--approve PG1,PG2 | --reject PG3] [--note "…"]
+                                                    تجميع patternGaps من الحكام كمقترحات مكتبة أنماط، وعرضها على المستخدم بجولات Grilling وتسجيل قراراته (المعتمد يدخل fixbrief الجولة الجاية)
   dismiss <dir> --round R --seat S --criterion C --title "…" --reason "…"
   target <dir> [--round R]                           فحص تحقق الهدف والأرضية والـ blockers
   status <dir>                                       حالة المجلس + stage/next للاستكمال من مكان التوقف بالظبط

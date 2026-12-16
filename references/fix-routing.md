@@ -2,7 +2,7 @@
 
 الملف ده هو دليل **مرحلة التنفيذ** في الـ climb: الإيجنت الأساسي بيولّد **worker prompt كامل** من ملاحظات الحكام بالأمر `fixbrief` (مش ملخص يدوي)، و worker subagent (أو أكتر) بينفّذه على الأسطح المختارة بس، وبعدين يرجع يسلّم جدول إصلاحات مع نتيجة التحقق. مفيش درجات هنا، ومفيش حكم على شغل الإيجنت الأساسي — زي ما اتقال في `SKILL.md`: إنت مش حاكم على شغلك. **الدرس من الجولات اللي مش بتفرق:** الملخص اليدوي بيضيّع تفاصيل الملاحظات والقياسات وfindings البوابة والـ acceptance criteria، فالـ worker بيصلّح جزء سطحي والدرجات ما بتتحركش؛ عشان كده الملاحظات الكاملة **لازم تروح للـ worker جوه البرومت نفسه**.
 
-> اقرأ قبل التنفيذ: `SKILL.md` (الخطوة 4) · `impeccable-gate.md` (إلزامي: طبقة impeccable + الأوامر حسب المؤشر + واجبات الـ worker) · `rubric.md` (الإصدار 2.0) · `council-operations.md` (§6 سير الجولة، §7 Behavior pass) · `skill-bench.md` (الكراسي والمهارات) · `arabic-egyptian.md` (بوابة الغموض).
+> اقرأ قبل التنفيذ: `SKILL.md` (الخطوة 4) · `impeccable-gate.md` (إلزامي: طبقة impeccable + الأوامر حسب المؤشر + واجبات الـ worker) · `rubric.md` (**Rubric 3.0**) · `ui-pattern-library.json` (أماكن وسلوكيات الأنماط) · `council-operations.md` (§2هـ مكتبة الأنماط، §6 سير الجولة، §7 Behavior pass) · `skill-bench.md` (الكراسي والمهارات) · `arabic-egyptian.md` (بوابة الغموض).
 
 ## 1) الهدف والحدود
 
@@ -36,6 +36,10 @@
 - **فيه لبس أو قرار تصميم/سلوك مش واضح** (حكمان قالوا حاجتين متعارضتين، أو الإصلاح هيغيّر معنى/كوبي محسوم، أو مش عارف تقصد إيه بالضبط): **قف واسأل المستخدم** ببوابة الغموض: «تقصد كذا ولا كذا ولا كذا؟» (شوف `arabic-egyptian.md` §2). متفسّرش الصمت على مزاجك.
 - **الدليل كافي والقرار واضح:** حوّلها لإصلاح في الـ fix brief.
 
+### 2ب-2) مكتبة الأنماط — اسأل المستخدم قبل التنفيذ (Grilling)
+
+قبل `fixbrief` بشغّل `patterns <dir> <keptRound>` ولو فيه مقترحات `pending` اعرضها على المستخدم **جولة Grilling — سؤالًا ورا التاني بأداة الاختيار native**: «نعمل التعديل ده؟ (موصى به/لا)» + سبب الترشيح + أثره على الاستخدام والمؤشر. سجّل كل رد فورًا: `patterns <dir> <keptRound> --approve PG1,PG2 --reject PG3 --note "سبب المستخدم"`. **المعتمد بس** هو اللي `fixbrief` هيحطه في قسم «إصلاحات مكتبة الأنماط المعتمدة»؛ الـ pending يظهر كتنبيه «ممنوع تنفيذها» والمرفوض يتشال. مثال: «مبدل الثيم وسط المحتوى» → انقله لهيدر كأيقونة 44px؛ «قائمة الموبايل بدون زر إغلاق» → ضيف زر إغلاق + Escape + نقر خارجي.
+
 ### 2ج) ولّد worker prompt كامل بالأمر `fixbrief` (إلزامي)
 
 بعد ما تخلص المراجعة والتحقق، شغّل:
@@ -44,7 +48,7 @@
 node "<skill-dir>/scripts/council.mjs" fixbrief .oumara/ui-rating/<slug> <keptRound> --worker <label> [--criteria key1,key2] [--out path] [--no-commits]
 ```
 
-- بيقرأ **كل** ملاحظات الحكام على الجولة (`rounds/round-<r>/judges/*.json`): كل `note` و`suggestion` و`evidence` و`confidence` **كما هي** ومن غير أسماء حكام (تكرار حرفي فقط يتم دمجه)، + `blockers` + `topFixes` + `gaps` + ملخص الدرجات مقابل الهدف/الأرضية + أقوى/أضعف المؤشرات + **نص الـ rubric الكامل لكل مؤشر مطلوب** (تعريفه/أدلته/anchors) + **بوابة impeccable كاملة** (Audit/Critique/Detect/findings مفتوحة P0–P3 مع fix/where) + **الأدلة المقاسة** (فحوصات/قياسات فاشلة) + Behavior pass + **سجل الجولات السابقة** (المحاولات المرتجعة عشان ما تتكررش) + المهارات المطلوبة ومساراتها + أوامر التحقق و**فخاخ القبول لكل مؤشر**.
+- بيقرأ **كل** ملاحظات الحكام على الجولة (`rounds/round-<r>/judges/*.json`): كل `note` و`suggestion` و`evidence` و`confidence` **كما هي** ومن غير أسماء حكام (تكرار حرفي فقط يتم دمجه)، + `blockers` + `topFixes` + `gaps` + ملخص الدرجات مقابل الهدف/الأرضية + أقوى/أضعف المؤشرات + **نص الـ rubric الكامل لكل مؤشر مطلوب** (تعريفه/أدلته/anchors) + **بوابة impeccable كاملة** (Audit/Critique/Detect/findings مفتوحة P0–P3 مع fix/where) + **الأدلة المقاسة** (فحوصات/قياسات فاشلة) + Behavior pass + **سجل الجولات السابقة** (المحاولات المرتجعة عشان ما تتكررش) + المهارات المطلوبة ومساراتها + **إصلاحات مكتبة الأنماط المعتمدة من المستخدم المطابقة لمؤشرات الـ worker + قائمة الـ pending (ممنوع تنفيذها)** + أوامر التحقق و**فخاخ القبول لكل مؤشر**. الـ worker الافتراضي يغطي الـ9 مؤشرات التانية؛ `overall_look` بيتغطى في الـ Overall Lead.
 - بيكتب `fixes/round-<r>/exec-prompt-<worker>.md` (و`feedback.json` للرجوع) وبيرجّع `promptFile` + `counts`.
 - **الأوركسترا تقرأ `promptFile` كامل وتبعته كنص الـ prompt للـ subagent** (أو تدمجه في أوله مع سطر `🎯 Goal` منه) — **ممنوع تختصره أو تبعت «اقرأ الملف» وخلاص**. الملاحظات الكاملة هي اللي بتخلي التنفيذ يوصل لأفضل نتيجة.
 - **تقسيم على أكتر من worker:** وزّع المؤشرات بمجموعات غير متداخلة (`--criteria`) و`--worker` مختلف لكل واحد؛ متشغّلش worker-ين على نفس الملفات بالتوازي. لو المجالات متداخلة في نفس الملفات شغّلهم بالتتابع أو اجمعهم في worker واحد.
@@ -65,6 +69,20 @@ node "<skill-dir>/scripts/council.mjs" fixbrief .oumara/ui-rating/<slug> <keptRo
 ```
 
 الـ brief هو **المرجع الوحيد** للـ worker: متتبعتش له درجات، ولا هدف، ولا أسماء حكام، ولا رقم الجولة كسياق تقييمي. رقم الجولة بيستخدم بس كمسار للأدلة.
+
+### 2د) Overall Lead — اللمسة النهائية الشاملة (بعد الـ workers العاديين — Rubric 3.0)
+
+بعد ما الـ workers العاديين يخلصوا (عشان ما يتضاربوش على نفس الملفات)، ولّد برومت الـ **Overall Lead**:
+
+```bash
+node "<skill-dir>/scripts/council.mjs" fixbrief .oumara/ui-rating/<slug> <keptRound> --role overall-lead [--out path] [--no-commits]
+```
+
+- **مين:** مُنفّذ **fresh مستقل** (مش نفس الـ workers) — **impeccable فقط** (ممنوع مهارات تخصصية هنا) + **صور الصفحات الكاملة** + دراسة الكود + **كل ملاحظات المؤشرات العشرة** + إصلاحات المكتبة المعتمدة.
+- **بيعمل إيه:** لمسة نهائية شاملة على الديزاين سيستم والعناصر المشتركة والصفحات (تماسك، توكنز، حالات hover/focus/disabled، الهيدر/التنقل/الأدوات العامة في أماكنها المتعارف عليها، الحوارات/الأدراج، اللمسة النهائية)، يعدّل الملفات المرتبطة، يشغّل build/test/verify، ويعمل commits مستقلة لكل إصلاح قابل للعزل (أو يلتزم `--no-commits`).
+- **موديله:** `config.overallLeadModel` أو `workerModel`/أول `workerModels` أو `judgeModel` (`recommendedModel` في ناتج الأمر).
+- **البرومت:** اقرأ `promptFile` كامل وابعته كنص الـ prompt للمُنفّذ (ممنوع تختصره). لو مفيش وقت/ميزانية للـ Lead، ده يظهر كـ gap في التسليم — مش يتخطّى بصمت.
+- الـ worker العادي **ممنوع** يعدّل `overall_look`-specific أو يخترع إصلاحات مكتبة pending؛ الـ Lead بياخد المعتمد بس برضه.
 
 ## 3) تشغيل worker subagent (أو أكتر)
 
@@ -92,12 +110,13 @@ node "<skill-dir>/scripts/council.mjs" fixbrief .oumara/ui-rating/<slug> <keptRo
 
 | المؤشر / نوع العيب | المهارات الأساسية | إضافات حسب السطح/الستاك |
 |---|---|---|
-| `hierarchy`, `layout`, `typography`, `color_theme`, `consistency` | `ui-polish`, `design-tokens`, `ui-ux-pro-max`, `impeccable`, `no-ui-slop` | لاندنج/تسويق: `design-taste-frontend` **أو** `minimalist-ui` (واحد منهن لكل كرسي — شوف قاعدة التعارض في `skill-bench.md` §5) · أيقونات/أصول: `icons8`, `ouch`, `asset-check`, `icons8-design` (لو متاح) · مكوّنات ويب جاهزة: MCP `shadcn-ui-mcp-server` (لو متاح) · تنسيق عربي: `dualkit-type-pairing` |
+| `layout` (مدموج visual hierarchy + layout), `typography`, `color_theme`, `consistency` | `ui-polish`, `design-tokens`, `ui-ux-pro-max`, `impeccable`, `no-ui-slop` | لاندنج/تسويق: `design-taste-frontend` **أو** `minimalist-ui` (واحد منهن لكل كرسي — شوف قاعدة التعارض في `skill-bench.md` §5) · أيقونات/أصول: `icons8`, `ouch`, `asset-check`, `icons8-design` (لو متاح) · مكوّنات ويب جاهزة: MCP `shadcn-ui-mcp-server` (لو متاح) · تنسيق عربي: `dualkit-type-pairing` |
+| `overall_look` (وزن ×2 — Overall Lead فقط) | `impeccable` فقط + `ui-pattern-library.json` | صور كاملة + كود + ملاحظات كل المؤشرات؛ **ممنوع** مهارات تخصصية تانية |
 | `behavior` — استجابة فورية | `ux-check`, `ui-ux-active` | `motion` للحركة والـ easing · `review-animations` (لو متاح) لمراجعة الحركة بعد التنفيذ |
 | `behavior` — انتظار / نجاح / فشل / خطير و Undo | `ux-check`, `ui-ux-active`, `ui-ux-passive` | `ui-ux-form`, `ui-ux-dialog` لو داخل فورم/حوار |
 | `behavior` — حركة وانقطاع | `motion`, `review-animations` (لو متاح) | موبايل/Expo: `animate-expo` أو `expo-animation` + `mobile-native`. **تجاوز المالك:** الحركة دايماً شغالة زي ما اتصمّمت — مفيش احترام لـ `prefers-reduced-motion` في أي مشروع |
 | `behavior` — متانة (Robustness) | `break-ui`, `ux-check` | `break-ui` بنمط worst-case: نصوص طويلة، أرقام 0/ضخمة، حقول ناقصة، أوفلاين |
-| `affordance` | `ux-check`, `ui-ux-active` | مهارات السطح: `ui-ux-form`, `ui-ux-dialog`, `ui-ux-table`, `ui-ux-tabs`, `ui-ux-chart`, `ui-ux-date` · لاندنج: `design-taste-frontend` |
+| `affordance` (شامل الأماكن المتعارف عليها من المكتبة) | `ux-check`, `ui-ux-active` | مهارات السطح: `ui-ux-form`, `ui-ux-dialog`, `ui-ux-table`, `ui-ux-tabs`, `ui-ux-chart`, `ui-ux-date` · لاندنج: `design-taste-frontend` · **راجع `ui-pattern-library.json`** لأي `patternGap` معتمد (مثل theme-toggle/mobile-menu-toggle) |
 | `copy_rtl` | `arabic-ui`, `rtl-ui`, `ux-writing` | `dualkit-rtl-layout`, `dualkit-bilingual-copy`, `dualkit-type-pairing`, `dualkit-gulf-formats` · تحويل كبير ثنائي اللغة: `dualkit-convert` · رسائل/محادثات: `ux-writing` |
 | `a11y` | `allyward`, `allyward-browser-audit` (لو متاح), `web-design-guidelines` | `mobile-native` لأهداف اللمس والـ safe areas؛ بعد الإصلاح `allyward.check` regression |
 | `responsive` | `mobile-native`, `break-ui` | `break-ui` worst-case · حسب الستاك: `expo-router`, `react-navigation`, `vercel-react-best-practices`, `swm-react-native-best-practices`, `react-native-best-practices` |
@@ -115,7 +134,9 @@ node "<skill-dir>/scripts/council.mjs" fixbrief .oumara/ui-rating/<slug> <keptRo
 3. مرّر `model` من `config.workerModels` (أو `workerModel`) حسب اختيار المستخدم — راجع `question-playbook.md` (6ب/8ب) و`SKILL.md` القاعدة 15.
 4. لو هتشغّل أكتر من worker: وزّع المؤشرات بـ `--criteria` على مجموعات غير متداخلة و`--worker` مختلف؛ متشغّلش اتنين على نفس الملفات بالتوازي.
 
-الـ prompt اللي `fixbrief` بيولّده فيه الأقسام دي بالترتيب (كلها **جوه البرومت** نفسه): `🎯 Goal` + Definition of Done → **الأولويات القصوى** (P0/P1 + blockers) وترتيب المؤشرات من الأضعف للأقوى + القوية اللي تتحافظ → **المشروع والنطاق** (`PROJECT_ROOT`، الستاك/السكريبتات، الأسطح، `protected`، `overrides`) → **لكل مؤشر:** الدرجة الحالية/الهدف/الأرضية والترتيب + نص الـ rubric (يسأل عن/دليل مطلوب/أدوات impeccable/anchors) + blockers + **اقتراحات الحكام الكاملة** (checkboxes) + **ملاحظات الحكام الكاملة** بالأدلة والثقة + أدلة مرجعية للصور/الملفات → **بوابة impeccable** (Audit/Critique/Detect/findings مفتوحة P0–P3 بwhat/fix/where + المستبعد) → **الأدلة المقاسة** (فاشل/تحذير/قياسات فاشلة + السلوك) → **فجوات الأدلة** → **سجل الجولات السابقة** (المرتجعة عشان ما تتكررش) → **المهارات المطلوبة ومساراتها** (`impeccable` + `craft-floor` + المهارات التخصصية لكل مؤشر مع أوامر impeccable) → **أوامر التحقق وفخاخ القبول لكل مؤشر** → **القواعد الصارمة** (النطاق/المحمي/الـ git/عدم التعديل على `.oumara`) → **التسليم** (جدول + Checklist Done/Not done + detect قبل/بعد + اللي ماتعملش).
+الـ prompt اللي `fixbrief` بيولّده فيه الأقسام دي بالترتيب (كلها **جوه البرومت** نفسه): `🎯 Goal` + Definition of Done → **الأولويات القصوى** (P0/P1 + blockers) وترتيب المؤشرات من الأضعف للأقوى + القوية اللي تتحافظ → **0ب) إصلاحات مكتبة الأنماط المعتمدة من المستخدم** (والمطابقة لمؤشرات الـ worker؛ الـ pending في قسم منفصل «ممنوع تنفيذها») → **المشروع والنطاق** (`PROJECT_ROOT`، الستاك/السكريبتات، الأسطح، `protected`، `overrides`) → **لكل مؤشر:** الدرجة الحالية/الهدف/الأرضية والترتيب + نص الـ rubric (يسأل عن/دليل مطلوب/أدوات impeccable/anchors) + blockers + **اقتراحات الحكام الكاملة** (checkboxes) + **ملاحظات الحكام الكاملة** بالأدلة والثقة + أدلة مرجعية للصور/الملفات → **بوابة impeccable** (Audit/Critique/Detect/findings مفتوحة P0–P3 بwhat/fix/where + المستبعد) → **الأدلة المقاسة** (فاشل/تحذير/قياسات فاشلة + السلوك) → **فجوات الأدلة** → **سجل الجولات السابقة** (المرتجعة عشان ما تتكررش) → **المهارات المطلوبة ومساراتها** (`impeccable` + `craft-floor` + المهارات التخصصية لكل مؤشر مع أوامر impeccable) → **أوامر التحقق وفخاخ القبول لكل مؤشر** → **القواعد الصارمة** (النطاق/المحمي/الـ git/عدم التعديل على `.oumara`) → **التسليم** (جدول + Checklist Done/Not done + detect قبل/بعد + اللي ماتعملش).
+
+**بعد الـ workers العاديين:** ولّد وابعته `fixbrief <dir> <keptRound> --role overall-lead` (شوف §2د) — برومت مستقل بتبدأ بـ `# 🎯 Overall Look Lead`، فيه `overall_look` (×2) أولًا + كل المؤشرات + `impeccable فقط` + منع المهارات التخصصية + المعتمد من المكتبة لكل المؤشرات + «بعد الـ workers العاديين».
 
 > لو الـ CLI مش متاح لأي سبب: اتبع نفس الأقسام يدويًا بالكامل ونفس القاعدة: الملاحظات الكاملة والـ rubric والبوابة والقياسات وسجل الجولات جوه البرومت، مش ملخص.
 
@@ -132,7 +153,7 @@ node "<skill-dir>/scripts/council.mjs" fixbrief .oumara/ui-rating/<slug> <keptRo
 1. راجع جدول التسليم والـ diff بتاع الـ commits بنفسك (read-only) — تأكد إن مفيش لمسة بره النطاق وإن كل بند في الـ checklist اتقال Done مع تحقق حقيقي.
 2. **تحقق من معايير القبول قبل التصوير:** لكل بند Done، راجع الفحص اللي الـ worker ذكره أو أعد الفحص بنفسك (build/typecheck/lint/test + الفحص المباشر للتباين/السلوك/المقاس). **لو بند Done بدون فحص حقيقي أو فشل: رجّعه لنفس الـ worker في جلسة متابعة بنفس الـ prompt (مكمّل بالأدلة الناقصة) وصلّحه قبل التصوير** — متصوّرش نص شغل.
 3. صوّر **نفس المصفوفة** بنفس الـ `id`s في `capture/r<nn>/` (شوف `capture-matrix.md`) → `prepare <dir> <nn> --evidence capture/r<nn>` → `gate <dir> <nn>` لو مطلوبة → **شغّل/ارفق الأدلة المقاسة على النسخة الجديدة** (`measure <dir> <nn> …`) — الأدلة المقاسة جزء أساسي من تحسّن الدرجة وغيابها بيولّد gaps.
-4. شغّل الحكام (score + compare blind، جلسات جديدة) → `ingest` → `decide --changes "--…"`.
+4. شغّل الحكام العاديين (score + compare blind، جلسات جديدة) → **`overall <dir> <nn>` وشغّل حكام الشكل العام (fresh، impeccable فقط)** → `ingest` → `decide --changes "--…"`. بعد `ingest`/`decide` شغّل `patterns <dir> <nn>` للجولة الجاية (اعرض المقترحات على المستخدم بجولات Grilling قبل `fixbrief` اللي بعدها).
 5. لو `keep`: اعمل Behavior pass حقيقي (`council-operations.md` §7) وسجّله بـ `behavior`. لو `revert`: رجّع الـ commits؛ لو فيه survivors منفصلين صوّرهم كـ `<nn>r`.
 6. **متكررش** إصلاح حاجة خسرت الجولة السابقة بنفس الطريقة. غيّر المقاربة أو اطلب قرار من المستخدم قبل إعادة المحاولة.
 7. `target` → التقرير، زي ما هو مكتوب في `SKILL.md` الخطوة 5 — مفيش حاجة تتعدّل هنا.
