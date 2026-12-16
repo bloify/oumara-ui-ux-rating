@@ -69,7 +69,7 @@ const emit = defineEmits<{ (e: "navigate"): void }>()
           {{ report.meta.slug }} · {{ report.meta.panel === "dual" ? t("panelImageShort") + " + " + t("panelSkillShort") : report.meta.panel === "image" ? t("panelImageShort") : t("panelSkillShort") }}
         </div>
       </div>
-      <p class="text-xs leading-relaxed text-muted-foreground/80">{{ t("footerTech") }}</p>
+      <p class="text-xs leading-relaxed text-muted-foreground">{{ t("footerTech") }}</p>
     </div>
   </div>
 </template>

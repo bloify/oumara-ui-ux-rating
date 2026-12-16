@@ -332,6 +332,8 @@ export interface ReportData {
     panel: "image" | "skill" | "dual" | string
     runType: "climb" | "review" | string
     mode?: "deep" | "quick" | string
+    quickVariant?: "standard" | "super" | string
+    superQuick?: { judges?: number; skills?: string[] } | null
     rubricVersion?: string
     impeccableMinVersion?: string
     language?: string
@@ -384,6 +386,10 @@ export const report: ReportData | null = typeof window !== "undefined" && window
 
 export function isQuick(data: ReportData): boolean {
   return data.meta.mode === "quick"
+}
+
+export function isSuperQuick(data: ReportData): boolean {
+  return data.meta.mode === "quick" && data.meta.quickVariant === "super"
 }
 
 export function scorePrecision(data: ReportData = report as ReportData): number {

@@ -42,7 +42,7 @@ const cards = computed(() => {
             <span v-if="card.seat.maker" class="rounded-full border border-border px-2 py-0.5 text-xs text-muted-foreground">{{ card.seat.maker }}</span>
           </div>
         </div>
-        <span v-if="card.seat.model" class="num max-w-[46%] truncate text-end text-xs text-muted-foreground/80" dir="ltr">{{ card.seat.model }}</span>
+        <span v-if="card.seat.model" class="num max-w-[46%] truncate text-end text-xs text-muted-foreground" dir="ltr">{{ card.seat.model }}</span>
       </div>
 
       <div v-if="card.skills.length" class="mt-2.5 flex flex-wrap gap-1">
@@ -51,7 +51,7 @@ const cards = computed(() => {
 
       <div class="mt-4 flex items-center justify-between gap-2">
         <div class="flex items-baseline gap-2" dir="ltr">
-          <span class="num text-xl font-bold text-muted-foreground/85">{{ fmt(card.a) }}</span>
+          <span class="num text-xl font-bold text-muted-foreground">{{ fmt(card.a) }}</span>
           <span class="text-muted-foreground/40">→</span>
           <span class="num text-[32px] font-extrabold leading-none text-primary">{{ fmt(card.b) }}</span>
         </div>

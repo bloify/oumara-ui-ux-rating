@@ -40,7 +40,7 @@ const metaRows = computed(() => [
   { label: t("metaSlug"), value: data.meta.slug, ltr: true },
   { label: t("metaRunType"), value: data.meta.runType === "climb" ? t("climbLabel") : t("reviewLabel") },
   { label: t("metaPanel"), value: panelName(data.meta.panel) },
-  { label: t("modeLabel"), value: data.meta.mode === "quick" ? t("modeQuickChip") : t("modeDeepChip") },
+  { label: t("modeLabel"), value: data.meta.mode === "quick" && data.meta.quickVariant === "super" ? t("modeSuperQuickChip") : data.meta.mode === "quick" ? t("modeQuickChip") : t("modeDeepChip") },
   ...(qualityEngineVersion.value ? [{ label: t("qualityEngineLabel"), value: `Impeccable ${qualityEngineVersion.value}`, ltr: true }] : []),
   { label: t("targetRuleTitle"), value: targetRuleLabel(data) },
   { label: t("statLastKept"), value: roundName(data.lastRound, data.rounds.find((r) => r.round === data.lastRound)?.role) },
@@ -167,7 +167,7 @@ const metaRows = computed(() => [
             </div>
           </div>
           <p class="rounded-xl border border-border/70 bg-muted/20 px-3.5 py-2.5 text-xs leading-relaxed text-muted-foreground">
-            {{ data.meta.mode === "quick" ? t("modeQuickDesc") : t("modeDeepDesc") }}
+            {{ data.meta.mode === "quick" && data.meta.quickVariant === "super" ? t("modeSuperQuickDesc") : data.meta.mode === "quick" ? t("modeQuickDesc") : t("modeDeepDesc") }}
           </p>
         </CardContent>
       </Card>

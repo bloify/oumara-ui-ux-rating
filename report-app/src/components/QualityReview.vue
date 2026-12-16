@@ -120,8 +120,8 @@ function prettyJson(value: unknown): string {
             <ListChecks class="size-4 text-primary" />
             {{ t("qualityHeuristics") }}
           </h3>
-          <div class="mt-3 overflow-x-auto">
-            <table class="w-full text-start text-xs">
+          <div class="mt-3 hidden overflow-x-auto sm:block">
+            <table class="w-full min-w-[520px] text-start text-xs">
               <thead class="text-muted-foreground">
                 <tr class="border-b border-border/60">
                   <th class="py-2 pe-2 text-start font-semibold">#</th>
@@ -139,6 +139,15 @@ function prettyJson(value: unknown): string {
                 </tr>
               </tbody>
             </table>
+          </div>
+          <div class="mt-3 flex flex-col gap-2 sm:hidden">
+            <div v-for="(h, i) in gate.critique.heuristics" :key="i" class="rounded-lg border border-border/60 bg-muted/10 p-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <p class="min-w-0 text-xs font-bold leading-snug [overflow-wrap:anywhere]"><span class="num text-muted-foreground" dir="ltr">{{ h.n ?? i + 1 }}.</span> {{ h.name }}</p>
+                <span class="num inline-flex min-w-9 justify-center rounded-lg px-1.5 py-0.5 text-xs font-extrabold" :class="scoreTone(h.score, 4)" dir="ltr">{{ h.score }}/4</span>
+              </div>
+              <p class="mt-1.5 text-xs leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">{{ h.keyIssue || "—" }}</p>
+            </div>
           </div>
         </div>
 
@@ -182,15 +191,15 @@ function prettyJson(value: unknown): string {
               <span v-if="f.overridden" class="tone-muted rounded-full px-2 py-0.5 text-xs font-semibold">{{ t("qualityOverridden") }}</span>
               <span v-else-if="isDismissed(f)" class="tone-muted rounded-full px-2 py-0.5 text-xs font-semibold">{{ t("qualityDismissed") }}</span>
             </div>
-            <p class="mt-2 text-sm leading-relaxed text-foreground/90" dir="auto">{{ f.what }}</p>
-            <p v-if="f.where" class="mt-1 text-xs text-muted-foreground" dir="auto">{{ t("qualityWhereCol") }}: {{ f.where }}</p>
-            <p v-if="f.fix" class="mt-1 text-xs leading-relaxed text-muted-foreground" dir="auto">{{ t("qualityFixCol") }}: {{ f.fix }}</p>
+            <p class="mt-2 text-sm leading-relaxed text-foreground [overflow-wrap:anywhere]" dir="auto">{{ f.what }}</p>
+            <p v-if="f.where" class="mt-1 text-xs text-muted-foreground [overflow-wrap:anywhere]" dir="auto">{{ t("qualityWhereCol") }}: {{ f.where }}</p>
+            <p v-if="f.fix" class="mt-1 text-xs leading-relaxed text-muted-foreground [overflow-wrap:anywhere]" dir="auto">{{ t("qualityFixCol") }}: {{ f.fix }}</p>
           </div>
         </div>
       </div>
 
       <details class="rounded-xl border border-border/70 bg-muted/10 p-3">
-        <summary class="flex cursor-pointer list-none items-center gap-2 text-xs font-bold text-muted-foreground">
+        <summary class="flex min-h-11 cursor-pointer list-none items-center gap-2 text-xs font-bold text-muted-foreground">
           <ChevronDown class="size-3.5" />
           {{ t("qualityRaw") }}
         </summary>

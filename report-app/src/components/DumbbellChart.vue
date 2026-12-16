@@ -33,24 +33,24 @@ const lastLabel = computed(() => (last ? roundName(last.round, last.role) : ""))
         :key="row.key"
         class="grid grid-cols-[minmax(118px,180px)_1fr_92px] items-center gap-3 border-b border-dashed border-border/60 py-2.5 last:border-b-0 max-sm:grid-cols-[minmax(98px,1fr)_84px] max-sm:gap-x-2"
       >
-        <div class="min-w-0 text-sm font-semibold leading-snug text-foreground/90">
+        <div class="min-w-0 text-sm font-semibold leading-snug text-foreground">
           <span class="block truncate" :title="row.name" :dir="locale === 'ar' ? 'rtl' : 'ltr'">{{ row.name }}</span>
-          <span class="num block text-xs font-medium tracking-tight text-muted-foreground/80" dir="ltr">{{ row.key }}</span>
+          <span class="num block text-xs font-medium tracking-tight text-muted-foreground" dir="ltr">{{ row.key }}</span>
         </div>
         <div class="num relative h-6 max-sm:col-start-1 max-sm:row-start-2 max-sm:col-span-2" dir="ltr">
           <div class="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-border" />
           <template v-if="row.a !== null && row.b !== null">
             <template v-if="!row.single">
               <div
-                class="absolute top-1/2 h-[3px] -translate-y-1/2 rounded-full bg-gradient-to-r from-[#8ea0b6] to-[#ff7a1a]"
+                class="absolute top-1/2 h-[3px] -translate-y-1/2 rounded-full bg-gradient-to-r from-[var(--chart-muted)] to-[var(--score-grad-b)]"
                 :style="{ left: `${row.lo * 10}%`, width: `${(row.hi - row.lo) * 10}%` }"
               />
               <span
-                class="absolute top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-card bg-[#8ea0b6]"
+                class="absolute top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-card bg-[var(--chart-muted)]"
                 :style="{ left: `${row.a * 10}%` }"
               />
               <span
-                class="absolute top-1/2 size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-card bg-primary shadow-[0_0_0_4px_rgba(255,122,26,0.15)]"
+                class="absolute top-1/2 size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-card bg-primary shadow-[0_0_0_4px_var(--glow-a)]"
                 :style="{ left: `${row.b * 10}%` }"
               />
             </template>
@@ -60,7 +60,7 @@ const lastLabel = computed(() => (last ? roundName(last.round, last.role) : ""))
         <div class="whitespace-nowrap text-end text-xs font-bold text-muted-foreground" dir="ltr">
           <template v-if="row.a !== null && row.b !== null">
             <template v-if="!row.single">
-              <span class="text-muted-foreground/80">{{ fmt(row.a) }}</span>
+              <span class="text-muted-foreground">{{ fmt(row.a) }}</span>
               <span class="mx-1 text-muted-foreground/50">→</span>
               <span class="text-primary">{{ fmt(row.b) }}</span>
             </template>
@@ -73,7 +73,7 @@ const lastLabel = computed(() => (last ? roundName(last.round, last.role) : ""))
     <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
       <span>{{ t("dumbbellSub", { first: firstLabel, last: lastLabel }) }}</span>
       <span class="inline-flex items-center gap-3">
-        <span class="inline-flex items-center gap-1.5"><i class="inline-block size-2.5 rounded-full bg-[#8ea0b6]" />{{ firstLabel }}</span>
+        <span class="inline-flex items-center gap-1.5"><i class="inline-block size-2.5 rounded-full bg-[var(--chart-muted)]" />{{ firstLabel }}</span>
         <span class="inline-flex items-center gap-1.5"><i class="inline-block size-2.5 rounded-full bg-primary" />{{ lastLabel }}</span>
       </span>
     </div>

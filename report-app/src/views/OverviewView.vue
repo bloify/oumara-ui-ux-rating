@@ -46,7 +46,8 @@ const delta = computed(() => {
 const chips = computed(() => {
   const m = data.meta
   const out: { key: string; text: string; tone: string }[] = []
-  const modeText = m.mode === "quick" ? t("modeQuickChip") : t("modeDeepChip")
+  const superQuick = m.mode === "quick" && m.quickVariant === "super"
+  const modeText = superQuick ? t("modeSuperQuickChip") : m.mode === "quick" ? t("modeQuickChip") : t("modeDeepChip")
   out.push({
     key: "mode",
     text: last.value ? `${modeText} · ${roundName(last.value.round, last.value.role)}` : modeText,
@@ -90,7 +91,7 @@ const heatmap = computed(() => {
   const seatsAll = round.summary.seats ?? []
   // Mirror criterion order in RTL so the first criterion sits on the right, matching the rest of the page.
   const ordered = dir.value === "rtl" ? [...data.criteria].reverse() : data.criteria
-  if (data.meta.mode === "quick") {
+  if (data.meta.mode === "quick" && data.meta.quickVariant !== "super") {
     const rows = ordered.map((c) => criterionShortName(c))
     const skillSeats = seatsAll.filter((s) => s.kind === "skill")
     const imageSeats = seatsAll.filter((s) => s.kind === "image")
@@ -142,7 +143,7 @@ const heatmap = computed(() => {
 
 // Quick mode: average score per independent skill across the latest complete round.
 const quickSkillStats = computed(() => {
-  if (data.meta.mode !== "quick") return []
+  if (data.meta.mode !== "quick" || data.meta.quickVariant === "super") return []
   const found = latestRoundWith(data, (r) => (r.summary && r.summary.complete && r.summary.seats ? r : null))
   if (!found) return []
   const round = found.value
@@ -231,7 +232,7 @@ const prettyGenerated = computed(() => {
             <span class="opacity-50">·</span>
             <span class="num" dir="ltr">{{ data.meta.slug }}</span>
           </div>
-          <h1 class="mt-3 text-2xl font-extrabold leading-tight tracking-tight sm:text-[32px]">{{ data.meta.title }}</h1>
+          <h2 class="mt-3 text-2xl font-extrabold leading-tight tracking-tight sm:text-[32px]">{{ data.meta.title }}</h2>
           <p class="mt-3 text-sm leading-relaxed text-muted-foreground">{{ data.meta.productBrief }}</p>
           <div class="mt-5 flex flex-wrap gap-2">
             <span v-for="chip in chips" :key="chip.key" class="rounded-full px-2.5 py-1 text-xs font-semibold" :class="chip.tone">{{ chip.text }}</span>
@@ -249,9 +250,9 @@ const prettyGenerated = computed(() => {
             <ArrowDownRight v-else-if="delta < 0" class="size-3.5" />
             <Minus v-else class="size-3.5" />
             <bdi class="num" dir="ltr">{{ delta > 0 ? "+" : "" }}{{ fmt(delta) }}</bdi>
-            <span class="font-medium opacity-80">{{ t("statFromBaseline") }}</span>
+            <span class="font-medium">{{ t("statFromBaseline") }}</span>
           </span>
-          <span class="num text-xs text-muted-foreground/80" dir="ltr">{{ prettyGenerated }}</span>
+          <span class="num text-xs text-muted-foreground" dir="ltr">{{ prettyGenerated }}</span>
         </div>
       </div>
     </section>
@@ -329,7 +330,7 @@ const prettyGenerated = computed(() => {
           <div>
             <p class="text-xs font-semibold text-muted-foreground">{{ t("firstToLast") }}</p>
             <div class="mt-1.5 flex items-baseline gap-2" dir="ltr">
-              <span class="num text-xl font-bold text-muted-foreground/85">{{ fmt(firstHeadline) }}</span>
+              <span class="num text-xl font-bold text-muted-foreground">{{ fmt(firstHeadline) }}</span>
               <span class="text-muted-foreground/40">→</span>
               <span class="num text-[32px] font-extrabold leading-none text-primary">{{ fmt(lastHeadline) }}</span>
               <span v-if="delta !== null" class="num text-xs font-bold" :class="delta > 0 ? 'text-[var(--good)]' : delta < 0 ? 'text-[var(--bad)]' : 'text-muted-foreground'">
@@ -392,8 +393,8 @@ const prettyGenerated = computed(() => {
           :rows="heatmap.rows"
           :columns="heatmap.columns"
           :cells="heatmap.cells"
-          :label="data.meta.mode === 'quick' ? t('quickHeatmapTitle') : t('heatmapTitle')"
-          :description="data.meta.mode === 'quick' ? t('quickHeatmapSub', { round: roundName(heatmap.round.round, heatmap.round.role) }) : t('heatmapSub', { round: roundName(heatmap.round.round, heatmap.round.role) })"
+          :label="data.meta.mode === 'quick' && data.meta.quickVariant !== 'super' ? t('quickHeatmapTitle') : t('heatmapTitle')"
+          :description="data.meta.mode === 'quick' && data.meta.quickVariant !== 'super' ? t('quickHeatmapSub', { round: roundName(heatmap.round.round, heatmap.round.role) }) : t('heatmapSub', { round: roundName(heatmap.round.round, heatmap.round.role) })"
           :measure="t('heatmapMeasure')"
           :format="(n: number) => fmt(n)"
         />

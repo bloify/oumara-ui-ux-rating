@@ -89,16 +89,42 @@ watch(
 </script>
 
 <template>
-  <div class="uiset-island heatmap-island">
-    <uiset-root skin="base" :theme="theme" data-key :style="keyStyle">
-      <uiset-heatmap ref="el" />
-    </uiset-root>
+  <div class="heatmap-shell">
+    <div class="uiset-island heatmap-island">
+      <uiset-root skin="base" :theme="theme" data-key :style="keyStyle">
+        <uiset-heatmap ref="el" />
+      </uiset-root>
+    </div>
+    <p class="heatmap-hint" aria-hidden="true">
+      {{ locale === "ar" ? "اسحب الخريطة أفقيًا لعرض كل الأعمدة" : "Swipe the heatmap sideways to see every column" }}
+    </p>
   </div>
 </template>
 
 <style scoped>
 .heatmap-island {
   min-height: 240px;
+  max-width: 100%;
+}
+.heatmap-hint {
+  display: none;
+}
+@media (max-width: 640px) {
+  .heatmap-island {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+  }
+  .heatmap-island :deep(uiset-root) {
+    display: block;
+    min-width: 640px;
+  }
+  .heatmap-hint {
+    display: block;
+    margin-top: 8px;
+    font-size: 12px;
+    color: var(--muted-foreground);
+  }
 }
 :deep(figure.chart) {
   margin: 0;

@@ -63,12 +63,27 @@ function prettyDate(v?: string): string {
       </div>
 
       <p v-if="behavior.summary" class="rounded-xl border border-border/70 bg-muted/20 px-3.5 py-2.5 text-sm leading-relaxed">
-        <span class="font-bold text-foreground/85">{{ t("behaviorSummaryLabel") }}</span>
+        <span class="font-bold text-foreground">{{ t("behaviorSummaryLabel") }}</span>
         <span dir="auto">{{ behavior.summary }}</span>
       </p>
 
       <div v-if="checks.length" class="overflow-x-auto rounded-xl border border-border/75">
-        <table class="w-full min-w-[620px] border-collapse text-start text-xs">
+        <ul class="divide-y divide-border/60 sm:hidden">
+          <li v-for="(c, i) in checks" :key="i" class="flex flex-col gap-2 p-3.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="rounded-md border border-border px-1.5 py-0.5 font-mono text-xs text-muted-foreground" dir="ltr">{{ c.area }}</span>
+              <span class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold" :class="resultClass(c.result)">
+                <Check v-if="c.result === 'pass'" class="size-3" />
+                <X v-else-if="c.result === 'fail'" class="size-3" />
+                <Minus v-else class="size-3" />
+                {{ resultLabel(c.result) }}
+              </span>
+            </div>
+            <p class="text-xs font-medium leading-relaxed" dir="auto">{{ c.item }}</p>
+            <p class="text-xs leading-relaxed text-muted-foreground" dir="auto">{{ c.evidence || "—" }}</p>
+          </li>
+        </ul>
+        <table class="hidden w-full min-w-[620px] border-collapse text-start text-xs sm:table">
           <thead>
             <tr class="bg-muted/35 text-xs uppercase tracking-wide text-muted-foreground">
               <th class="px-3.5 py-2.5 text-start font-bold">{{ t("colArea") }}</th>

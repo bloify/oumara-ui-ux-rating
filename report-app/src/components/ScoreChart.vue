@@ -100,13 +100,13 @@ function roundRoleTick(i: number): string {
     <svg :viewBox="`0 0 ${W} ${H}`" class="block h-auto w-full overflow-visible" role="img" :aria-label="t('chartAria')">
       <defs>
         <linearGradient id="bandFill" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stop-color="#ff7a1a" stop-opacity="0.2" />
-          <stop offset="0.55" stop-color="#ff7a1a" stop-opacity="0.14" />
-          <stop offset="1" stop-color="#ffb27a" stop-opacity="0.26" />
+          <stop offset="0" stop-color="var(--score-grad-b)" stop-opacity="0.2" />
+          <stop offset="0.55" stop-color="var(--score-grad-b)" stop-opacity="0.14" />
+          <stop offset="1" stop-color="var(--score-grad-a)" stop-opacity="0.26" />
         </linearGradient>
         <linearGradient id="lineStroke" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stop-color="#ff9a4d" />
-          <stop offset="1" stop-color="#ff6a00" />
+          <stop offset="0" stop-color="var(--score-grad-a)" />
+          <stop offset="1" stop-color="var(--score-grad-c)" />
         </linearGradient>
       </defs>
 
@@ -118,8 +118,7 @@ function roundRoleTick(i: number): string {
           :x2="g.x2"
           :y1="g.y"
           :y2="g.y"
-          stroke="currentColor"
-          class="text-border"
+          stroke="var(--chart-muted)"
           stroke-width="1"
           stroke-dasharray="3 6"
         />
@@ -157,7 +156,7 @@ function roundRoleTick(i: number): string {
             :fill="p.r.kept || p.r.round === '00' ? 'var(--primary)' : 'var(--card)'"
             stroke="var(--primary)"
             stroke-width="2.6"
-            :class="hover === p.i ? 'drop-shadow-[0_0_10px_rgba(255,122,26,.65)]' : ''"
+            :class="hover === p.i ? 'drop-shadow-[0_0_10px_var(--brand-border)]' : ''"
           />
           <text
             :x="p.vx"
@@ -174,7 +173,7 @@ function roundRoleTick(i: number): string {
         <text :x="p.vx" :y="geom.tickY" text-anchor="middle" :fill="tickColor(p.i)" font-size="12" font-weight="700">
           {{ roundTick(p.r.round) }}{{ outcomeMark(p.i) }}
         </text>
-        <text :x="p.vx" :y="geom.tickSubY" text-anchor="middle" fill="var(--muted-foreground)" font-size="12" opacity="0.9">
+        <text :x="p.vx" :y="geom.tickSubY" text-anchor="middle" fill="var(--muted-foreground)" font-size="12">
           {{ roundRoleTick(p.i) }}
         </text>
       </g>
@@ -219,14 +218,14 @@ function roundRoleTick(i: number): string {
 
     <div class="mt-2 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-muted-foreground" :dir="dir">
       <span class="inline-flex items-center gap-2">
-        <span class="inline-block h-[3px] w-5 rounded-full bg-gradient-to-r from-[#ff9a4d] to-[#ff6a00]" />
+        <span class="inline-block h-[3px] w-5 rounded-full bg-gradient-to-r from-[var(--score-grad-a)] to-[var(--score-grad-c)]" />
         {{ t("chartLegendAvg") }}
       </span>
       <span class="inline-flex items-center gap-2">
-        <span class="inline-block h-2.5 w-5 rounded bg-[rgba(255,122,26,0.22)]" />
+        <span class="inline-block h-2.5 w-5 rounded bg-[var(--band-fill)]" />
         {{ t("chartLegendBand") }}
       </span>
-      <span class="inline-flex items-center gap-1.5 opacity-80">
+      <span class="inline-flex items-center gap-1.5">
         <span class="num">✓</span> {{ locale === "ar" ? "مقبولة" : "kept" }}
         <span class="num ms-2">↺</span> {{ locale === "ar" ? "مرجّعة" : "reverted" }}
       </span>

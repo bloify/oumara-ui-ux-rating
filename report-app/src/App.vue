@@ -48,6 +48,7 @@ if (!report) {
 </script>
 
 <template>
+  <a href="#main" class="skip-link">{{ t("skipToContent") }}</a>
   <TooltipProvider :delay-duration="200">
     <div v-if="!report" class="grid min-h-screen place-items-center p-6" dir="rtl">
       <div class="surface w-full max-w-lg rounded-3xl p-8 text-center">
@@ -137,7 +138,7 @@ if (!report) {
           </div>
         </header>
 
-        <main class="mx-auto w-full max-w-[1320px] flex-1 px-4 pb-14 pt-6 sm:px-6 lg:px-10">
+        <main id="main" tabindex="-1" class="mx-auto w-full max-w-[1320px] flex-1 px-4 pb-14 pt-6 sm:px-6 lg:px-10">
           <RouterView v-slot="{ Component }">
             <Transition name="page" mode="out-in">
               <component :is="Component" :key="route.fullPath + locale" />
@@ -150,7 +151,7 @@ if (!report) {
             class="mx-auto flex w-full max-w-[1320px] flex-col items-center justify-between gap-2 px-4 text-xs text-muted-foreground sm:flex-row sm:px-6 lg:px-10"
           >
             <span>{{ t("footerTech") }}</span>
-            <span class="num text-xs opacity-80">{{ report.generatedAt }}</span>
+            <span class="num text-xs">{{ report.generatedAt }}</span>
           </div>
         </footer>
       </div>

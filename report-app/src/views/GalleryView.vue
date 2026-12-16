@@ -88,10 +88,10 @@ function onSurfaceChange(v: unknown) {
         <div class="hidden size-9 shrink-0 place-items-center rounded-xl bg-[var(--brand-soft)] text-primary sm:grid">
           <Filter class="size-4" />
         </div>
-        <div v-if="surfaces.length > 1" class="flex min-w-[180px] flex-col gap-1.5">
-          <label class="text-xs font-semibold text-muted-foreground">{{ t("surfaceLabel") }}</label>
+        <div v-if="surfaces.length > 1" class="flex w-full min-w-0 flex-col gap-1.5 sm:w-[180px]">
+          <label for="surface-filter" class="text-xs font-semibold text-muted-foreground">{{ t("surfaceLabel") }}</label>
           <Select :model-value="surfaceId" @update:model-value="onSurfaceChange">
-            <SelectTrigger class="h-11! w-[210px] rounded-xl bg-background/60 text-sm font-semibold">
+            <SelectTrigger id="surface-filter" class="min-h-11 w-full min-w-0 rounded-xl bg-background/60 text-sm font-semibold">
               <SelectValue />
             </SelectTrigger>
             <SelectContent class="rounded-xl">
@@ -100,10 +100,10 @@ function onSurfaceChange(v: unknown) {
             </SelectContent>
           </Select>
         </div>
-        <div class="flex min-w-[240px] flex-1 flex-col gap-1.5">
-          <label class="text-xs font-semibold text-muted-foreground">{{ t("slotLabel") }}</label>
+        <div class="flex w-full min-w-0 flex-1 flex-col gap-1.5">
+          <label for="slot-filter" class="text-xs font-semibold text-muted-foreground">{{ t("slotLabel") }}</label>
           <Select :model-value="currentSlot?.id" @update:model-value="onSlotChange">
-            <SelectTrigger class="h-11! w-full rounded-xl bg-background/60 text-sm font-semibold">
+            <SelectTrigger id="slot-filter" class="min-h-11 w-full min-w-0 rounded-xl bg-background/60 text-sm font-semibold">
               <SelectValue />
             </SelectTrigger>
             <SelectContent class="max-w-[min(560px,var(--reka-select-content-available-width))] rounded-xl">
@@ -115,9 +115,10 @@ function onSurfaceChange(v: unknown) {
 
       <div class="grid items-start gap-4 xl:grid-cols-[1.35fr_.8fr]">
         <div class="flex flex-col gap-4">
+          <h2 class="sr-only">{{ t("beforeAfterColumn") }}</h2>
           <CompareSlider v-if="currentSlot" :slot="currentSlot" />
           <div v-if="currentSlot && currentSlot.series.length > 1" class="surface rounded-2xl p-4">
-            <div class="mb-3 flex items-center gap-2 text-xs font-bold text-foreground/85">
+            <div class="mb-3 flex items-center gap-2 text-xs font-bold text-foreground">
               <Images class="size-4 text-primary" />
               {{ t("seriesTitle") }}
             </div>

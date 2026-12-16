@@ -85,7 +85,7 @@ function onRoundChange(v: unknown) {
             v-for="rid in roundIds"
             :key="rid"
             :value="rid"
-            class="h-11 w-full justify-center rounded-lg px-3.5 text-sm font-bold text-muted-foreground transition-colors hover:text-foreground data-[state=active]:bg-primary! data-[state=active]:text-primary-foreground! data-[state=active]:shadow-[0_6px_16px_rgba(255,122,26,0.28)] sm:w-auto"
+            class="min-h-11 w-full justify-center rounded-lg px-3.5 text-sm font-bold text-muted-foreground transition-colors hover:text-foreground data-[state=active]:bg-primary! data-[state=active]:text-primary-foreground! data-[state=active]:shadow-[0_6px_16px_rgba(255,122,26,0.28)] sm:w-auto"
           >
             {{ roundName(rid, data.rounds.find((r) => r.round === rid)?.role) }}
           </TabsTrigger>
@@ -103,12 +103,13 @@ function onRoundChange(v: unknown) {
     <div v-if="!seats.length" class="surface rounded-2xl p-10 text-center text-sm text-muted-foreground">{{ t("noJudges") }}</div>
 
     <div v-else class="flex flex-col gap-4">
+      <h2 class="sr-only">{{ t("judgeNotesTitle") }}</h2>
       <article v-for="seat in seats" :key="seat.id" class="surface rounded-2xl p-5 sm:p-6">
         <template v-if="round && round.details && round.details[seat.id]">
           <header class="flex flex-wrap items-start justify-between gap-4">
             <div class="min-w-0">
               <div class="flex flex-wrap items-center gap-2">
-                <h2 class="text-base font-extrabold">{{ seatLabel(seat) }}</h2>
+                <h3 class="text-base font-extrabold">{{ seatLabel(seat) }}</h3>
                 <span class="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold" :class="seat.kind === 'image' ? 'tone-brand' : 'tone-good'">
                   <Bot v-if="seat.kind === 'image'" class="size-3" />
                   <Sparkles v-else class="size-3" />
@@ -134,7 +135,7 @@ function onRoundChange(v: unknown) {
 
           <div class="mt-4 flex items-start gap-2.5 rounded-xl border-s-[3px] border-[var(--primary)] bg-muted/25 px-3.5 py-3 text-sm leading-relaxed">
             <Quote class="mt-1 size-3.5 shrink-0 text-primary/70" />
-            <p dir="auto">{{ round.details[seat.id].verdict }}</p>
+            <p class="min-w-0 [overflow-wrap:anywhere]" dir="auto">{{ round.details[seat.id].verdict }}</p>
           </div>
 
           <div class="mt-4 flex flex-col">
@@ -148,20 +149,20 @@ function onRoundChange(v: unknown) {
                   {{ fmt(round.details[seat.id].scores[key]?.score) }}
                 </span>
                 <div class="min-w-0 pt-0.5">
-                  <p class="text-sm font-bold leading-snug text-foreground/90">{{ critName(key) }}</p>
-                  <p class="num text-xs font-medium text-muted-foreground/75" dir="ltr">{{ key }}</p>
+                  <p class="text-sm font-bold leading-snug text-foreground">{{ critName(key) }}</p>
+                  <p class="num text-xs font-medium text-muted-foreground" dir="ltr">{{ key }}</p>
                 </div>
               </div>
               <div v-if="round.details[seat.id].scores[key]" class="min-w-0">
-                <p class="text-sm leading-relaxed text-foreground/90" dir="auto">
+                <p class="text-sm leading-relaxed text-foreground [overflow-wrap:anywhere]" dir="auto">
                   {{
                     round.details[seat.id].scores[key].bySkill?.length
                       ? t("quickAggregateNote", { n: round.details[seat.id].scores[key].bySkill?.length || 0 })
                       : round.details[seat.id].scores[key].note
                   }}
                 </p>
-                <p v-if="round.details[seat.id].scores[key].suggestion && !round.details[seat.id].scores[key].bySkill?.length" class="mt-1.5 text-xs leading-relaxed text-muted-foreground" dir="auto">
-                  <span class="font-bold text-foreground/80">{{ t("suggestion") }}</span>
+                <p v-if="round.details[seat.id].scores[key].suggestion && !round.details[seat.id].scores[key].bySkill?.length" class="mt-1.5 text-xs leading-relaxed text-muted-foreground [overflow-wrap:anywhere]" dir="auto">
+                  <span class="font-bold text-foreground">{{ t("suggestion") }}</span>
                   {{ round.details[seat.id].scores[key].suggestion }}
                 </p>
 
@@ -169,8 +170,8 @@ function onRoundChange(v: unknown) {
                   <div v-if="round.details[seat.id].scores[key].mergedSuggestions?.length" class="mt-2.5 rounded-xl border border-[var(--brand-border)] bg-[var(--brand-soft)] p-3">
                     <p class="text-xs font-extrabold text-foreground">{{ t("quickMergedTitle", { n: round.details[seat.id].scores[key].mergedSuggestions?.length || 0 }) }}</p>
                     <ul class="mt-2 flex flex-col gap-2">
-                      <li v-for="(m, mi) in round.details[seat.id].scores[key].mergedSuggestions" :key="mi" class="flex flex-col gap-1 text-xs leading-relaxed text-foreground/90">
-                        <span dir="auto">{{ m.text }}</span>
+                      <li v-for="(m, mi) in round.details[seat.id].scores[key].mergedSuggestions" :key="mi" class="flex flex-col gap-1 text-xs leading-relaxed text-foreground">
+                        <span class="[overflow-wrap:anywhere]" dir="auto">{{ m.text }}</span>
                         <span class="flex flex-wrap items-center gap-1.5">
                           <span class="text-xs font-semibold text-muted-foreground">{{ t("quickSources") }}</span>
                           <span v-for="src in m.sources" :key="src" class="ev-chip" dir="ltr">{{ src }}</span>
@@ -179,7 +180,7 @@ function onRoundChange(v: unknown) {
                     </ul>
                   </div>
                   <div class="mt-2.5 flex flex-col gap-2">
-                    <p class="text-xs font-extrabold text-foreground/85">{{ t("quickBySkillTitle", { n: round.details[seat.id].scores[key].bySkill?.length || 0 }) }}</p>
+                    <p class="text-xs font-extrabold text-foreground">{{ t("quickBySkillTitle", { n: round.details[seat.id].scores[key].bySkill?.length || 0 }) }}</p>
                     <div v-for="sk in round.details[seat.id].scores[key].bySkill" :key="sk.skill" class="rounded-xl border border-border/70 bg-muted/15 p-3">
                       <div class="flex flex-wrap items-center justify-between gap-2">
                         <span class="ev-chip font-bold text-foreground" dir="ltr">{{ sk.skill }}</span>
@@ -188,9 +189,9 @@ function onRoundChange(v: unknown) {
                           <span class="num grid h-8 min-w-11 place-items-center rounded-lg px-1.5 text-xs font-extrabold" :class="badgeClass(sk.score)">{{ fmt(sk.score) }}</span>
                         </span>
                       </div>
-                      <p class="mt-2 text-xs leading-relaxed text-foreground/90" dir="auto">{{ sk.note }}</p>
-                      <p class="mt-1 text-xs leading-relaxed text-muted-foreground" dir="auto">
-                        <span class="font-bold text-foreground/80">{{ t("suggestion") }}</span>
+                      <p class="mt-2 text-xs leading-relaxed text-foreground [overflow-wrap:anywhere]" dir="auto">{{ sk.note }}</p>
+                      <p class="mt-1 text-xs leading-relaxed text-muted-foreground [overflow-wrap:anywhere]" dir="auto">
+                        <span class="font-bold text-foreground">{{ t("suggestion") }}</span>
                         {{ sk.suggestion }}
                       </p>
                       <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
@@ -208,9 +209,9 @@ function onRoundChange(v: unknown) {
           </div>
 
           <div v-if="round.details[seat.id].topFixes?.length" class="mt-4 rounded-xl border border-border/70 bg-muted/15 p-4">
-            <h3 class="text-xs font-extrabold text-foreground/85">{{ t("topFixes") }}</h3>
+            <h4 class="text-xs font-extrabold text-foreground">{{ t("topFixes") }}</h4>
             <ol class="mt-2 flex list-decimal flex-col gap-1.5 ps-5 text-sm leading-relaxed text-muted-foreground marker:font-bold marker:text-primary">
-              <li v-for="(fix, i) in round.details[seat.id].topFixes" :key="i" dir="auto">{{ fix }}</li>
+              <li v-for="(fix, i) in round.details[seat.id].topFixes" :key="i" class="[overflow-wrap:anywhere]" dir="auto">{{ fix }}</li>
             </ol>
           </div>
 
@@ -227,7 +228,7 @@ function onRoundChange(v: unknown) {
           <div v-if="round.compareDetails && round.compareDetails[seat.id]" class="mt-3 flex items-start gap-2 rounded-xl border border-border/70 bg-background/30 px-3.5 py-2.5 text-xs leading-relaxed text-muted-foreground">
             <Eye class="mt-0.5 size-3.5 shrink-0 text-primary/80" />
             <span dir="auto">
-              <b class="text-foreground/85">{{ t("compareBlind") }}</b>
+              <b class="text-foreground">{{ t("compareBlind") }}</b>
               {{ t("picked", { pick: round.compareDetails[seat.id].pick }) }} → {{ chosenText(round.compareDetails[seat.id].resolved) }}
               ({{ confidenceName(round.compareDetails[seat.id].confidence) }}) — {{ round.compareDetails[seat.id].reason }}
             </span>
@@ -237,7 +238,7 @@ function onRoundChange(v: unknown) {
         <template v-else>
           <header class="flex flex-wrap items-center justify-between gap-3">
             <div class="flex flex-wrap items-center gap-2">
-              <h2 class="text-base font-extrabold">{{ seat.label }}</h2>
+              <h3 class="text-base font-extrabold">{{ seat.label }}</h3>
               <span class="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold" :class="seat.kind === 'image' ? 'tone-brand' : 'tone-good'">
                 <Bot v-if="seat.kind === 'image'" class="size-3" /><Sparkles v-else class="size-3" />
                 {{ kindName(seat.kind) }}
