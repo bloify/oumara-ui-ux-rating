@@ -1,0 +1,260 @@
+# Council operations — التشغيل الكامل
+
+مرجع تشغيلي للـ CLI وبنية المجلس. كل الأوامر تتشغل من جذر المشروع (أو أي مكان) والمسار `<dir>` هو مجلد المجلس: `.oumara/ui-rating/<slug>/`.
+
+## 1) التخزين
+
+```
+.oumara/ui-rating/<slug>/
+  config.json               الإعدادات المجمّدة (الـ CLI بيطبّعها)
+  state.json                حالة الجولات، keptRound، noise، الضوضاء، dismissals
+  brief.md                  الـ brief المحايد اللي بيوصل للحكام
+  compare-brief.md          brief المقارنة العمياء
+  noise.json                نتيجة baseline 00 ضد 00b
+  inventory.json            (اختياري) جرد المشروع من أمر inventory — بيتنسخ لحزم حكام المهارات
+  rounds/
+    round-00/
+      evidence/             manifest.json + f01.png... (أسماء محايدة)
+      round.json            token + خريطة الأسماء الأصلية + hashes + مفتاح A/B + measured
+      measured/a11y.json …  (اختياري) أدلة مقاسة آلية: a11y / behavior (envelope فيه source/summary/data)
+      judges/<seat>.json    ردود الحكام بعد التحقق
+      summary.json          الحسابات (headline, panels, indicators, blockers, gaps, compare, measured)
+      compare/<seat>.json   اختيار المقارنة بعد فك التشفير (جولات المرشحين)
+      diff.json             الفرق مقابل آخر نسخة محفوظة
+      decision.json         keep/revert + الأسباب
+      behavior-pass.json    نتيجة Behavior pass
+      target.json           نتيجة فحص الهدف
+    round-00b/ ... (نفس أدلة 00 بالحرف)
+    round-01/ ...
+  judging/
+    j-xxxxxxxx/             توكن الجولة (بدون أي رقم جولة) — لكل حاكم حزمة مستقلة تحته
+      seats/<seat>/         الحزمة الوحيدة اللي تتسلّم للحاكم ده (مفيش فيها حاجة لحاكم تاني)
+        shots/manifest.json + f01.png...
+        brief.md, rubric.md
+        task.md             مهمة الحاكم (من template)
+        out/result.json     مكان كتابة رد الحاكم (خارج/داخل الحزمة حسب ما prompt بيقول)
+        measured/*.json     أدلة مقاسة آلية — كراسي المهارات بس (مش موجودة أصلاً في حزم الصور)
+        project-inventory.json  جرد المشروع — كراسي المهارات بس لو موجود
+        compare/            للمقارنة العمياء — image seats بس في الجولات المرشحة (ورقم A/B عشوائي مستقل لكل حاكم)
+          compare-brief.md, rubric.md
+          A/shots/…  B/shots/…   (الترتيب عشوائي مستقل لكل حاكم)
+          task.md, out/result.json
+  capture/                  (اختياري) مجلدات التصوير المؤقتة
+  report/
+    index.html              التقرير النهائي
+    assets/rounds/<round>/… الصور المنسوخة
+```
+
+**قواعد نظافة:** خلي `.oumara/ui-rating/` برّه git (أو ما تعملش commit لملفات المجلس) — دي أدوات شغل مش جزء من المنتج. **ممنوع** تحذف مجلدات الجولات القديمة؛ التقرير والـ resume بيعتمدوا عليها.
+
+## 2) config.json — الحقول
+
+```json
+{
+  "schema": "oumara-ui-rating/config@1",
+  "slug": "checkout-screen",
+  "title": "تقييم شاشة إتمام الطلب",
+  "runType": "climb",
+  "panel": "dual",
+  "language": "ar-EG",
+  "productBrief": "متجر إلكتروني مصري؛ شاشة إتمام الطلب فيها عنوان، دفع، وملخص.",
+  "project": { "root": "C:/dev/shop", "baseUrl": "http://localhost:5173", "runCommand": "npm run dev", "notes": "" },
+  "scope": {
+    "surfaces": [
+      { "id": "checkout", "name": "إتمام الطلب", "kind": "page", "notes": "" },
+      { "id": "address-sheet", "name": "درج العنوان", "kind": "drawer", "notes": "" }
+    ],
+    "viewports": ["mobile", "tablet", "web"],
+    "themes": ["light", "dark"],
+    "states": ["default", "loading", "empty", "error", "disabled", "long-content"],
+    "locales": ["ar"],
+    "includeBehavior": true
+  },
+  "target": 8.5,
+  "floorOffset": 1.5,
+  "maxRounds": 6,
+  "pauseAfterLosses": 2,
+  "noiseFloor": 1.0,
+  "targetRule": "both-panels",
+  "requireBehaviorPass": true,
+  "protected": ["الترويسة فيها لوجو العميل وممنوع تتغير", "اللون الأساسي برتقالي"],
+  "overrides": ["أي ملاحظة تخص أداء الصفحة مش ضمن التقييم"],
+  "seats": [
+    { "id": "img-astra", "kind": "image", "label": "Astra", "maker": "Google", "model": "google/gemini-x", "connector": "subagent", "compare": true },
+    { "id": "img-kimi",  "kind": "image", "label": "Kimi",  "maker": "Moonshot", "model": "moonshot/kimi-x", "connector": "subagent", "compare": true },
+    { "id": "skill-craft", "kind": "skill", "label": "Craft & System", "connector": "subagent",
+      "skills": ["ui-polish", "design-tokens", "ui-ux-pro-max"], "owns": ["hierarchy", "layout", "typography", "color_theme", "consistency"] },
+    { "id": "skill-behavior", "kind": "skill", "label": "Behavior & States", "connector": "subagent",
+      "skills": ["ux-check", "ui-ux-active", "ui-ux-passive", "motion"], "owns": ["behavior", "affordance"] },
+    { "id": "skill-arabic", "kind": "skill", "label": "Arabic, RTL & Copy", "connector": "subagent",
+      "skills": ["arabic-ui", "rtl-ui", "ux-writing"], "owns": ["copy_rtl"] },
+    { "id": "skill-access", "kind": "skill", "label": "Access, Responsive & Robustness", "connector": "subagent",
+      "skills": ["mobile-native", "web-design-guidelines", "break-ui"], "owns": ["a11y", "responsive"] }
+  ]
+}
+```
+
+- `runType`: `climb` (جولات لحد الهدف) أو `review` (تقييم واحد + تقرير، بدون تعديل).
+- `panel`: `image` | `skill` | `dual`. `dual` يشترط وجود النوعين النشطين.
+- `target` (0–10)، `floorOffset` (الأرضية = target − floorOffset؛ افتراضي 1.5)، `maxRounds` (6)، `pauseAfterLosses` (2)، `noiseFloor` (1.0).
+- `targetRule`: في `dual` — `both-panels` (الافتراضي: الهدف والأرضية لازم يتحققوا في اللجنتين) أو `combined` (على المتوسط المجمّع).
+- `requireBehaviorPass`: لو `true` الهدف ما يتحققش غير بـ `behavior-pass.json` حالته `pass` للجولة المحفوظة. الافتراضي: `true` في `climb`، و`false` في `review` (لأن وضع المراجعة تقييم بدون تعديل؛ تقدر تفعّله صراحةً لو عايز تشترط Behavior pass كمان).
+- `seats[].active: false` يعطّل كرسي من غير ما تحذفه. `connector`: `subagent` | `manual` | `mcp`.
+- `image` seat يملك الـ10 مؤشرات تلقائياً. `skill` seat لازم يحدد `skills` و `owns` (المجموع لازم يغطي الـ10). `compare` بيتطبق على image seats بس.
+- `protected`: قرارات محسومة للحكام ما يعيدوش فتحها. `overrides`: استثناءات من الخصم.
+
+## 3) الأوامر
+
+| الأمر | بيعمل إيه |
+|---|---|
+| `doctor` | يفحص Node والمهارات المتثبتة ويقترح كراسي مهارة |
+| `init <dir> --config <file> [--force]` | يتحقق من config، يكتب config.json + state.json + brief.md + compare-brief.md |
+| `inventory <dir> [--root <projectRoot>]` | يشغّل `scripts/inventory.mjs` على المشروع (ستاك/راوتس/مكونات/توكنز/سكربتات/أسطح مقترحة) ويكتب `inventory.json` — بيتنسخ تلقائياً لحزم حكام المهارات في `prepare` باسم `project-inventory.json` |
+| `prepare <dir> <round> --evidence <dir>` | يجهّز الجولة: نسخ محايد للأدلة + hashes + **حزمة مستقلة لكل حاكم** `judging/<token>/seats/<seat>/` (نسخة صور + brief + rubric + task + `out/`)؛ كراسي المهارات بس بتاخد `measured/` و`project-inventory.json`؛ image seats بـ `compare` بس بتاخد `compare/` بترتيب A/B عشوائي مستقل. لـ `00b` مش محتاج `--evidence`: بياخد أدلة `00` بالحرف **وكمان `measured` بتاع 00**. الناتج: `scoreTasks[]` (`seat, kind, task, output, packageDir`) و`compareTasks[]` (`seat, task, output, key`) |
+| `measure <dir> <round> --kind a11y\|behavior --file <json> [--source "…"] [--summary "…"]` | يرفق دليل مقاس آلي (أي JSON object — شوف `evidence-tools.md`) للجولة: يغلّفه في envelope `oumara-ui-rating/measured@1` ويحفظه في `round-XX/measured/<kind>.json` و**ينسخه لحزم كراسي المهارات بس** (`seats/<seat>/measured/`). **اتصل `prepare` قبلها وشغّل الحكام بعدها.** ممنوع على `00b` (بيتنسخ تلقائياً من 00) |
+| `ingest <dir> <round>` | يقرأ `out/result.json` بتاع كل حاكم من حزمته، يتحقق من الـ schema، ينسخ الردود لـ `judges/`، يحسب `summary.json` + نتايج المقارنة (كل حاكم بترتيب A/B بتاعه من `round.json`). لو ناقص، `complete:false` و`pending` بتقول مين الناقص |
+| `noise <dir>` | يحسب الضوضاء من `00` و`00b`: `noise = max(noiseFloor, أكبر فرق مطلق بين التقييمين)` ويحفظها في state/noise.json ويخلي `keptRound = 00` |
+| `diff <dir> <round> [--kept 00]` | يحسب الفرق لكل seat/مؤشر مقابل آخر نسخة محفوظة (بيتعاد تلقائياً في decide) |
+| `decide <dir> <round> --changes "…" [--note "…"]` | يطبّق قاعدة Keep/Revert ويكتب `decision.json` ويحدّث `keptRound` و`consecutiveLosses`. `--override keep|revert --reason "…"` للتجاوز اليدوي المسجّل (مثلاً Behavior pass كشف عيب خطير) |
+| `behavior <dir> <round> --file <checks.json>` | يسجّل Behavior pass (الحالة pass/fail مشتقة من checks لو مش محددة) |
+| `dismiss <dir> --round R --seat S --criterion C --title "…" --reason "…"` | يستبعد blocker معين بعد التحقق إنه غلط (العنوان لازم يطابق blocker في summary) |
+| `target <dir> [--round R]` | يفحص الهدف والأرضية والـ blockers والـ gaps والـ behavior pass والسقف، ويكتب `target.json` |
+| `status <dir>` | حالة المجلس + الخطوة الجاية (للاستئناف) |
+| `report <dir>` | يبني `report/index.html` بالصور والرسومات |
+
+## 3ب) الأدلة المقاسة الآلية (measure) — إزاي تستخدمها
+
+التسلسل الصحيح لأي جولة (baseline أو مرشحة):
+
+```
+تصوير (capture) → prepare <dir> <round> --evidence … → measure <dir> <round> --kind a11y|behavior --file … → شغّل الحكام → ingest
+```
+
+- **ليه بعد prepare؟** لأن `prepare` هو اللي بيعمل حزم الحكام ويجهّز `measured/` جواها؛ `measure` بينسخ الملف لحزم كراسي المهارات فوراً فأي حاكم مهارة يتشغّل بعدها يلاقيه.
+- **`00b` بياخد نفس `measured` بتاع 00 بالحرف** وقت `prepare 00b` (عشان الحكام في التقييمين يشوفوا نفس الحزمة بالملي، والضوضاء تبقى صوت اختلاف الحكام مش اختلاف الأدلة). عشان كده: `measure 00` قبل `prepare 00b`، وممنوع `measure` على `00b`.
+- **الأنواع:** `a11y` (فحوصات/قياسات وصول: allyward.check، allyward-browser-audit، قياسات يدوية) و`behavior` (hover census، motion dna، scroll map، network، verify_flow، فحوصات سلوك). التفاصيل والأمثلة في `evidence-tools.md`.
+- **الشكل الحر:** الملف لازم JSON object؛ الـ CLI بيحفظه زي ما هو جوه `data` ويضيف `source`/`summary` (summary بيتولد تلقائياً من `checks` لو مش مبعوت).
+- **مين بيشوفها؟** حكام المهارات بس (بيقرأوها في `judging/<token>/seats/<seat>/measured/`). حزم حكام الصور **مفيهاش** `measured` ولا `project-inventory.json` أصلاً — عشان تفضل صورية بالكامل.
+- **هل بتأثر على `target` آلياً؟** لأ. الـ rubric والـ target زي ما هما: الحاكم يقيّم ويحط الدرجة/blocker. الأدلة المقاسة بتغلب التقدير البصري عند حكام المهارات (قاعدة في `rubric.md`)؛ لو فحص حتمي فيه `fail` مؤثر، الحاكم المختص يسجله في ملاحظته/blocker. الـ report بيعرض الأدلة كاملة (checks + measurements + raw) في قسم "أدلة مقاسة آلية".
+- **لو الأداة مش متاحة:** متألّفش قياس. كمّل بشرائط السلوك/Behavior pass اليدوي وسجّل الناقص في `coverage.missing` أو `gaps`.
+
+### inventory (`project-inventory.json`)
+`council.mjs inventory <dir>` (أو `node scripts/inventory.mjs <root> --json`) بيطلع ستاك المشروع، الراوتس، المكوّنات المصنّفة (modals/drawers/toasts/forms/…)، ملفات التوكنز، أوامر التشغيل/التست، وأسطح مقترحة. استخدمه في الـ intake (راجع المقترحات مع المستخدم — دي مش بديل عن سؤاله)، وفي حزم حكام المهارات (بيوصل تلقائياً مع `prepare` لو `inventory.json` موجود في مجلد المجلس). حكام الصور مش بيشوفوه.
+
+## 4) قاعدة القرار (decide)
+
+الجولة المرشحة تتحول لـ **kept** (النسخة المحفوظة الجديدة) لو **كل** الشروط دي:
+
+1. **مفيش تراجع أكبر من الضوضاء:** مفيش أي `seat/مؤشر` نزل بمقدار أكبر من `noise` مقارنة بآخر نسخة محفوظة (النزول بيساوي الضوضاء مسموح). النزول الأقل من الضوضاء يتسجل في `withinNoiseDrops`.
+2. **شرط لجنة الصور (لو موجودة):**
+   - لو فيه image seats بـ `compare:true`: **أغلبية صريحة** (`> النص`) اختارت النسخة الجديدة في المقارنة العمياء. التعادل = فشل.
+   - لو مفيش مقارنة (كل الـ image seats `compare:false`): أغلبية image seats متوسطهم تحسّن.
+3. **شرط لجنة المهارات (لو موجودة):** **أغلبية صريحة** من skill seats متوسط درجاتهم (على المؤشرات المملوكة لهم) تحسّن مقارنة بآخر نسخة محفوظة.
+
+غير كده → **revert**. **ممنوع** تعدّل فوق تغييرات خسرت. اعمل revert للـ commits بتاعتها. لو فيه إصلاحات منفصلة وواضحة تقدر تنجّيها (survivors): ارجع اللي خسر بس، صوّر الباقي كجولة `<n>r`، وشغّل الحكام عليها مرة واحدة مقابل نفس النسخة المحفوظة. لو النتيجة مش واضحة أو خسرت → ارجع الجولة كلها. الجولة `<n>r` بتتحسب ضمن عدد الجولات.
+
+**ملاحظة على الأدلة المطابقة:** `decide` هيرفض لو الـ hashes بتاعة الصور مطابقة بالحرف لآخر نسخة محفوظة — يعني مفيش تصوير جديد بعد التعديلات.
+
+## 5) تشغيل الحكام (كل جلسة جديدة، أعمى)
+
+### عبر subagent (OpenCode / Claude Code / Codex …)
+بعد `prepare`:
+
+1. اقرأ من ناتج `prepare`: `scoreTasks[]` و `compareTasks[]` (كل عنصر فيه `seat`, `task`, `output`؛ و`scoreTasks` فيه كمان `packageDir` = الحزمة المعزولة بتاعة الحاكم، و`compareTasks` فيه `key` السري — خليه معاك إنت بس).
+2. لكل seat: شغّل **subagent جديد مستقل** (مفيش مشاركة سياق ولا session ولا حتى ترتيب شغل مع حكام تانيين) وأمره:
+   > "اقرأ الملف `<task>` ونفّذ المهمة حرفياً. اكتب النتيجة JSON في `<output>`. متقراش أي حاجة برّه `<packageDir>`."
+   - **متبعتش للحاكم غير حزمته هو** (الجلسة بتشوف الملفات على الجهاز، فالأمر يحدد له الحزمة بتاعته بس، ومتذكرش له مسار `judging/<token>` كله ولا أسماء حكام تانيين).
+   - اختار الموديل حسب الكرسي: image seats → موديل بيفهم الصور؛ skill seats → موديل قوي في استخدام الأدوات وقراءة الكود. لو الـ harness بيسمح بتحديد الموديل، استخدم اللي المستخدم اختاره ومتسرّبش نموذج من عائلة الموديل الأساسي (عشان ما يصححش لنفسه) وفضّل 3 عائلات مختلفة للـ image seats.
+   - شغّل الحكام **بالتوازي** لو ممكن. تقدر تشغلهم على دفعات لو فيه حد أقصى للتوازي.
+3. لو الحاكم ردّه JSON في الشات مش في ملف: احفظه بنفسك في `output` (بعد ما تتأكد إنه JSON نضيف — لو فيه كلام حواليه، خد الـ JSON block بس). لو الرد مش JSON، اطلبه تاني من نفس الحاكم؛ متصلّحش الدرجات بإيدك.
+4. **المقارنة العمياء:** نفس الكلام لـ `compareTasks[]` — لكل image seat حزمة مقارنة جوه مجلده (`<packageDir>/compare/`) وترتيب A/B عشوائي **مستقل لكل حاكم**؛ حاكم مستقل (أو نفس الحاكم في **نداء مستقل** بعد ما يخلص الـ score، لكن الأفضل جلسة/نداء منفصل) يقرأ `<packageDir>/compare/task.md` ويكتب في `<packageDir>/compare/out/result.json`. متقولوش إيه اللي "جديد" ولا "قديم".
+5. لما يخلصوا: `ingest <dir> <round>`. لو `complete:false`، الـ `pending` بيقول مين الناقص. شغّل الناقص بس بنفس الـ task (نفس حزمته) وأعد `ingest` — **ممنوع** تحل محل حاكم ناقص برأيك.
+
+### عبر MCP / أداة خارجية (`connector: "mcp"`)
+- ملف `task.md` (داخل حزمة الحاكم) هو الـ prompt الكامل. ابعت محتواه للأداة الخارجية مع مسارات الصور/المجلد اللي محتاجها (من `packageDir` بتاعه بس).
+- لو الأداة مش بتوصل للملفات المحلية، ابعتلها الصور كـ image inputs + الـ manifest + الـ brief + الـ rubric (نفس المحتوى؛ ولو الحاكم مهارة: كمان `measured` + `project-inventory.json`).
+- أي رد يرجع → لازم يكون JSON بنفس الـ schema. احفظه في `output` بتاعه (أو `compare/out/result.json` جوه `compare/` بتاعته) واعمل `ingest`. لو الأداة ما بترجعش JSON صالح، اعتبرها pending واطلب مرة تانية أو حوّلها `manual`.
+- لو الأداة الخارجية أنسب كـ **حاكم مهارة** (عندها وصول للملفات وتشغّل أوامر)، ابعتلها مهمة الكرسي من نوع `skill` (نفس `judge-score-skill.md`) بدل الـ image.
+
+### manual
+- `prepare` جهّز كل حاجة. الحاكم البشري/الموديل اليدوي ياخد **مجلد حزمته هو** `judging/<token>/seats/<seat>/` (أو `.../compare/` بس للمقارنة) — **ماتديش اللي برّاه**.
+- يقرأ `task.md`، يشوف الصور (والأدلة المتاحة ليه)، يكتب `out/result.json`.
+- بعدين `ingest` عادي.
+
+### تهيئة الموديلات (discovery)
+- لو مش عارف إيه الموديلات المتاحة اللي بتفهم صور: شوف أدوات/قائمة الموديلات المتاحة عندك في الـ harness (مثلاً `opencode models` أو أداة البحث عن موديلات) — **اعرض على المستخدم 3–5 مرشحين وسببه** واتفقوا. متختارش من دماغك ومتستخبيش لو مش متأكد إن الموديل بيقرأ صور.
+- **استبعد** عائلة موديل الإيجنت الأساسي من image seats لو ممكن.
+- الـ skill seats مش لازم يكونوا vision: المهم يقدروا يقرأوا ملفات ويشغلوا أدوات.
+
+## 6) سير الجولة (climb)
+
+1. **Intake** (شوف SKILL.md) → `config.json` → `init`.
+2. **Baseline مزدوج:** صوّر الأدلة (manifest + صور) → `prepare <dir> 00 --evidence capture/baseline` → `measure` للأدلة المتاحة (قبل `00b`!) → شغّل الحكام → `ingest <dir> 00` → `prepare <dir> 00b` (بياخد نفس أدلة 00 بالحرف + نفس `measured`) → شغّل الحكام (جلسات جديدة برضه!) → `ingest <dir> 00b` → `noise <dir>`. دلوقتي `keptRound = 00` والضوضاء معروفة.
+3. **لوب الجولات:** جولة `01`, `02`, … (والسقف `maxRounds`):
+   - حلّل ملاحظات الحكام على آخر نسخة محفوظة (اللي اتقبلت). تحقق من الملاحظات على الصور/الكود، اجمع المشاكل المشتركة بين الحكام، رتّبها (blockers أولاً، بعدين المؤشرات الأضعف). لو فيه لبس → اسأل المستخدم (بوابة الغموض). جهّز brief إصلاح واضح.
+   - نفّذ الإصلاحات: الأفضل تشغّل **worker subagent** (أو أكتر بحسب الأسطح) بمهمة: "نفّذ كل الاقتراحات دي على الأسطح المحددة؛ سيبك من خارج النطاق؛ ممنوع تلمس المحمي؛ اعمل commit مستقل لكل إصلاح قابل للعزل". طلب إذن قبل git init لو المشروع مش repo. حافظ على شغل المستخدم غير المتعلق.
+   - تحقق: build/tests/typecheck لو متاح. صلّح أي كسر ظاهر قبل التصوير.
+   - **صوّر** نفس المصفوفة (نفس الـ ids) → `prepare <dir> <n> --evidence capture/r<nn>`.
+   - شغّل حكام الـ score + حكام المقارنة العمياء (جلسات جديدة) → `ingest <dir> <n>`.
+   - `decide <dir> <n> --changes "…" --note "…"`.
+     - **keep:** اعمل **Behavior pass** حقيقي (شوف تحت) للفلو المتأثر وسجّله بـ `behavior`، وبعدين `target <dir>`. لو الهدف اتحقق → **خلص** واعمل التقرير. لو لأ → الجولة اللي بعدها.
+     - **revert:** رجّع commits الجولة. لو فيه survivors منفصلين: كرّر التصوير/الحكام كـ `<n>r` مرة واحدة (قواعد `decide` نفسها). بعدين شوف الحالة:
+       - `consecutiveLosses >= pauseAfterLosses` → **وقف إجباري** واقفل مع المستخدم: اشرح الخسارتين، اللي لسه مفتوح، والخطة المقترحة، واستنّى قراره.
+       - `roundsUsed >= maxRounds` → وقف واعمل تقرير نهائي باللي اتحقق واللي لسه ناقص.
+4. **التقرير:** `report <dir>` ثم ملخص قصير في الشات.
+
+### `review` (مراجعة بدون تعديل)
+`prepare <dir> 00 --evidence …` → شغّل الحكام (score بس؛ مفيش مقارنة) → `ingest <dir> 00` → `behavior <dir> 00 --file …` (اختياري لكن مفيد) → `target <dir> --round 00` (بس للعرض؛ التقرير مش محتاج تحقيق) → `report <dir>`. ممنوع تعدّل كود في وضع المراجعة.
+
+## 7) Behavior pass — فحص السلوك الحقيقي
+
+بيتعمل بعد كل جولة **kept** (وعلى الأقل قبل إعلان تحقيق الهدف). بنمشي الفلو المتأثر فعلياً بأدوات المتصفح/الجهاز (مش صور ثابتة) ونسجّل `checks.json`:
+
+```json
+{
+  "round": "01",
+  "status": "pass",
+  "by": "agent",
+  "summary": "جرّبت فلو الحذف والـ undo وحالة الفشل على موبايل وويب.",
+  "checks": [
+    { "area": "keyboard", "item": "Tab يوصل لكل عناصر الحوار و focus واضح", "result": "pass", "evidence": "Playwright: Tab x6، focus ring ظاهر" },
+    { "area": "dismiss", "item": "Escape يقفل الدرج ويرجّع الفوكس للزرار", "result": "pass", "evidence": "Playwright" },
+    { "area": "async", "item": "الفشل بيعرض retry وبيحافظ على الإدخال", "result": "pass", "evidence": "شبكة بطيئة/offline" },
+    { "area": "resize", "item": "zoom 200% و RTL مفيهمش قص", "result": "pass" }
+  ]
+}
+```
+
+غطّي حسب اللي اتغير وقدرتك: كيبورد (تاب/فوكس/Enter/Escape/فوكس ريترن)، hover/press/اضغط-واضغط طويل، resize/zoom و RTL، العناصر العائمة قرب الحواف ووسط التمرير والكيبورد الافتراضي، التحميل البطيء والفشل والـ retry، والـ toasts/Undo. أي `fail` خطير → `behavior` تبقى fail وتمنع تحقيق الهدف (لو ظهر بعد `decide keep`، اعمل revert للـ commit المسؤول بـ `--override revert --reason "Behavior pass: …"` أو صلّحه في جولة جديدة، وسجّل ده للتقرير). حط `na` للحاجات مش المطبقة على السطح.
+
+## 8) الهدف (`target`)
+
+- لكل لجنة: **المتوسط ≥ الهدف** و**كل مؤشر مملوك ≥ (الهدف − floorOffset)**.
+- في `dual` مع `targetRule: "both-panels"`: الشرطين لازم يتحققوا في لجنة الصور **و** لجنة المهارات.
+- `combined`: المتوسط الكلي (متوسط الـ 10 مؤشرات من كل الحكام) ≥ الهدف وكل مؤشر ≥ الأرضية.
+- **مفيش blockers شغالين** (blockers اللي حاكم سجّلها في الجولة دي ما لم تكن dismissed بـ سبب موثّق).
+- **مفيش gaps** (أي فجوة دليل لازم تتسد وتتصور وتتحكم تاني — أو تتشال بمقابل).
+- **Behavior pass = pass** (لو `requireBehaviorPass`).
+- السقف: `roundsUsed` = عدد الجولات المرشحة المقضية (`01`, `01r`, `02` …). لو وصل `maxRounds` بدون تحقيق → `budgetExhausted`، والتقرير يقول الحقيقة.
+
+## 9) Retry / pending / أعطال
+
+- **حاكم ناقص:** `ingest` يرجّع `pending` بالاسم والسبب. صلّح السبب (schema غلط، ملف مش مكتوب) وأعد تشغيل **الناقص بس** بنفس الـ task، وبعدين `ingest` تاني. **ممنوع** تملأ مكانه بنفسك أو تحسبه من عندك.
+- **رد JSON فيه أخطاء schema:** الـ `ingest` بيقول الأخطاء بالتفصيل. اطلب من نفس الحاكم (جلسة جديدة) يصححها — أو لو الخطأ بسيط في التغليف (فين الـ JSON) استخرجه الإيجنت الأساسي من غير تغيير في المحتوى. متعدّلش الدرجات.
+- **صور مشتركة بالحرف بين جولتين:** `decide` يرفض — يعني نسيت تصور بعد التعديل.
+- **نسيت `behavior`:** `target` هيفشل — سجّله.
+- **النسخ:** لو هتنسخ councilDir، انسخ الكل بما فيه `judging/` و`rounds/`.
+
+## 10) Resume
+
+- `status <dir>` يقول لك فين وقفت والخطوة الجاية. `state.json` فيه `rounds` (complete/decided/kept/outcome/headline/delta/behaviorPass) و `keptRound` و `noise`.
+- لو الجولة متجهزة ولسه الحكام ما ردّوش: اقرأ `rounds/round-<n>/round.json` → `packages[seatId]` فيه `task` و`output` و`dir`؛ شغّل الناقص من `task` بتاعه ثم `ingest`.
+- لو الجولة اتقيّمت و`complete` ولسه مفيش قرار: `decide`.
+- متعيدش تصوير جولة محفوظة ولا تعيد تقييم شغل خلص إلا لو الـ config اتغير (أو `--force`).
+
+## 11) يتعارض مع إيه؟
+
+- أي تعديل بره الأسطح المختارة أو في protected decisions → **ممنوع**.
+- أي محاولة تغيّر الدرجات أو تحسب حاكم بنفسك أو تكمّل بلا حكام → **ممنوع**.
+- أي **MCP/حزمة/هوك جديد** من غير موافقة المستخدم → **ممنوع**.
+- أي حكم على صور/شاشات مش موجودة أو مش متصورة → **ممنوع**.

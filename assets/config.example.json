@@ -1,0 +1,87 @@
+{
+  "schema": "oumara-ui-rating/config@1",
+  "slug": "checkout-screen",
+  "title": "تقييم شاشة إتمام الطلب",
+  "runType": "climb",
+  "panel": "dual",
+  "language": "ar-EG",
+  "productBrief": "متجر إلكتروني مصري؛ شاشة إتمام الطلب فيها العنوان والدفع وملخص الطلب.",
+  "project": {
+    "root": "C:/dev/shop",
+    "baseUrl": "http://localhost:5173",
+    "runCommand": "npm run dev",
+    "notes": ""
+  },
+  "scope": {
+    "surfaces": [
+      { "id": "checkout", "name": "إتمام الطلب", "kind": "page", "notes": "" },
+      { "id": "address-sheet", "name": "درج العنوان", "kind": "drawer", "notes": "" }
+    ],
+    "viewports": ["mobile", "tablet", "web"],
+    "themes": ["light", "dark"],
+    "states": ["default", "loading", "empty", "error", "disabled", "long-content"],
+    "locales": ["ar"],
+    "includeBehavior": true
+  },
+  "target": 8.5,
+  "floorOffset": 1.5,
+  "maxRounds": 6,
+  "pauseAfterLosses": 2,
+  "noiseFloor": 1.0,
+  "targetRule": "both-panels",
+  "requireBehaviorPass": true,
+  "protected": ["اللوجو واللون الأساسي البرتقالي ممنوع يتغيروا"],
+  "overrides": ["أي ملاحظة عن الأداء أو السيو خارج نطاق التقييم"],
+  "seats": [
+    {
+      "id": "img-astra",
+      "kind": "image",
+      "label": "Astra",
+      "maker": "Google",
+      "model": "google/اسم-الموديل-المتاح",
+      "connector": "subagent",
+      "compare": true
+    },
+    {
+      "id": "img-kimi",
+      "kind": "image",
+      "label": "Kimi",
+      "maker": "Moonshot",
+      "model": "moonshot/اسم-الموديل-المتاح",
+      "connector": "subagent",
+      "compare": true
+    },
+    {
+      "id": "skill-craft",
+      "kind": "skill",
+      "label": "Craft & System",
+      "connector": "subagent",
+      "skills": ["ui-polish", "design-tokens", "ui-ux-pro-max"],
+      "owns": ["hierarchy", "layout", "typography", "color_theme", "consistency"]
+    },
+    {
+      "id": "skill-behavior",
+      "kind": "skill",
+      "label": "Behavior & States",
+      "connector": "subagent",
+      "skills": ["ux-check", "ui-ux-active", "ui-ux-passive", "motion"],
+      "owns": ["behavior", "affordance"]
+    },
+    {
+      "id": "skill-arabic",
+      "kind": "skill",
+      "label": "Arabic, RTL & Copy",
+      "connector": "subagent",
+      "skills": ["arabic-ui", "rtl-ui", "dualkit-type-pairing", "ux-writing"],
+      "owns": ["copy_rtl"]
+    },
+    {
+      "id": "skill-access",
+      "kind": "skill",
+      "label": "Access, Responsive & Robustness",
+      "connector": "subagent",
+      "skills": ["mobile-native", "web-design-guidelines", "break-ui"],
+      "owns": ["a11y", "responsive"]
+    }
+  ]
+}

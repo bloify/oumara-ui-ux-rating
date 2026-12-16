@@ -1,0 +1,1577 @@
+#!/usr/bin/env node
+// OUMARA UI & UX Rating — council CLI (zero dependencies, Node 18+)
+// Deterministic bookkeeping for: blind judging packages, ingestion, noise, diffs,
+// keep/revert decisions, blockers, target checks, and the HTML report.
+
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
+const SKILL_DIR = path.resolve(SCRIPT_DIR, '..');
+const ASSETS_DIR = path.join(SKILL_DIR, 'assets');
+const REFS_DIR = path.join(SKILL_DIR, 'references');
+
+const SCORE_SCHEMA = 'oumara-ui-rating/judge-score@1';
+const COMPARE_SCHEMA = 'oumara-ui-rating/judge-compare@1';
+
+const CRITERIA = [
+  { key: 'hierarchy', ar: 'التسلسل البصري والتركيز', short: 'Hierarchy' },
+  { key: 'layout', ar: 'التخطيط والمحاذاة والمسافات', short: 'Layout' },
+  { key: 'typography', ar: 'الخطوط والقراءة', short: 'Typography' },
+  { key: 'color_theme', ar: 'الألوان والتباين والثيمات', short: 'Color & themes' },
+  { key: 'consistency', ar: 'الاتساق وهوية النظام', short: 'Consistency' },
+  { key: 'behavior', ar: 'السلوك والاستجابة والمتانة', short: 'Behavior' },
+  { key: 'affordance', ar: 'وضوح الإجراءات والتنقل', short: 'Affordance' },
+  { key: 'copy_rtl', ar: 'الكتابة والـ RTL والمحتوى', short: 'Copy & RTL' },
+  { key: 'a11y', ar: 'إمكانية الوصول المرئية', short: 'Accessibility' },
+  { key: 'responsive', ar: 'التجاوب عبر المقاسات', short: 'Responsive' },
+];
+const CRITERIA_KEYS = CRITERIA.map((c) => c.key);
+const CRITERIA_BY_KEY = Object.fromEntries(CRITERIA.map((c) => [c.key, c]));
+
+const BENCH_SKILLS = [
+  'ui-ux-pro-max', 'ui-polish', 'design-tokens', 'impeccable', 'ui-ux', 'no-ui-slop',
+  'ux-check', 'ui-ux-active', 'ui-ux-passive', 'motion', 'review-animations',
+  'arabic-ui', 'rtl-ui', 'dualkit-rtl-layout', 'dualkit-type-pairing', 'dualkit-bilingual-copy', 'ux-writing',
+  'mobile-native', 'web-design-guidelines', 'allyward', 'allyward-browser-audit', 'break-ui', 'dualkit-gulf-formats', 'dualkit-convert',
+  'ui-ux-form', 'ui-ux-dialog', 'ui-ux-table', 'ui-ux-tabs', 'ui-ux-chart', 'ui-ux-date',
+  'design-taste-frontend', 'minimalist-ui', 'design-system', 'page-craft', 'dashboard-pro', 'asset-check',
+  'playwright', 'playwright-cli', 'playwright-best-practices', 'webapp-testing',
+  'android-emulator', 'ios-simulator', 'agent-device', 'eas-simulator', 'verify-build',
+];
+
+const VIEWPORT_AR = { mobile: 'موبايل', tablet: 'تابلت', web: 'ويب', desktop: 'ديسكتوب' };
+const THEME_AR = { light: 'نهاري', dark: 'ليلي', auto: 'تلقائي' };
+
+// ---------------------------------------------------------------------------
+// Small utilities
+// ---------------------------------------------------------------------------
+const exists = (p) => { try { fs.accessSync(p); return true; } catch { return false; } };
+const nowIso = () => new Date().toISOString();
+const avg = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+const round1 = (x) => Math.round(x * 10) / 10;
+const round2 = (x) => Math.round(x * 100) / 100;
+// Arabic-tolerant normalization for matching free text (owner writes Arabic without tashkeel).
+const AR_DIACRITICS = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]/g;
+const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
+function normAr(s) {
+  return String(s || '')
+    .replace(AR_DIACRITICS, '')
+    .replace(/\u0640+/g, '')
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/ى/g, 'ي')
+    .replace(/ة/g, 'ه')
+    .replace(/ؤ/g, 'و')
+    .replace(/ئ/g, 'ي')
+    .replace(/[٠-٩]/g, (d) => String(AR_DIGITS.indexOf(d)))
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+const norm = (s) => normAr(s);
+const pj = (...parts) => path.join(...parts);
+
+function fail(msg) {
+  const e = new Error(msg);
+  e.isUserError = true;
+  throw e;
+}
+
+function readText(p) {
+  return fs.readFileSync(p, 'utf8').replace(/^\uFEFF/, '');
+}
+
+function readJsonLoose(p) {
+  const raw = readText(p).trim();
+  try { return JSON.parse(raw); } catch { /* try to recover */ }
+  const stripped = raw.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+  try { return JSON.parse(stripped); } catch { /* continue */ }
+  const first = stripped.indexOf('{');
+  const last = stripped.lastIndexOf('}');
+  if (first >= 0 && last > first) {
+    try { return JSON.parse(stripped.slice(first, last + 1)); } catch { /* fall through */ }
+  }
+  fail(`مش قادر أقرأ JSON من الملف: ${p}`);
+}
+
+function writeJson(p, obj) {
+  fs.mkdirSync(path.dirname(p), { recursive: true });
+  fs.writeFileSync(p, JSON.stringify(obj, null, 2) + '\n', 'utf8');
+}
+
+function writeText(p, text) {
+  fs.mkdirSync(path.dirname(p), { recursive: true });
+  fs.writeFileSync(p, text, 'utf8');
+}
+
+function sha256File(p) {
+  return crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex');
+}
+
+function copyFile(src, dst) {
+  fs.mkdirSync(path.dirname(dst), { recursive: true });
+  fs.copyFileSync(src, dst);
+}
+
+function ensureDir(p) { fs.mkdirSync(p, { recursive: true }); }
+
+function parseArgs(argv) {
+  const pos = [];
+  const flags = {};
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a.startsWith('--')) {
+      const eq = a.indexOf('=');
+      if (eq > 2) { flags[a.slice(2, eq)] = a.slice(eq + 1); continue; }
+      const key = a.slice(2);
+      const next = argv[i + 1];
+      if (next === undefined || next.startsWith('--')) flags[key] = true;
+      else { flags[key] = next; i++; }
+    } else pos.push(a);
+  }
+  return { pos, flags };
+}
+
+function renderTemplate(str, map) {
+  return str.replace(/\{\{([A-Z0-9_]+)\}\}/g, (m, k) => (k in map ? String(map[k]) : m));
+}
+
+function readAsset(name) { return readText(pj(ASSETS_DIR, name)); }
+function readRef(name) { return readText(pj(REFS_DIR, name)); }
+
+function roundDir(dir, round) { return pj(dir, 'rounds', `round-${round}`); }
+function roundRole(round) { return round === '00' ? 'baseline' : round === '00b' ? 'baseline-check' : 'candidate'; }
+function validRoundId(r) { return /^(00b|00|(0[1-9]|[1-9]\d)r?)$/.test(String(r)); }
+function roundLabel(r) {
+  if (r === '00') return 'الجولة 0 — الأساس';
+  if (r === '00b') return 'الجولة 0ب — إعادة قياس';
+  const m = String(r).match(/^(\d+)(r?)$/);
+  return `الجولة ${Number(m[1])}${m[2] ? ' (فحص المتبقي)' : ''}`;
+}
+
+// ---------------------------------------------------------------------------
+// Config & state
+// ---------------------------------------------------------------------------
+function normalizeConfig(raw) {
+  const c = structuredClone(raw || {});
+  c.schema = 'oumara-ui-rating/config@1';
+  c.runType = c.runType || 'climb';
+  c.panel = c.panel || 'dual';
+  c.language = c.language || 'ar-EG';
+  c.scope = c.scope || {};
+  c.scope.viewports = c.scope.viewports || ['mobile', 'tablet', 'web'];
+  c.scope.themes = c.scope.themes || ['light'];
+  c.scope.states = c.scope.states || ['default'];
+  c.scope.locales = c.scope.locales || ['ar'];
+  c.scope.surfaces = Array.isArray(c.scope.surfaces) ? c.scope.surfaces : [];
+  c.scope.includeBehavior = c.scope.includeBehavior !== false;
+  c.targetRule = c.targetRule || (c.panel === 'dual' ? 'both-panels' : 'combined');
+  c.floorOffset = typeof c.floorOffset === 'number' ? c.floorOffset : 1.5;
+  c.maxRounds = Number.isInteger(c.maxRounds) ? c.maxRounds : 6;
+  c.pauseAfterLosses = Number.isInteger(c.pauseAfterLosses) ? c.pauseAfterLosses : 2;
+  c.noiseFloor = typeof c.noiseFloor === 'number' ? c.noiseFloor : 1.0;
+  // Behavior pass is mandatory in climbs; optional in review mode unless explicitly set.
+  c.requireBehaviorPass = c.requireBehaviorPass === undefined ? c.runType !== 'review' : c.requireBehaviorPass !== false;
+  c.protected = Array.isArray(c.protected) ? c.protected : [];
+  c.overrides = Array.isArray(c.overrides) ? c.overrides : [];
+  c.project = c.project || {};
+  c.seats = (Array.isArray(c.seats) ? c.seats : []).map((s) => {
+    const kind = s.kind;
+    const active = s.active !== false;
+    return {
+      id: String(s.id || '').trim(),
+      kind,
+      label: String(s.label || s.id || '').trim(),
+      model: s.model || '',
+      maker: s.maker || '',
+      connector: s.connector || 'subagent',
+      skills: Array.isArray(s.skills) ? s.skills : [],
+      owns: kind === 'image' ? [...CRITERIA_KEYS] : (Array.isArray(s.owns) ? [...new Set(s.owns)] : []),
+      compare: kind === 'image' ? s.compare !== false : false,
+      active,
+      notes: s.notes || '',
+    };
+  });
+  return c;
+}
+
+function validateConfig(c) {
+  const errs = [];
+  if (!c.slug || !/^[a-z0-9][a-z0-9-_]{1,60}$/.test(c.slug)) errs.push('slug لازم يكون أحرف إنجليزية صغيرة/أرقام/شرطات (2–61 حرف).');
+  if (!c.title) errs.push('title مطلوب.');
+  if (!c.productBrief) errs.push('productBrief مطلوب (وصف مختصر محايد للمنتج).');
+  if (!['climb', 'review'].includes(c.runType)) errs.push('runType لازم climb أو review.');
+  if (!['image', 'skill', 'dual'].includes(c.panel)) errs.push('panel لازم image أو skill أو dual.');
+  if (typeof c.target !== 'number' || c.target < 0 || c.target > 10) errs.push('target لازم رقم من 0 لـ 10.');
+  if (c.floorOffset < 0 || c.floorOffset > 10) errs.push('floorOffset لازم بين 0 و10.');
+  if (!Number.isInteger(c.maxRounds) || c.maxRounds < 1) errs.push('maxRounds لازم رقم صحيح >= 1.');
+  if (!['both-panels', 'combined'].includes(c.targetRule)) errs.push('targetRule لازم both-panels أو combined.');
+  if (!Array.isArray(c.scope.surfaces) || !c.scope.surfaces.length) errs.push('scope.surfaces لازم فيها سطح واحد على الأقل ({id,name}).');
+  else {
+    const ids = new Set();
+    for (const s of c.scope.surfaces) {
+      if (!s || !s.id || !s.name) errs.push('كل surface لازم يكون فيه id و name.');
+      else if (ids.has(s.id)) errs.push(`surface id مكرر: ${s.id}`);
+      else ids.add(s.id);
+    }
+  }
+  for (const k of ['viewports', 'themes', 'states', 'locales']) {
+    if (!Array.isArray(c.scope[k]) || !c.scope[k].length) errs.push(`scope.${k} لازم يكون فيه قيمة واحدة على الأقل.`);
+  }
+  const seats = c.seats || [];
+  if (!seats.length) errs.push('لازم seat واحد على الأقل في seats.');
+  const active = seats.filter((s) => s.active);
+  if (!active.length) errs.push('لازم seat نشط واحد على الأقل.');
+  const ids = new Set();
+  for (const s of seats) {
+    if (!s.id || !/^[a-z0-9][a-z0-9-_]*$/i.test(s.id)) errs.push(`seat id غير صالح: "${s.id}"`);
+    if (ids.has(s.id)) errs.push(`seat id مكرر: ${s.id}`);
+    ids.add(s.id);
+    if (!['image', 'skill'].includes(s.kind)) errs.push(`seat ${s.id}: kind لازم image أو skill.`);
+    if (!['subagent', 'manual', 'mcp'].includes(s.connector)) errs.push(`seat ${s.id}: connector لازم subagent أو manual أو mcp.`);
+    if (s.kind === 'skill') {
+      if (!s.skills || !s.skills.length) errs.push(`seat ${s.id}: seat مهارة لازم يكون فيه skills.`);
+      if (!s.owns || !s.owns.length) errs.push(`seat ${s.id}: seat مهارة لازم يملك مؤشرات في owns.`);
+      for (const k of s.owns || []) if (!CRITERIA_KEYS.includes(k)) errs.push(`seat ${s.id}: مؤشر غير معروف "${k}".`);
+    }
+    if (s.kind === 'image' && s.active === false) { /* inactive image seats are fine */ }
+  }
+  const hasImage = active.some((s) => s.kind === 'image');
+  const hasSkill = active.some((s) => s.kind === 'skill');
+  if (['image', 'dual'].includes(c.panel) && !hasImage) errs.push('panel فيه صورة بس مفيش image seat نشط.');
+  if (['skill', 'dual'].includes(c.panel) && !hasSkill) errs.push('panel فيه مهارات بس مفيش skill seat نشط.');
+  if (hasSkill) {
+    if (!c.project.root || !exists(c.project.root)) errs.push('project.root لازم يكون مسار موجود عشان حكام المهارات.');
+  }
+  const covered = new Set(active.flatMap((s) => s.owns || []));
+  for (const k of CRITERIA_KEYS) if (!covered.has(k)) errs.push(`المؤشر "${k}" مش مملوك لأي seat نشط.`);
+  return errs;
+}
+
+function loadCouncil(dir) {
+  const cfgPath = pj(dir, 'config.json');
+  if (!exists(cfgPath)) fail(`مفيش config.json في ${dir}. ابدأ بالأمر init.`);
+  const config = normalizeConfig(readJsonLoose(cfgPath));
+  const errs = validateConfig(config);
+  if (errs.length) fail('config.json فيه أخطاء:\n- ' + errs.join('\n- '));
+  const statePath = pj(dir, 'state.json');
+  const state = exists(statePath) ? readJsonLoose(statePath) : null;
+  return { config, state, statePath };
+}
+
+function requireState(state) {
+  if (!state) fail('مفيش state.json — شغّل init الأول.');
+  return state;
+}
+
+const activeSeats = (config) => config.seats.filter((s) => s.active);
+const seatById = (config, id) => activeSeats(config).find((s) => s.id === id);
+
+function scopeSummary(config) {
+  const s = config.scope;
+  const surfaces = s.surfaces.map((x) => `${x.name} (${x.id})`).join('، ');
+  const vps = s.viewports.map((v) => `${VIEWPORT_AR[v] || v} [${v}]`).join('، ');
+  const themes = s.themes.map((t) => `${THEME_AR[t] || t} [${t}]`).join('، ');
+  const states = s.states.join('، ');
+  const locales = s.locales.join('، ');
+  return { surfaces, vps, themes, states, locales };
+}
+
+function ownList(config, owns) {
+  return owns.map((k) => `- **${k}** — ${CRITERIA_BY_KEY[k] ? CRITERIA_BY_KEY[k].ar : k}`).join('\n');
+}
+
+function renderBrief(config) {
+  const sc = scopeSummary(config);
+  const tpl = readAsset('brief-template.md');
+  const criteriaRows = CRITERIA.map((c) => `| \`${c.key}\` | ${c.ar} |`).join('\n');
+  return renderTemplate(tpl, {
+    TITLE: config.title,
+    PRODUCT_BRIEF: config.productBrief,
+    SURFACES: sc.surfaces,
+    VIEWPORTS: sc.vps,
+    THEMES: sc.themes,
+    STATES: sc.states,
+    LOCALES: sc.locales,
+    PROTECTED: (config.protected || []).length ? config.protected.map((x) => `- ${x}`).join('\n') : '- لا يوجد',
+    OVERRIDES: (config.overrides || []).length ? config.overrides.map((x) => `- ${x}`).join('\n') : '',
+    CRITERIA_ROWS: criteriaRows,
+  });
+}
+
+function renderCompareBrief(config) {
+  const sc = scopeSummary(config);
+  const tpl = readAsset('compare-brief-template.md');
+  return renderTemplate(tpl, {
+    TITLE: config.title,
+    PRODUCT_BRIEF: config.productBrief,
+    SURFACES: sc.surfaces,
+    PROTECTED: (config.protected || []).length ? config.protected.map((x) => `- ${x}`).join('\n') : '- لا يوجد',
+    OVERRIDES: (config.overrides || []).length ? config.overrides.map((x) => `- ${x}`).join('\n') : '- لا يوجد',
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Validation of judge outputs
+// ---------------------------------------------------------------------------
+function validateScoreResult(obj, seat) {
+  const errs = [];
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return { ok: false, errors: ['الملف مش JSON object.'], value: null };
+  if (obj.schema !== SCORE_SCHEMA) errs.push(`schema لازم "${SCORE_SCHEMA}".`);
+  if (obj.seat !== seat.id) errs.push(`seat لازم "${seat.id}" (اتلقى "${obj.seat}").`);
+  const scores = obj.scores;
+  if (!scores || typeof scores !== 'object' || Array.isArray(scores)) errs.push('scores لازم يكون object.');
+  else {
+    const keys = Object.keys(scores);
+    for (const k of seat.owns) if (!keys.includes(k)) errs.push(`ناقص مؤشر: ${k}.`);
+    for (const k of keys) if (!seat.owns.includes(k)) errs.push(`مؤشر مش مملوك للـ seat: ${k}.`);
+    for (const k of seat.owns) {
+      const s = scores[k];
+      if (!s || typeof s !== 'object') { errs.push(`${k}: لازم score/note/suggestion/evidence.`); continue; }
+      if (typeof s.score !== 'number' || !Number.isFinite(s.score) || s.score < 0 || s.score > 10) errs.push(`${k}: score لازم رقم 0–10.`);
+      else if (Math.abs(s.score * 2 - Math.round(s.score * 2)) > 1e-9) errs.push(`${k}: score بخطوات 0.5 فقط.`);
+      if (typeof s.note !== 'string' || !s.note.trim()) errs.push(`${k}: note مطلوبة.`);
+      if (typeof s.suggestion !== 'string' || !s.suggestion.trim()) errs.push(`${k}: suggestion مطلوب.`);
+      if (!Array.isArray(s.evidence) || !s.evidence.length || s.evidence.some((e) => typeof e !== 'string' || !e.trim())) errs.push(`${k}: evidence لازم فيها دليل واحد على الأقل (اسم صورة/selector/ملف:سطر).`);
+      if (s.confidence !== undefined && !['high', 'medium', 'low'].includes(s.confidence)) errs.push(`${k}: confidence لازم high|medium|low.`);
+    }
+  }
+  if (typeof obj.verdict !== 'string' || !obj.verdict.trim()) errs.push('verdict (جملة واحدة) مطلوبة.');
+  if (!Array.isArray(obj.topFixes) || obj.topFixes.some((x) => typeof x !== 'string' || !x.trim())) errs.push('topFixes لازم array نصوص.');
+  if (!Array.isArray(obj.blockers)) errs.push('blockers لازم array.');
+  else {
+    for (const b of obj.blockers) {
+      if (!b || typeof b !== 'object') { errs.push('blocker لازم object.'); continue; }
+      if (!CRITERIA_KEYS.includes(b.criterion)) errs.push(`blocker criterion غير معروف: ${b.criterion}`);
+      if (typeof b.title !== 'string' || !b.title.trim()) errs.push('blocker محتاج title.');
+      if (typeof b.why !== 'string' || !b.why.trim()) errs.push('blocker محتاج why.');
+      if (b.where !== undefined && typeof b.where !== 'string') errs.push('blocker where لازم نص.');
+    }
+  }
+  if (!Array.isArray(obj.gaps) || obj.gaps.some((x) => typeof x !== 'string')) errs.push('gaps لازم array نصوص.');
+  if (errs.length) return { ok: false, errors: errs, value: null };
+  return {
+    ok: true, errors: [],
+    value: {
+      schema: SCORE_SCHEMA, seat: obj.seat,
+      scores: Object.fromEntries(seat.owns.map((k) => [k, {
+        score: obj.scores[k].score,
+        note: obj.scores[k].note.trim(),
+        suggestion: obj.scores[k].suggestion.trim(),
+        evidence: obj.scores[k].evidence.map((e) => e.trim()),
+        confidence: obj.scores[k].confidence || 'medium',
+      }])),
+      verdict: obj.verdict.trim(),
+      topFixes: obj.topFixes.map((x) => x.trim()).slice(0, 6),
+      blockers: (obj.blockers || []).map((b) => ({ criterion: b.criterion, title: b.title.trim(), where: (b.where || '').trim(), why: b.why.trim() })),
+      gaps: obj.gaps.map((g) => g.trim()),
+    },
+  };
+}
+
+function validateCompareResult(obj, seat) {
+  const errs = [];
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return { ok: false, errors: ['الملف مش JSON object.'], value: null };
+  if (obj.schema !== COMPARE_SCHEMA) errs.push(`schema لازم "${COMPARE_SCHEMA}".`);
+  if (obj.seat !== seat.id) errs.push(`seat لازم "${seat.id}".`);
+  if (!['A', 'B', 'tie'].includes(obj.pick)) errs.push('pick لازم "A" أو "B" أو "tie".');
+  if (typeof obj.reason !== 'string' || !obj.reason.trim()) errs.push('reason مطلوب.');
+  if (obj.confidence !== undefined && !['high', 'medium', 'low'].includes(obj.confidence)) errs.push('confidence لازم high|medium|low.');
+  if (obj.perCriterion !== undefined && (typeof obj.perCriterion !== 'object' || Array.isArray(obj.perCriterion))) errs.push('perCriterion لازم object اختياري.');
+  if (errs.length) return { ok: false, errors: errs, value: null };
+  return { ok: true, errors: [], value: { schema: COMPARE_SCHEMA, seat: obj.seat, pick: obj.pick, confidence: obj.confidence || 'medium', reason: obj.reason.trim(), perCriterion: obj.perCriterion || null } };
+}
+
+// ---------------------------------------------------------------------------
+// Stats
+// ---------------------------------------------------------------------------
+function buildSummary({ config, round, role, seatResults, seatErrors, compare }) {
+  const seats = activeSeats(config);
+  const pending = seats.filter((s) => !seatResults[s.id]).map((s) => ({ seat: s.id, label: s.label, reason: (seatErrors && seatErrors[s.id]) || 'لم يصل رد' }));
+  const complete = pending.length === 0;
+  const summary = {
+    schema: 'oumara-ui-rating/summary@1', round, role, complete, pending,
+    computedAt: nowIso(), headline: null, panels: null, indicators: null, seats: null,
+    blockers: [], gaps: [], compare: compare || null,
+  };
+  if (!complete) return summary;
+
+  const seatStats = seats.map((s) => {
+    const r = seatResults[s.id];
+    const criteria = {};
+    let sum = 0;
+    for (const k of s.owns) { criteria[k] = r.scores[k].score; sum += r.scores[k].score; }
+    return {
+      id: s.id, kind: s.kind, label: s.label, model: s.model, maker: s.maker,
+      skills: s.skills, owns: [...s.owns], overall: round1(sum / s.owns.length), criteria,
+    };
+  });
+
+  const indicators = {};
+  for (const c of CRITERIA) {
+    const bySeat = seatStats.filter((st) => st.owns.includes(c.key)).map((st) => ({ seat: st.id, kind: st.kind, label: st.label, score: st.criteria[c.key] }));
+    if (!bySeat.length) continue;
+    const vals = bySeat.map((v) => v.score);
+    const img = bySeat.filter((v) => v.kind === 'image').map((v) => v.score);
+    const skl = bySeat.filter((v) => v.kind === 'skill').map((v) => v.score);
+    indicators[c.key] = {
+      key: c.key, name: c.ar,
+      mean: round1(avg(vals)), min: Math.min(...vals), max: Math.max(...vals),
+      spread: round1(Math.max(...vals) - Math.min(...vals)),
+      bySeat,
+      panels: { image: img.length ? round1(avg(img)) : null, skill: skl.length ? round1(avg(skl)) : null },
+    };
+  }
+
+  const panels = {};
+  for (const p of ['image', 'skill']) {
+    const cov = CRITERIA.filter((c) => indicators[c.key] && indicators[c.key].panels[p] !== null);
+    if (!cov.length) { panels[p] = null; continue; }
+    const pSeats = seatStats.filter((st) => st.kind === p);
+    panels[p] = {
+      mean: round1(avg(cov.map((c) => indicators[c.key].panels[p]))),
+      covered: cov.map((c) => c.key),
+      seats: pSeats.map((st) => st.id),
+    };
+  }
+
+  const indMeans = CRITERIA.map((c) => (indicators[c.key] ? indicators[c.key].mean : null)).filter((v) => v !== null);
+  summary.headline = round1(avg(indMeans));
+  summary.panels = panels;
+  summary.indicators = indicators;
+  summary.seats = seatStats;
+
+  for (const s of seats) {
+    const r = seatResults[s.id];
+    for (const b of r.blockers || []) summary.blockers.push({ seat: s.id, seatLabel: s.label, kind: s.kind, criterion: b.criterion, title: b.title, where: b.where || '', why: b.why || '' });
+    for (const g of r.gaps || []) summary.gaps.push({ seat: s.id, seatLabel: s.label, kind: s.kind, text: g });
+  }
+  return summary;
+}
+
+function buildCompare(config, comparers, compareRaw, compareKeys) {
+  const pending = comparers.filter((s) => !compareRaw[s.id]);
+  if (pending.length) return { complete: false, pending: pending.map((s) => s.id), total: comparers.length, bySeat: null, majorityCandidate: false, votesCandidate: 0, votesKept: 0, ties: 0 };
+  const bySeat = {};
+  let vc = 0, vk = 0, vt = 0;
+  for (const s of comparers) {
+    const raw = compareRaw[s.id];
+    const key = (compareKeys && compareKeys[s.id]) || { A: 'kept', B: 'candidate' };
+    const resolved = raw.pick === 'tie' ? 'tie' : (key[raw.pick] === 'candidate' ? 'candidate' : 'kept');
+    if (resolved === 'candidate') vc++; else if (resolved === 'kept') vk++; else vt++;
+    bySeat[s.id] = { pick: raw.pick, resolved, confidence: raw.confidence, reason: raw.reason, perCriterion: raw.perCriterion || null };
+  }
+  return { complete: true, total: comparers.length, votesCandidate: vc, votesKept: vk, ties: vt, majorityCandidate: vc > comparers.length / 2, bySeat };
+}
+
+function readSummary(dir, round) {
+  const p = pj(roundDir(dir, round), 'summary.json');
+  return exists(p) ? readJsonLoose(p) : null;
+}
+
+function computeDiff(config, candSum, keptSum, noise, keptRound) {
+  const regressions = [], withinNoiseDrops = [], improvements = [], seatDeltas = [];
+  for (const s of activeSeats(config)) {
+    const cs = (candSum.seats || []).find((x) => x.id === s.id);
+    const ks = (keptSum.seats || []).find((x) => x.id === s.id);
+    if (!cs || !ks) continue;
+    const crit = {};
+    for (const k of s.owns) {
+      const d = round1(cs.criteria[k] - ks.criteria[k]);
+      crit[k] = d;
+      const item = { seat: s.id, kind: s.kind, label: s.label, criterion: k, delta: d, from: ks.criteria[k], to: cs.criteria[k] };
+      if (d < -noise + 1e-9) regressions.push(item);
+      else if (d < 0) withinNoiseDrops.push(item);
+      if (d > 0) improvements.push(item);
+    }
+    seatDeltas.push({ seat: s.id, kind: s.kind, label: s.label, from: ks.overall, to: cs.overall, delta: round1(cs.overall - ks.overall), criteria: crit });
+  }
+  return { schema: 'oumara-ui-rating/diff@1', round: candSum.round, keptRound, noise, computedAt: nowIso(), regressions, withinNoiseDrops, improvements, seatDeltas };
+}
+
+function evaluateTarget({ config, state, dir, round }) {
+  const summary = readSummary(dir, round);
+  if (!summary) fail(`مفيش summary للجولة ${round}.`);
+  const floor = round1(config.target - config.floorOffset);
+  const res = {
+    schema: 'oumara-ui-rating/target@1', round, computedAt: nowIso(),
+    achieved: false, complete: summary.complete, target: config.target, floor,
+    targetRule: config.panel === 'dual' ? config.targetRule : 'combined',
+    headline: summary.headline, panels: null, belowFloor: [], activeBlockers: [], gaps: summary.gaps || [],
+    behaviorPass: 'missing', failures: [], roundsUsed: 0, maxRounds: config.maxRounds, budgetExhausted: false, paused: false,
+  };
+  res.roundsUsed = (state.rounds || []).filter((r) => r.role === 'candidate' && r.decided).length;
+  res.budgetExhausted = config.runType === 'climb' && res.roundsUsed >= config.maxRounds;
+  res.paused = (state.consecutiveLosses || 0) >= config.pauseAfterLosses;
+
+  if (!summary.complete) {
+    res.failures.push('نتيجة الجولة ناقصة: فيه حكام لسه ما ردّوش.');
+    return res;
+  }
+  const indicators = summary.indicators || {};
+  const checkPanel = (p) => {
+    const panel = summary.panels ? summary.panels[p] : null;
+    if (!panel) return null;
+    const belowFloor = panel.covered.filter((k) => indicators[k].panels[p] < floor - 1e-9).map((k) => ({ criterion: k, mean: indicators[k].panels[p] }));
+    const targetMet = panel.mean >= config.target - 1e-9;
+    return { mean: panel.mean, covered: panel.covered, pass: targetMet && belowFloor.length === 0, targetMet, belowFloor };
+  };
+  const panelResults = {};
+  for (const p of ['image', 'skill']) { const r = checkPanel(p); if (r) panelResults[p] = r; }
+  res.panels = panelResults;
+
+  let rulePass = false;
+  if (config.panel === 'dual' && config.targetRule === 'both-panels') {
+    rulePass = !!(panelResults.image && panelResults.image.pass && panelResults.skill && panelResults.skill.pass);
+    if (panelResults.image && !panelResults.image.pass) {
+      res.failures.push(`لجنة الصور: المتوسط ${panelResults.image.mean} والهدف ${config.target} والأرضية ${floor}${panelResults.image.belowFloor.length ? ` (تحت الأرضية: ${panelResults.image.belowFloor.map((b) => b.criterion).join('، ')})` : ''}.`);
+    }
+    if (panelResults.skill && !panelResults.skill.pass) {
+      res.failures.push(`لجنة المهارات: المتوسط ${panelResults.skill.mean} والهدف ${config.target} والأرضية ${floor}${panelResults.skill.belowFloor.length ? ` (تحت الأرضية: ${panelResults.skill.belowFloor.map((b) => b.criterion).join('، ')})` : ''}.`);
+    }
+  } else {
+    const below = CRITERIA.map((c) => indicators[c.key]).filter(Boolean).filter((i) => i.mean < floor - 1e-9).map((i) => ({ criterion: i.key, mean: i.mean }));
+    res.belowFloor = below;
+    rulePass = summary.headline >= config.target - 1e-9 && below.length === 0;
+    if (summary.headline < config.target - 1e-9) res.failures.push(`المتوسط ${summary.headline} أقل من الهدف ${config.target}.`);
+    if (below.length) res.failures.push(`مؤشرات تحت الأرضية ${floor}: ${below.map((b) => `${b.criterion}=${b.mean}`).join('، ')}.`);
+  }
+
+  const ds = (state.dismissedBlockers || []).filter((d) => d.round === round);
+  const activeBlockers = (summary.blockers || []).filter((b) => !ds.some((d) => d.seat === b.seat && d.criterion === b.criterion && norm(d.title) === norm(b.title)));
+  res.activeBlockers = activeBlockers;
+  if (activeBlockers.length) res.failures.push(`فيه ${activeBlockers.length} blocker لسه شغال.`);
+  if ((summary.gaps || []).length) res.failures.push(`فيه ${summary.gaps.length} فجوة دليل (gaps).`);
+
+  const bpPath = pj(roundDir(dir, round), 'behavior-pass.json');
+  const behavior = exists(bpPath) ? readJsonLoose(bpPath) : null;
+  res.behaviorPass = behavior ? behavior.status : 'missing';
+  const behaviorOk = config.requireBehaviorPass === false || res.behaviorPass === 'pass';
+  if (!behaviorOk) res.failures.push(res.behaviorPass === 'missing' ? 'Behavior pass لسه مش متسجل للجولة دي.' : 'Behavior pass نتيجته fail.');
+
+  res.achieved = !!(rulePass && activeBlockers.length === 0 && (summary.gaps || []).length === 0 && behaviorOk);
+  return res;
+}
+
+// ---------------------------------------------------------------------------
+// init
+// ---------------------------------------------------------------------------
+function cmdInit(pos, flags) {
+  const dir = path.resolve(pos[1] || '.');
+  if (!pos[1]) fail('استخدم: council.mjs init <councilDir> --config <config.json>');
+  const cfgPath = flags.config ? path.resolve(flags.config) : null;
+  if (!cfgPath) fail('محتاج --config <path>.');
+  const raw = readJsonLoose(cfgPath);
+  const config = normalizeConfig(raw);
+  const errs = validateConfig(config);
+  if (errs.length) fail('config فيه أخطاء:\n- ' + errs.join('\n- '));
+  if (exists(pj(dir, 'state.json')) && !flags.force) fail('المجلد ده فيه state.json بالفعل. استخدم --force لو متأكد إنك عايز تعيد التهيئة.');
+  ensureDir(dir);
+  writeJson(pj(dir, 'config.json'), config);
+  const state = {
+    schema: 'oumara-ui-rating/state@1', slug: config.slug, createdAt: nowIso(), updatedAt: nowIso(),
+    runType: config.runType, panel: config.panel, noise: null, keptRound: null,
+    rounds: [], consecutiveLosses: 0, dismissedBlockers: [], status: 'active',
+  };
+  writeJson(pj(dir, 'state.json'), state);
+  writeText(pj(dir, 'brief.md'), renderBrief(config));
+  writeText(pj(dir, 'compare-brief.md'), renderCompareBrief(config));
+  console.log(JSON.stringify({
+    ok: true, dir, slug: config.slug, runType: config.runType, panel: config.panel,
+    activeSeats: activeSeats(config).map((s) => ({ id: s.id, kind: s.kind, label: s.label, owns: s.owns, skills: s.skills, connector: s.connector })),
+    next: config.runType === 'climb'
+      ? 'صوّر الأدلة ثم: prepare <dir> 00 --evidence <evidenceDir>'
+      : 'صوّر الأدلة ثم: prepare <dir> 00 --evidence <evidenceDir> (وضع مراجعة: تقييم واحد بدون جولات)',
+  }, null, 2));
+}
+
+// ---------------------------------------------------------------------------
+// prepare
+// ---------------------------------------------------------------------------
+const ALLOWED_EXT = new Set(['.png', '.jpg', '.jpeg', '.webp']);
+
+function validateEvidenceDir(evidenceDir) {
+  const manPath = pj(evidenceDir, 'manifest.json');
+  if (!exists(manPath)) fail(`مفيش manifest.json في ${evidenceDir}`);
+  const manifest = readJsonLoose(manPath);
+  const items = manifest.items;
+  if (!Array.isArray(items) || !items.length) fail('manifest.items لازم يكون فيه عنصر واحد على الأقل.');
+  const ids = new Set();
+  const usedFiles = new Set();
+  for (let i = 0; i < items.length; i++) {
+    const it = items[i];
+    const where = `items[${i}]`;
+    if (!it || typeof it !== 'object') fail(`${where} لازم object.`);
+    if (!it.id || typeof it.id !== 'string') fail(`${where}: id مطلوب.`);
+    if (ids.has(it.id)) fail(`${where}: id مكرر "${it.id}".`);
+    ids.add(it.id);
+    if (!['screen', 'element', 'overlay', 'behavior'].includes(it.kind || 'screen')) fail(`${where}: kind لازم screen|element|overlay|behavior.`);
+    if (!Array.isArray(it.files) || !it.files.length) fail(`${where}: files لازم فيها صورة واحدة على الأقل.`);
+    if ((it.kind || 'screen') === 'behavior' && it.files.length < 2) fail(`${where}: behavior strip لازم إطارين على الأقل (قبل → أثناء → بعد).`);
+    for (const f of it.files) {
+      if (typeof f !== 'string' || !f.trim()) fail(`${where}: اسم ملف غير صالح.`);
+      const fp = pj(evidenceDir, f);
+      if (!exists(fp)) fail(`${where}: الملف مش موجود "${f}".`);
+      if (usedFiles.has(f)) fail(`${where}: الملف "${f}" مستخدم في أكثر من عنصر.`);
+      usedFiles.add(f);
+      const ext = path.extname(f).toLowerCase();
+      if (!ALLOWED_EXT.has(ext)) fail(`${where}: صيغة غير مدعومة "${f}" (png/jpg/webp بس).`);
+      const st = fs.statSync(fp);
+      if (!st.isFile() || st.size < 100) fail(`${where}: الملف "${f}" فاضي أو صغير جداً.`);
+    }
+  }
+  return manifest;
+}
+
+function neutralCopyEvidence(srcEvidenceDir, manifest, dstEvidenceDir) {
+  ensureDir(dstEvidenceDir);
+  let counter = 0;
+  const fileMap = {};
+  const newManifest = structuredClone(manifest);
+  newManifest.schema = newManifest.schema || 'oumara-ui-rating/manifest@1';
+  const hashes = [];
+  for (const item of newManifest.items) {
+    item.kind = item.kind || 'screen';
+    const newFiles = [];
+    for (const f of item.files) {
+      counter++;
+      const ext = path.extname(f).toLowerCase() === '.jpeg' ? '.jpg' : path.extname(f).toLowerCase();
+      const neutral = `f${String(counter).padStart(2, '0')}${ext}`;
+      copyFile(pj(srcEvidenceDir, f), pj(dstEvidenceDir, neutral));
+      fileMap[neutral] = f;
+      hashes.push({ file: neutral, sha256: sha256File(pj(dstEvidenceDir, neutral)) });
+      newFiles.push(neutral);
+    }
+    item.files = newFiles;
+  }
+  writeJson(pj(dstEvidenceDir, 'manifest.json'), newManifest);
+  return { manifest: newManifest, fileMap, hashes };
+}
+
+function randomToken() {
+  let t;
+  do { t = 'j-' + crypto.randomBytes(4).toString('hex'); } while (exists(pj('.', t)));
+  return t;
+}
+
+function listEvidenceFiles(evidenceDir) {
+  return fs.readdirSync(evidenceDir).filter((f) => f !== 'manifest.json' && fs.statSync(pj(evidenceDir, f)).isFile()).sort();
+}
+
+function renderScoreTask(seat, ctx) {
+  const isSkill = seat.kind === 'skill';
+  const tpl = readAsset(isSkill ? 'judge-score-skill.md' : 'judge-score-image.md');
+  return renderTemplate(tpl, {
+    SEAT_ID: seat.id,
+    SEAT_LABEL: seat.label,
+    SEAT_KIND: seat.kind,
+    SKILLS: seat.skills && seat.skills.length ? seat.skills.map((s) => `\`${s}\``).join('، ') : '—',
+    OWNS_LIST: ownList(ctx.config, seat.owns),
+    OWNS_KEYS: seat.owns.map((k) => `"${k}"`).join(', '),
+    TOKEN_DIR: ctx.seatDir,
+    SHOTS_DIR: pj(ctx.seatDir, 'shots'),
+    MANIFEST_PATH: pj(ctx.seatDir, 'shots', 'manifest.json'),
+    BRIEF_PATH: pj(ctx.seatDir, 'brief.md'),
+    RUBRIC_PATH: pj(ctx.seatDir, 'rubric.md'),
+    OUTPUT_PATH: pj(ctx.seatDir, 'out', 'result.json'),
+    PROJECT_ROOT: ctx.config.project.root || '',
+    BASE_URL: ctx.config.project.baseUrl || '',
+    RUN_COMMAND: ctx.config.project.runCommand || '',
+    INVENTORY_PATH: pj(ctx.seatDir, 'project-inventory.json'),
+    MEASURED_DIR: pj(ctx.seatDir, 'measured'),
+    SEAT_NOTES: seat.notes || '',
+    CONNECTOR: seat.connector || 'subagent',
+  });
+}
+
+function renderCompareTask(seat, ctx) {
+  const tpl = readAsset('judge-compare-image.md');
+  return renderTemplate(tpl, {
+    SEAT_ID: seat.id,
+    SEAT_LABEL: seat.label,
+    CMP_DIR: ctx.cmpDir,
+    A_DIR: pj(ctx.cmpDir, 'A', 'shots'),
+    B_DIR: pj(ctx.cmpDir, 'B', 'shots'),
+    A_MANIFEST: pj(ctx.cmpDir, 'A', 'shots', 'manifest.json'),
+    B_MANIFEST: pj(ctx.cmpDir, 'B', 'shots', 'manifest.json'),
+    COMPARE_BRIEF: pj(ctx.cmpDir, 'compare-brief.md'),
+    RUBRIC_PATH: pj(ctx.cmpDir, 'rubric.md'),
+    OUTPUT_PATH: pj(ctx.cmpDir, 'out', 'result.json'),
+    OWNS_LIST: ownList(ctx.config, CRITERIA_KEYS),
+  });
+}
+
+// Copies rounds/round-XX/measured/*.json into every active skill seat's isolated package
+// (never into image seats) and refreshes meta.measured.
+function syncMeasuredToSkillSeats(rd, meta, config) {
+  const mDir = pj(rd, 'measured');
+  meta.measured = meta.measured || {};
+  if (!exists(mDir)) return [];
+  const seats = activeSeats(config).filter((s) => s.kind === 'skill');
+  const copiedTo = [];
+  for (const f of fs.readdirSync(mDir).filter((x) => x.endsWith('.json'))) {
+    let env;
+    try { env = readJsonLoose(pj(mDir, f)); } catch { continue; }
+    if (!env || typeof env !== 'object' || Array.isArray(env)) continue;
+    const kind = env.kind || f.replace(/\.json$/, '');
+    meta.measured[kind] = {
+      file: `measured/${kind}.json`, source: env.source || '', summary: env.summary || '',
+      sha256: sha256File(pj(mDir, f)), attachedAt: env.attachedAt || '',
+    };
+    for (const seat of seats) {
+      const pkg = meta.packages && meta.packages[seat.id];
+      if (!pkg || !exists(pkg.dir)) continue;
+      const dst = pj(pkg.dir, 'measured', `${kind}.json`);
+      copyFile(pj(mDir, f), dst);
+      copiedTo.push({ seat: seat.id, file: dst, kind });
+    }
+  }
+  return copiedTo;
+}
+
+function cmdPrepare(pos, flags) {
+  const dir = path.resolve(pos[1] || '');
+  const round = pos[2];
+  if (!pos[1] || !validRoundId(round)) fail('استخدم: council.mjs prepare <councilDir> <round> --evidence <dir>  (round مثل 00 أو 00b أو 01 أو 01r)');
+  const { config, state } = loadCouncil(dir);
+  requireState(state);
+  const rd = roundDir(dir, round);
+  if (exists(pj(rd, 'round.json')) && !flags.force) fail(`الجولة ${round} متجهزة بالفعل. استخدم --force لو عايز تعيد التحضير.`);
+
+  const role = roundRole(round);
+  let srcDir;
+  if (round === '00b') {
+    const baseEv = pj(roundDir(dir, '00'), 'evidence');
+    if (!exists(pj(baseEv, 'manifest.json'))) fail('لازم تجهّز الجولة 00 الأول قبل 00b.');
+    srcDir = baseEv;
+  } else {
+    if (!flags.evidence) fail('محتاج --evidence <dir> (المجلد اللي فيه manifest.json + الصور).');
+    srcDir = path.resolve(String(flags.evidence));
+  }
+  const manifest = validateEvidenceDir(srcDir);
+  const surfIds = new Set(config.scope.surfaces.map((s) => s.id));
+  const unknownSurfaces = [...new Set(manifest.items.map((it) => it.surface).filter((s) => s && !surfIds.has(s)))];
+  if (unknownSurfaces.length) fail(`manifest فيه surfaces مش موجودة في scope.surfaces بتاع config: ${unknownSurfaces.join('، ')}. ضيفها للنطاق أو صحّح الـ id.`);
+
+  ensureDir(rd);
+  const evDst = pj(rd, 'evidence');
+  if (exists(evDst)) fs.rmSync(evDst, { recursive: true, force: true });
+  const copied = neutralCopyEvidence(srcDir, manifest, evDst);
+
+  // Blind packages: one isolated directory per seat. No round number, no seat name, no target.
+  let token;
+  do { token = randomToken(); } while (exists(pj(dir, 'judging', token)));
+  const tokenDir = pj(dir, 'judging', token);
+  ensureDir(tokenDir);
+  const briefText = renderBrief(config);
+  const rubricText = readRef('rubric.md');
+  const inventoryExists = exists(pj(dir, 'inventory.json'));
+
+  // 00b must be judged on identical evidence to 00 — including measured evidence.
+  if (round === '00b') {
+    const m00 = pj(roundDir(dir, '00'), 'measured');
+    if (exists(m00)) {
+      ensureDir(pj(rd, 'measured'));
+      for (const f of fs.readdirSync(m00).filter((x) => x.endsWith('.json'))) copyFile(pj(m00, f), pj(rd, 'measured', f));
+    }
+  }
+
+  const seats = activeSeats(config);
+  const comparers = seats.filter((s) => s.kind === 'image' && s.compare);
+  const keptRound = state.keptRound || null;
+  const canCompare = role === 'candidate' && !!keptRound && comparers.length > 0;
+  let keptEv = null;
+  if (canCompare) {
+    keptEv = pj(roundDir(dir, keptRound), 'evidence');
+    if (!exists(pj(keptEv, 'manifest.json'))) fail(`مفيش أدلة للجولة المحفوظة ${keptRound}.`);
+  }
+
+  const packages = {};
+  const scoreTasks = [];
+  const compareTasks = [];
+  for (const seat of seats) {
+    const seatDir = pj(tokenDir, 'seats', seat.id);
+    const shotsDir = pj(seatDir, 'shots');
+    ensureDir(shotsDir); ensureDir(pj(seatDir, 'out'));
+    for (const f of listEvidenceFiles(evDst)) copyFile(pj(evDst, f), pj(shotsDir, f));
+    writeJson(pj(shotsDir, 'manifest.json'), copied.manifest);
+    writeText(pj(seatDir, 'brief.md'), briefText);
+    writeText(pj(seatDir, 'rubric.md'), rubricText);
+    if (seat.kind === 'skill') {
+      // Measured evidence + project inventory exist ONLY in skill-seat packages.
+      ensureDir(pj(seatDir, 'measured'));
+      if (inventoryExists) copyFile(pj(dir, 'inventory.json'), pj(seatDir, 'project-inventory.json'));
+    }
+    const taskPath = pj(seatDir, 'task.md');
+    writeText(taskPath, renderScoreTask(seat, { config, seatDir }));
+    const pkg = { dir: seatDir, task: taskPath, output: pj(seatDir, 'out', 'result.json') };
+
+    if (canCompare && seat.kind === 'image' && seat.compare) {
+      const cmpDir = pj(seatDir, 'compare');
+      ensureDir(pj(cmpDir, 'out'));
+      // Independent random A/B order per seat; the key lives only in the main agent's round.json.
+      const A = crypto.randomInt(2) === 0 ? 'candidate' : 'kept';
+      const B = A === 'candidate' ? 'kept' : 'candidate';
+      for (const [letter, which] of [['A', A], ['B', B]]) {
+        const sd = which === 'candidate' ? evDst : keptEv;
+        const dd = pj(cmpDir, letter, 'shots');
+        ensureDir(dd);
+        for (const f of listEvidenceFiles(sd)) copyFile(pj(sd, f), pj(dd, f));
+      }
+      writeText(pj(cmpDir, 'compare-brief.md'), renderCompareBrief(config));
+      writeText(pj(cmpDir, 'rubric.md'), rubricText);
+      const cmpTask = pj(cmpDir, 'task.md');
+      writeText(cmpTask, renderCompareTask(seat, { config, cmpDir }));
+      pkg.compare = { dir: cmpDir, task: cmpTask, output: pj(cmpDir, 'out', 'result.json'), key: { A, B } };
+      compareTasks.push({ seat: seat.id, task: cmpTask, output: pkg.compare.output, key: { A, B } });
+    }
+
+    packages[seat.id] = pkg;
+    scoreTasks.push({ seat: seat.id, kind: seat.kind, task: taskPath, output: pkg.output, packageDir: seatDir });
+  }
+
+  const roundMeta = {
+    schema: 'oumara-ui-rating/round@1', round, role, createdAt: nowIso(),
+    token, tokenDir, keptRoundAtPrepare: state.keptRound || null,
+    evidenceHashes: copied.hashes,
+    fileMap: copied.fileMap,
+    packages,
+    seats: seats.map((s) => s.id),
+    comparers: compareTasks.map((t) => t.seat),
+    measured: {},
+  };
+  writeJson(pj(rd, 'round.json'), roundMeta);
+  if (round === '00b') {
+    syncMeasuredToSkillSeats(rd, roundMeta, config);
+    writeJson(pj(rd, 'round.json'), roundMeta);
+  }
+
+  // update state tracking (add round entry if missing)
+  state.rounds = state.rounds || [];
+  if (!state.rounds.find((r) => r.round === round)) {
+    state.rounds.push({ round, role, preparedAt: nowIso(), decided: false, kept: false, complete: false });
+    state.updatedAt = nowIso();
+    writeJson(pj(dir, 'state.json'), state);
+  }
+
+  console.log(JSON.stringify({
+    ok: true, round, role, roundDir: rd,
+    scoreTasks,
+    compareTasks,
+    note: 'لكل حاكم حزمة مستقلة في judging/<token>/seats/<seat>/ فيها task.md و out/result.json — ابعت للحاكم حزمته هو بس (subagent جديد لكل حاكم). ممنوع حد يشوف حزمة حاكم تاني.',
+  }, null, 2));
+}
+
+// ---------------------------------------------------------------------------
+// ingest
+// ---------------------------------------------------------------------------
+function cmdIngest(pos) {
+  const dir = path.resolve(pos[1] || '');
+  const round = pos[2];
+  if (!pos[1] || !validRoundId(round)) fail('استخدم: council.mjs ingest <councilDir> <round>');
+  const { config, state } = loadCouncil(dir);
+  requireState(state);
+  const rd = roundDir(dir, round);
+  const metaPath = pj(rd, 'round.json');
+  if (!exists(metaPath)) fail(`الجولة ${round} مش متجهزة. شغّل prepare الأول.`);
+  const meta = readJsonLoose(metaPath);
+  const tokenDir = meta.tokenDir && exists(pj(meta.tokenDir, 'out')) ? meta.tokenDir : pj(dir, 'judging', meta.token);
+  const seats = activeSeats(config);
+
+  const seatResults = {}, seatErrors = {}, rawResults = {};
+  const pending = [];
+  ensureDir(pj(rd, 'judges'));
+  for (const seat of seats) {
+    const pkg = meta.packages && meta.packages[seat.id];
+    const outPath = pkg ? pkg.output : pj(tokenDir, 'out', `${seat.id}.json`);
+    if (!exists(outPath)) { pending.push({ seat: seat.id, reason: 'لم يصل رد (الملف مش موجود)' }); seatErrors[seat.id] = 'لم يصل رد'; continue; }
+    let parsed;
+    try { parsed = readJsonLoose(outPath); } catch (e) { pending.push({ seat: seat.id, reason: e.message }); seatErrors[seat.id] = e.message; continue; }
+    const v = validateScoreResult(parsed, seat);
+    if (!v.ok) { pending.push({ seat: seat.id, reason: v.errors.join(' | ') }); seatErrors[seat.id] = v.errors.join(' | '); continue; }
+    seatResults[seat.id] = v.value; rawResults[seat.id] = v.value;
+    writeJson(pj(rd, 'judges', `${seat.id}.json`), v.value);
+  }
+
+  let compare = null;
+  {
+    const comparers = activeSeats(config).filter((s) => s.kind === 'image' && s.compare);
+    const withCmp = meta.packages ? comparers.filter((s) => meta.packages[s.id] && meta.packages[s.id].compare) : [];
+    if (withCmp.length) {
+      const compareRaw = {}, compareKeys = {};
+      ensureDir(pj(rd, 'compare'));
+      for (const seat of withCmp) {
+        const cmp = meta.packages[seat.id].compare;
+        compareKeys[seat.id] = cmp.key;
+        const outPath = cmp.output;
+        if (!exists(outPath)) { compareRaw[seat.id] = null; continue; }
+        try {
+          const parsed = readJsonLoose(outPath);
+          const v = validateCompareResult(parsed, seat);
+          if (v.ok) { compareRaw[seat.id] = v.value; rawResults[`compare:${seat.id}`] = v.value; } else compareRaw[seat.id] = null;
+        } catch { compareRaw[seat.id] = null; }
+      }
+      compare = buildCompare(config, withCmp, compareRaw, compareKeys);
+      if (compare.complete) {
+        for (const seat of withCmp) {
+          const raw = compareRaw[seat.id];
+          const resolved = compare.bySeat[seat.id].resolved;
+          writeJson(pj(rd, 'compare', `${seat.id}.json`), {
+            seat: seat.id, pick: raw.pick, resolved, confidence: raw.confidence, reason: raw.reason, perCriterion: raw.perCriterion || null,
+          });
+        }
+      }
+    }
+  }
+
+  const summary = buildSummary({ config, round, role: meta.role, seatResults, seatErrors, compare });
+  // Light metadata about attached measured evidence (a11y / behavior), if any.
+  const measuredDir = pj(rd, 'measured');
+  if (exists(measuredDir)) {
+    const mm = {};
+    for (const f of fs.readdirSync(measuredDir).filter((x) => x.endsWith('.json'))) {
+      try {
+        const env = readJsonLoose(pj(measuredDir, f));
+        mm[env.kind || f.replace(/\.json$/, '')] = { source: env.source || '', summary: env.summary || '', attachedAt: env.attachedAt || '' };
+      } catch { /* ignore unreadable measured file */ }
+    }
+    if (Object.keys(mm).length) summary.measured = mm;
+  }
+  writeJson(pj(rd, 'summary.json'), summary);
+
+  state.rounds = state.rounds || [];
+  let entry = state.rounds.find((r) => r.round === round);
+  if (!entry) { entry = { round, role: meta.role, preparedAt: meta.createdAt }; state.rounds.push(entry); }
+  entry.complete = summary.complete;
+  entry.headline = summary.headline;
+  entry.pending = summary.pending.map((p) => p.seat);
+  state.updatedAt = nowIso();
+  writeJson(pj(dir, 'state.json'), state);
+
+  console.log(JSON.stringify({
+    ok: true, round, complete: summary.complete,
+    headline: summary.headline, panels: summary.panels,
+    pending: summary.pending,
+    blockers: summary.blockers.length, gaps: summary.gaps.length,
+    compare: summary.compare ? { complete: summary.compare.complete, votesCandidate: summary.compare.votesCandidate, votesKept: summary.compare.votesKept, ties: summary.compare.ties, majorityCandidate: summary.compare.majorityCandidate, total: summary.compare.total } : null,
+    next: summary.complete ? 'شغّل diff/decide (أو noise لو ده baseline)' : 'لسه فيه حكام ناقصة — كملهم بس واعمل ingest تاني',
+  }, null, 2));
+}
+
+// ---------------------------------------------------------------------------
+// noise
+// ---------------------------------------------------------------------------
+function cmdNoise(pos) {
+  const dir = path.resolve(pos[1] || '');
+  const { config, state } = loadCouncil(dir);
+  requireState(state);
+  const a = readSummary(dir, '00'), b = readSummary(dir, '00b');
+  if (!a || !b) fail('لازم summary للجولة 00 و 00b. جهّز الاتنين واعمل ingest.');
+  if (!a.complete || !b.complete) fail('لازم الجولتين 00 و 00b يكونوا كاملين.');
+  const deltas = [];
+  let maxDelta = 0;
+  for (const seat of activeSeats(config)) {
+    const sa = a.seats.find((s) => s.id === seat.id), sb = b.seats.find((s) => s.id === seat.id);
+    if (!sa || !sb) fail(`seat ${seat.id} مش موجود في الـ summaries.`);
+    for (const k of seat.owns) {
+      const d = round1(Math.abs(sa.criteria[k] - sb.criteria[k]));
+      deltas.push({ seat: seat.id, criterion: k, a: sa.criteria[k], b: sb.criteria[k], delta: d });
+      if (d > maxDelta) maxDelta = d;
+    }
+  }
+  const noise = Math.max(config.noiseFloor, maxDelta);
+  const out = { schema: 'oumara-ui-rating/noise@1', computedAt: nowIso(), baselineA: '00', baselineB: '00b', maxDelta: round1(maxDelta), noiseFloor: config.noiseFloor, noise: round1(noise), deltas };
+  writeJson(pj(dir, 'noise.json'), out);
+  state.noise = out.noise;
+  if (!state.keptRound) state.keptRound = '00';
+  for (const [rid, kept] of [['00', true], ['00b', false]]) {
+    let e = state.rounds.find((r) => r.round === rid);
+    if (!e) { e = { round: rid, role: rid === '00' ? 'baseline' : 'baseline-check' }; state.rounds.push(e); }
+    e.kept = kept; e.complete = true;
+  }
+  state.rounds.sort((x, y) => orderKey(x.round) - orderKey(y.round));
+  state.updatedAt = nowIso();
+  writeJson(pj(dir, 'state.json'), state);
+  console.log(JSON.stringify({ ok: true, ...out, keptRound: state.keptRound, note: 'الضوضاء = أكبر حركة بين تقييمين لنفس الصور (بحد أدنى noiseFloor).' }, null, 2));
+}
+
+function orderKey(round) {
+  if (round === '00') return 0;
+  if (round === '00b') return 0.5;
+  const m = String(round).match(/^(\d+)(r?)$/);
+  return Number(m[1]) + (m[2] ? 0.5 : 0);
+}
+
+// ---------------------------------------------------------------------------
+// diff
+// ---------------------------------------------------------------------------
+function cmdDiff(pos, flags) {
+  const dir = path.resolve(pos[1] || '');
+  const round = pos[2];
+  if (!pos[1] || !validRoundId(round)) fail('استخدم: council.mjs diff <councilDir> <round> [--kept 00]');
+  const { config, state } = loadCouncil(dir);
+  requireState(state);
+  if (state.noise === null || state.noise === undefined) fail('مفيش ضوضاء محسوبة. شغّل noise الأول (baseline مزدوج).');
+  const keptRound = flags.kept || state.keptRound;
+  if (!keptRound) fail('مفيش kept round. شغّل noise الأول.');
+  const cand = readSummary(dir, round), kept = readSummary(dir, keptRound);
+  if (!cand || !cand.complete) fail(`summary الجولة ${round} مش موجود أو ناقص.`);
+  if (!kept || !kept.complete) fail(`summary الجولة المحفوظة ${keptRound} مش موجود أو ناقص.`);
+  const diff = computeDiff(config, cand, kept, state.noise, keptRound);
+  writeJson(pj(roundDir(dir, round), 'diff.json'), diff);
+  console.log(JSON.stringify({
+    ok: true, round, keptRound, noise: state.noise,
+    regressions: diff.regressions, withinNoiseDrops: diff.withinNoiseDrops,
+    improvementsCount: diff.improvements.length, seatDeltas: diff.seatDeltas,
+  }, null, 2));
+}
+
+// ---------------------------------------------------------------------------
+// decide
+// ---------------------------------------------------------------------------
+function cmdDecide(pos, flags) {
+  const dir = path.resolve(pos[1] || '');
+  const round = pos[2];
+  if (!pos[1] || !validRoundId(round) || round === '00' || round === '00b') fail('استخدم: council.mjs decide <councilDir> <candidateRound> [--changes "…"] [--note "…"]');
+  const { config, state } = loadCouncil(dir);
+  requireState(state);
+  if (state.noise === null || state.noise === undefined) fail('مفيش ضوضاء محسوبة. شغّل noise الأول.');
+  const keptRound = state.keptRound || '00';
+  if (round === keptRound) fail('الجولة دي هي نفسها آخر جولة محفوظة.');
+  if (keptRound === '00' && !readSummary(dir, '00')) fail('لازم الجولة 00 تكون اتقيّمت الأول.');
+
+  const rd = roundDir(dir, round);
+  const metaPath = pj(rd, 'round.json');
+  if (!exists(metaPath)) fail(`الجولة ${round} مش متجهزة.`);
+  const meta = readJsonLoose(metaPath);
+  const cand = readSummary(dir, round);
+  if (!cand || !cand.complete) fail(`نتيجة الجولة ${round} ناقصة/مش موجودة: ${JSON.stringify(cand ? cand.pending : [])}`);
+  const kept = readSummary(dir, keptRound);
+  if (!kept || !kept.complete) fail(`نتيجة الجولة المحفوظة ${keptRound} ناقصة.`);
+
+  const keptMeta = readJsonLoose(pj(roundDir(dir, keptRound), 'round.json'));
+  const sameEvidence = JSON.stringify((meta.evidenceHashes || []).map((h) => h.file + ':' + h.sha256)) === JSON.stringify((keptMeta.evidenceHashes || []).map((h) => h.file + ':' + h.sha256));
+  if (sameEvidence) fail('الأدلة (الصور) مطابقة بالحرف لآخر نسخة محفوظة. لازم تعديل/تصوير جديد قبل ما نحكم على الجولة.');
+
+  const diff = computeDiff(config, cand, kept, state.noise, keptRound);
+  const seats = activeSeats(config);
+  const hasImage = seats.some((s) => s.kind === 'image');
+  const hasSkill = seats.some((s) => s.kind === 'skill');
+  const comparers = seats.filter((s) => s.kind === 'image' && s.compare);
+  const reasons = [];
+
+  // 1) regressions beyond noise
+  const regOk = diff.regressions.length === 0;
+  reasons.push(regOk ? `✔ مفيش أي مؤشر نزل أكتر من هامش الضوضاء (${state.noise}).` : `✘ فيه ${diff.regressions.length} مؤشر نزل أكتر من هامش الضوضاء (${state.noise}): ${diff.regressions.map((r) => `${r.seat}/${r.criterion} (${r.delta})`).join('، ')}`);
+
+  // 2) image positive condition
+  let imageOk = true;
+  if (hasImage) {
+    if (comparers.length) {
+      const cmp = cand.compare;
+      if (!cmp || !cmp.complete) { imageOk = false; reasons.push('✘ المقارنة العمياء للجنة الصور ناقصة.'); }
+      else {
+        imageOk = cmp.majorityCandidate === true;
+        reasons.push(cmp.majorityCandidate
+          ? `✔ أغلبية لجنة الصور (${cmp.votesCandidate}/${cmp.total}) فضّلت النسخة الجديدة في المقارنة العمياء.`
+          : `✘ لجنة الصور ما فضّلتش الجديدة بالأغلبية الصريحة (جديد ${cmp.votesCandidate}، قديم ${cmp.votesKept}، تعادل ${cmp.ties} من ${cmp.total}).`);
+      }
+    } else {
+      const imgSeats = diff.seatDeltas.filter((s) => s.kind === 'image');
+      const improved = imgSeats.filter((s) => s.delta > 0).length;
+      imageOk = improved > imgSeats.length / 2;
+      reasons.push(imageOk ? `✔ أغلبية حكام الصور (${improved}/${imgSeats.length}) تحسّن متوسطهم.` : `✘ أغلبية حكام الصور ما تحسّنوش (${improved}/${imgSeats.length}).`);
+    }
+  }
+
+  // 3) skill positive condition
+  let skillOk = true;
+  if (hasSkill) {
+    const skSeats = diff.seatDeltas.filter((s) => s.kind === 'skill');
+    const improved = skSeats.filter((s) => s.delta > 0).length;
+    skillOk = improved > skSeats.length / 2;
+    reasons.push(skillOk ? `✔ أغلبية حكام المهارات (${improved}/${skSeats.length}) تحسّن متوسطهم.` : `✘ أغلبية حكام المهارات ما تحسّنوش (${improved}/${skSeats.length}${skSeats.length ? ': ' + skSeats.map((s) => `${s.seat} ${s.delta >= 0 ? '+' : ''}${s.delta}`).join('، ') : ''}).`);
+  }
+
+  const computed = regOk && imageOk && skillOk;
+  let outcome = computed ? 'keep' : 'revert';
+  let override = null;
+  if (flags.override) {
+    if (!['keep', 'revert'].includes(flags.override)) fail('--override لازم يكون keep أو revert.');
+    if (!flags.reason) fail('--override محتاج --reason.');
+    override = { outcome: flags.override, reason: String(flags.reason) };
+    outcome = flags.override;
+    reasons.push(`⚠ تجاوز يدوي: ${outcome} — ${flags.reason}`);
+  }
+
+  const decision = {
+    schema: 'oumara-ui-rating/decision@1', round, keptRoundBefore: keptRound,
+    outcome, computedOutcome: computed ? 'keep' : 'revert', override,
+    decidedAt: nowIso(), noise: state.noise,
+    conditions: { noRegressionBeyondNoise: regOk, imageMajority: hasImage ? imageOk : null, skillMajority: hasSkill ? skillOk : null },
+    reasons,
+    changes: flags.changes ? String(flags.changes) : '',
+    note: flags.note ? String(flags.note) : '',
+    diff, compare: cand.compare || null,
+  };
+  writeJson(pj(rd, 'decision.json'), decision);
+
+  state.rounds = state.rounds || [];
+  let entry = state.rounds.find((r) => r.round === round);
+  if (!entry) { entry = { round, role: 'candidate' }; state.rounds.push(entry); }
+  entry.role = 'candidate';
+  entry.decided = true;
+  entry.complete = true;
+  entry.kept = outcome === 'keep';
+  entry.outcome = outcome;
+  entry.headline = cand.headline;
+  entry.changes = decision.changes;
+  entry.note = decision.note;
+  entry.decidedAt = decision.decidedAt;
+  entry.delta = round1(cand.headline - kept.headline);
+  state.rounds.sort((x, y) => orderKey(x.round) - orderKey(y.round));
+  if (outcome === 'keep') { state.keptRound = round; state.consecutiveLosses = 0; }
+  else state.consecutiveLosses = (state.consecutiveLosses || 0) + 1;
+  state.status = 'active'; // a fresh decision invalidates any earlier achieved/stopped status until target re-checks
+  state.updatedAt = nowIso();
+  writeJson(pj(dir, 'state.json'), state);
+
+  console.log(JSON.stringify({
+    ok: true, round, outcome, computedOutcome: decision.computedOutcome, override,
+    reasons, headline: { kept: kept.headline, candidate: cand.headline, delta: round1(cand.headline - kept.headline) },
+    keptRound: state.keptRound, consecutiveLosses: state.consecutiveLosses,
+    next: outcome === 'keep'
+      ? 'اعمل behavior pass للجولة دي (behavior command)، وبعدين إما target (لو الهدف اتحقق) أو جولة جديدة.'
+      : (state.consecutiveLosses >= config.pauseAfterLosses ? '⚠ وقفة إجبارية: جولتين ورا بعض من غير قبول. اشرح للمستخدم واقترح خطة جديدة واستناه.' : 'رجّع التغييرات (revert) بالـ commits، ومتصلّحش فوق الخسارة.'),
+  }, null, 2));
+}
+
+// ---------------------------------------------------------------------------
+// behavior / dismiss / target / status
+// ---------------------------------------------------------------------------
+function cmdBehavior(pos, flags) {
+  const dir = path.resolve(pos[1] || '');
+  const round = pos[2];
+  if (!pos[1] || !validRoundId(round)) fail('استخدم: council.mjs behavior <councilDir> <round> --file <checks.json>');
+  const { config, state } = loadCouncil(dir);
+  requireState(state);
+  if (!flags.file) fail('محتاج --file <checks.json>.');
+  const file = path.resolve(String(flags.file));
+  if (!exists(file)) fail(`الملف مش موجود: ${file}`);
+  const data = readJsonLoose(file);
+  const errs = [];
+  if (!Array.isArray(data.checks) || !data.checks.length) errs.push('checks لازم array غير فاضي.');
+  else for (const [i, c] of data.checks.entries()) {
+    if (!c || typeof c !== 'object') { errs.push(`checks[${i}] لازم object.`); continue; }
+    if (!c.area || !c.item) errs.push(`checks[${i}] محتاج area و item.`);
+    if (!['pass', 'fail', 'na'].includes(c.result)) errs.push(`checks[${i}].result لازم pass|fail|na.`);
+  }
+  if (data.status !== undefined && !['pass', 'fail'].includes(data.status)) errs.push('status لازم pass|fail.');
+  if (errs.length) fail('ملف behavior pass فيه أخطاء:\n- ' + errs.join('\n- '));
+  const derived = data.status || (data.checks.some((c) => c.result === 'fail') ? 'fail' : 'pass');
+  const out = { schema: 'oumara-ui-rating/behavior-pass@1', round, status: derived, checkedAt: data.checkedAt || nowIso(), by: data.by || 'agent', summary: data.summary || '', checks: data.checks };
+  writeJson(pj(roundDir(dir, round), 'behavior-pass.json'), out);
+  state.rounds = state.rounds || [];
+  let entry = state.rounds.find((r) => r.round === round);
+  if (!entry) { entry = { round, role: roundRole(round) }; state.rounds.push(entry); state.rounds.sort((x, y) => orderKey(x.round) - orderKey(y.round)); }
+  entry.behaviorPass = derived;
+  state.updatedAt = nowIso();
+  writeJson(pj(dir, 'state.json'), state);
+  console.log(JSON.stringify({ ok: true, round, status: derived, failCount: out.checks.filter((c) => c.result === 'fail').length, total: out.checks.length }, null, 2));
+}
+
+function deriveMeasuredSummary(kind, data, explicit) {
+  if (explicit) return String(explicit);
+  if (data && typeof data.summary === 'string' && data.summary.trim()) return data.summary.trim();
+  if (data && Array.isArray(data.checks)) {
+    const c = { pass: 0, fail: 0, warn: 0, na: 0 };
+    for (const x of data.checks) { const r = x && x.result; if (r in c) c[r]++; }
+    const parts = [];
+    if (c.pass) parts.push(`${c.pass} ناجح`);
+    if (c.fail) parts.push(`${c.fail} فاشل`);
+    if (c.warn) parts.push(`${c.warn} تحذير`);
+    if (c.na) parts.push(`${c.na} غير مطبق`);
+    if (parts.length) return `فحوصات: ${parts.join('، ')}`;
+  }
+  if (data && Array.isArray(data.measurements)) return `قياسات: ${data.measurements.length}`;
+  return '';
+}
+
+function cmdMeasure(pos, flags) {
+  const dir = path.resolve(pos[1] || '');
+  const round = pos[2];
+  if (!pos[1] || !validRoundId(round)) fail('استخدم: council.mjs measure <councilDir> <round> --kind a11y|behavior --file <file.json> [--source "…"] [--summary "…"]');
+  const kind = flags.kind;
+  if (!['a11y', 'behavior'].includes(kind)) fail('--kind لازم يكون a11y أو behavior.');
+  if (!flags.file) fail('محتاج --file <file.json> (نتيجة الأداة أو الأدلة المقاسة كـ JSON object).');
+  const { config, state } = loadCouncil(dir);
+  requireState(state);
+  if (round === '00b') fail('الجولة 00b لازم تكون نفس أدلة 00 بالحرف (بما فيها measured). اعمل measure للجولة 00 قبل prepare 00b — بيتنسخ تلقائياً.');
+  const rd = roundDir(dir, round);
+  const metaPath = pj(rd, 'round.json');
+  if (!exists(metaPath)) fail(`الجولة ${round} مش متجهزة. اعمل prepare الأول، بعدين measure، وبعدين شغّل الحكام.`);
+  const src = path.resolve(String(flags.file));
+  if (!exists(src)) fail(`الملف مش موجود: ${src}`);
+  const data = readJsonLoose(src);
+  if (!data || typeof data !== 'object' || Array.isArray(data)) fail('ملف القياس لازم يكون JSON object.');
+  const meta = readJsonLoose(metaPath);
+  const tokenDir = meta.tokenDir && exists(pj(meta.tokenDir, 'out')) ? meta.tokenDir : pj(dir, 'judging', meta.token);
+  const envelope = {
+    schema: 'oumara-ui-rating/measured@1', kind, round,
+    source: flags.source ? String(flags.source) : (typeof data.source === 'string' ? data.source : path.basename(src)),
+    summary: deriveMeasuredSummary(kind, data, flags.summary ? String(flags.summary) : ''),
+    attachedAt: nowIso(), data,
+  };
+  const stored = pj(rd, 'measured', `${kind}.json`);
+  writeJson(stored, envelope);
+  // Copy into skill seats' isolated packages only (never into image seats).
+  const copied = syncMeasuredToSkillSeats(rd, meta, config);
+  writeJson(metaPath, meta);
+  const intoSkillSeats = copied.filter((c) => c.kind === kind).map((c) => ({ seat: c.seat, file: c.file }));
+  console.log(JSON.stringify({
+    ok: true, round, kind, file: stored, source: envelope.source, summary: envelope.summary,
+    inJudgePackages: intoSkillSeats,
+    note: intoSkillSeats.length
+      ? 'الملف اتنسخ لحزم حكام المهارات بس (كل حاكم في مجلده المعزول). حكام الصور مش بيشوفوه.'
+      : 'مفيش كراسي مهارات نشطة في المجلس — الدليل محفوظ للتقرير/Behavior pass بس، ومش بيوصل لحزم حكام الصور.',
+  }, null, 2));
+}
+
+function cmdInventory(pos, flags) {
+  const dir = path.resolve(pos[1] || '');
+  if (!pos[1]) fail('استخدم: council.mjs inventory <councilDir> [--root <projectRoot>]');
+  const { config } = loadCouncil(dir);
+  const rootRaw = flags.root || config.project.root;
+  if (!rootRaw) fail('مفيش project.root في config ومفيش --root. حدد مسار المشروع.');
+  const root = path.resolve(String(rootRaw));
+  const invScript = pj(SCRIPT_DIR, 'inventory.mjs');
+  if (!exists(invScript)) fail('scripts/inventory.mjs مش موجود في المهارة.');
+  const r = spawnSync(process.execPath, [invScript, root, '--json'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  if (r.status !== 0) fail('فشل فحص المشروع: ' + String(r.stderr || r.stdout || '').trim());
+  let inv;
+  try { inv = JSON.parse(r.stdout); } catch { fail('مخرجات inventory.mjs مش JSON صالح.'); }
+  writeJson(pj(dir, 'inventory.json'), inv);
+  const comp = inv.components || {};
+  const compCount = Object.values(comp).reduce((n, a) => n + (Array.isArray(a) ? a.length : 0), 0);
+  console.log(JSON.stringify({
+    ok: true, file: pj(dir, 'inventory.json'), root: inv.root,
+    stack: inv.stack, packageManager: inv.packageManager, scripts: inv.scripts,
+    counts: { routes: (inv.routes || []).length, components: compCount, tokenFiles: (inv.tokenFiles || []).length, suggestedSurfaces: (inv.suggestedSurfaces || []).length },
+    suggestedSurfaces: (inv.suggestedSurfaces || []).slice(0, 40),
+    warnings: inv.warnings || [],
+    note: 'الملف ده هيتنسخ تلقائياً لحزم حكام المهارات في prepare (project-inventory.json). راجع suggestedSurfaces مع المستخدم قبل ما تبني config.',
+  }, null, 2));
+}
+
+function cmdDismiss(pos, flags) {
+  const dir = path.resolve(pos[1] || '');
+  if (!pos[1]) fail('استخدم: council.mjs dismiss <councilDir> --round 02 --seat img-a --criterion copy_rtl --title "…" --reason "…"');
+  const { config, state } = loadCouncil(dir);
+  requireState(state);
+  const round = flags.round || state.keptRound;
+  if (!round) fail('حدد --round.');
+  if (!flags.seat || !flags.criterion || !flags.title || !flags.reason) fail('محتاج --seat --criterion --title --reason.');
+  if (!CRITERIA_KEYS.includes(flags.criterion)) fail('criterion غير معروف.');
+  state.dismissedBlockers = state.dismissedBlockers || [];
+  state.dismissedBlockers.push({ round: String(round), seat: String(flags.seat), criterion: String(flags.criterion), title: String(flags.title), reason: String(flags.reason), at: nowIso() });
+  state.updatedAt = nowIso();
+  writeJson(pj(dir, 'state.json'), state);
+  console.log(JSON.stringify({ ok: true, dismissed: state.dismissedBlockers[state.dismissedBlockers.length - 1] }, null, 2));
+}
+
+function cmdTarget(pos, flags) {
+  const dir = path.resolve(pos[1] || '');
+  if (!pos[1]) fail('استخدم: council.mjs target <councilDir> [--round 03]');
+  const { config, state } = loadCouncil(dir);
+  requireState(state);
+  const round = flags.round || (config.runType === 'review' ? '00' : state.keptRound);
+  if (!round) fail('مفيش جولة محفوظة. شغّل noise الأول أو حدد --round.');
+  if (config.runType === 'climb' && (state.noise === null || state.noise === undefined) && flags.round !== '00') {
+    // allow checking any round only when noise exists (noise = baseline done)
+    fail('مفيش ضوضاء محسوبة — شغّل noise الأول.');
+  }
+  const res = evaluateTarget({ config, state, dir, round });
+  writeJson(pj(roundDir(dir, round), 'target.json'), res);
+  if (res.achieved) state.status = 'achieved';
+  else if (state.status === 'achieved') state.status = 'active';
+  if (!res.achieved && config.runType === 'climb' && res.budgetExhausted) {
+    const decidedAll = (state.rounds || []).filter((r) => r.role === 'candidate' && r.decided);
+    if (decidedAll.length && res.roundsUsed >= config.maxRounds) state.status = 'stopped-budget';
+  }
+  state.updatedAt = nowIso();
+  writeJson(pj(dir, 'state.json'), state);
+  console.log(JSON.stringify({ ok: true, ...res, next: res.achieved ? 'الهدف اتحقق! اعمل التقرير النهائي (report).' : res.paused ? '⚠ وقفة إجبارية (جولتين خسارة). اقفل مع المستخدم.' : res.budgetExhausted ? 'السقف خلص. قول للمستخدم إيه اللي لسه ناقص واسأله يكمل ولا لأ.' : 'اشتغل على أضعف المؤشرات في الجولة الجاية.' }, null, 2));
+}
+
+function cmdStatus(pos) {
+  const dir = path.resolve(pos[1] || '');
+  const { config, state } = loadCouncil(dir);
+  requireState(state);
+  const out = {
+    slug: config.slug, title: config.title, runType: config.runType, panel: config.panel,
+    target: config.target, floor: round1(config.target - config.floorOffset), noise: state.noise,
+    keptRound: state.keptRound, consecutiveLosses: state.consecutiveLosses, status: state.status,
+    maxRounds: config.maxRounds, roundsUsed: (state.rounds || []).filter((r) => r.role === 'candidate' && r.decided).length,
+    rounds: (state.rounds || []).map((r) => ({ round: r.round, role: r.role, complete: !!r.complete, decided: !!r.decided, kept: !!r.kept, outcome: r.outcome || null, headline: r.headline ?? null, delta: r.delta ?? null, behaviorPass: r.behaviorPass || null })),
+    dismissedBlockers: state.dismissedBlockers || [],
+    next: null,
+  };
+  if (config.runType === 'review') {
+    const s00 = readSummary(dir, '00');
+    if (!s00) out.next = 'prepare 00 --evidence <capture> (ثم measure لو فيه أدلة) → شغّل الحكام → ingest 00.';
+    else if (!s00.complete) out.next = 'نتيجة 00 ناقصة: كمّل الحكام الناقصين (pending) واعمل ingest 00 تاني.';
+    else {
+      const bp = exists(pj(roundDir(dir, '00'), 'behavior-pass.json'));
+      out.next = (config.requireBehaviorPass && !bp)
+        ? 'سجّل behavior 00 --file checks.json (أو اضبط requireBehaviorPass:false) وبعدها report.'
+        : 'اعمل report وبلّغ المستخدم بالنتائج (وضع مراجعة — بدون تعديل كود).';
+    }
+  } else if (state.noise === null || state.noise === undefined) {
+    const s00 = readSummary(dir, '00'), s00b = readSummary(dir, '00b');
+    out.next = !s00 || !s00.complete ? 'prepare/ingest للجولة 00 (الأساس).' : 'prepare/ingest للجولة 00b (نفس الأدلة، عشان الضوضاء) وبعدين noise.';
+  } else {
+    const keptSum = readSummary(dir, state.keptRound);
+    let t = null;
+    try { t = evaluateTarget({ config, state, dir, round: state.keptRound }); } catch { /* ignore */ }
+    if (t && t.achieved) out.next = 'الهدف متحقق — اعمل report وبلّغ المستخدم.';
+    else if (t && t.paused) out.next = '⚠ وقفة إجبارية: جولتين خسارة. اقفل مع المستخدم واقترح خطة جديدة.';
+    else if (t && t.budgetExhausted) out.next = 'السقف خلص من غير تحقيق الهدف — اعمل report نهائي وقول اللي فاضل.';
+    else out.next = 'اعمل capture للنسخة الجديدة، prepare <جولة> --evidence، شغّل الحكام (score + compare)، ingest، decide.';
+  }
+  console.log(JSON.stringify(out, null, 2));
+}
+
+// ---------------------------------------------------------------------------
+// doctor
+// ---------------------------------------------------------------------------
+function cmdDoctor(pos, flags) {
+  const home = process.env.USERPROFILE || process.env.HOME || '';
+  const skillRoots = [
+    pj(home, '.claude', 'skills'), pj(home, '.agents', 'skills'), pj(home, '.codex', 'skills'),
+    pj(home, '.opencode', 'skills'), pj(home, '.config', 'opencode', 'skills'),
+  ];
+  const installed = {};
+  for (const root of skillRoots) {
+    if (!exists(root)) continue;
+    for (const name of fs.readdirSync(root)) {
+      if (exists(pj(root, name, 'SKILL.md'))) (installed[name] = installed[name] || []).push(root);
+    }
+  }
+  const available = BENCH_SKILLS.filter((s) => installed[s]);
+  const missing = BENCH_SKILLS.filter((s) => !installed[s]);
+  const templateMissing = ['brief-template.md', 'compare-brief-template.md', 'judge-score-image.md', 'judge-score-skill.md', 'judge-compare-image.md', 'report-template.html']
+    .filter((f) => !exists(pj(ASSETS_DIR, f)));
+  const out = {
+    node: process.version, nodeOk: Number(process.versions.node.split('.')[0]) >= 18,
+    skillDir: SKILL_DIR, templatesMissing: templateMissing,
+    benchAvailable: available, benchMissing: missing,
+    suggestedSeats: {
+      craft: ['ui-polish', 'design-tokens', 'ui-ux-pro-max', 'impeccable'].filter((s) => installed[s]),
+      behavior: ['ux-check', 'ui-ux-active', 'ui-ux-passive', 'motion', 'review-animations'].filter((s) => installed[s]),
+      arabic: ['arabic-ui', 'rtl-ui', 'dualkit-rtl-layout', 'dualkit-type-pairing', 'ux-writing', 'dualkit-bilingual-copy'].filter((s) => installed[s]),
+      access: ['mobile-native', 'web-design-guidelines', 'allyward', 'break-ui', 'ui-ux-pro-max'].filter((s) => installed[s]),
+    },
+  };
+  console.log(JSON.stringify(out, null, 2));
+}
+
+// ---------------------------------------------------------------------------
+// report
+// ---------------------------------------------------------------------------
+function cleanDetail(raw) {
+  const o = { schema: raw.schema, seat: raw.seat, verdict: raw.verdict, scores: {}, topFixes: raw.topFixes || [], blockers: raw.blockers || [], gaps: raw.gaps || [] };
+  for (const [k, v] of Object.entries(raw.scores || {})) {
+    o.scores[k] = { score: v.score, note: v.note, suggestion: v.suggestion, evidence: v.evidence || [], confidence: v.confidence || 'medium' };
+  }
+  return o;
+}
+
+function buildReport(dir) {
+  const { config, state } = loadCouncil(dir);
+  requireState(state);
+  const seats = activeSeats(config).map((s) => ({ id: s.id, kind: s.kind, label: s.label, model: s.model, maker: s.maker, connector: s.connector, skills: s.skills, owns: s.owns, compare: s.compare }));
+  const candidates = (state.rounds || []).filter((r) => r.role === 'candidate' && r.decided);
+  const lastRound = state.keptRound || '00';
+  const keptRounds = ['00', ...candidates.filter((r) => r.kept).map((r) => r.round)].filter((r, i, a) => a.indexOf(r) === i);
+  if (!keptRounds.includes(lastRound)) keptRounds.push(lastRound);
+  const reportRounds = ['00', ...candidates.map((r) => r.round)].filter((r, i, a) => a.indexOf(r) === i);
+
+  // -------- target on last round --------
+  let targetInfo = null;
+  try { targetInfo = evaluateTarget({ config, state, dir, round: lastRound }); } catch { targetInfo = null; }
+
+  // -------- rounds data --------
+  const roundsData = [];
+  for (const r of reportRounds) {
+    const rd = roundDir(dir, r);
+    const summary = readSummary(dir, r);
+    if (!summary) continue;
+    const details = {};
+    for (const s of seats) {
+      const p = pj(rd, 'judges', `${s.id}.json`);
+      if (exists(p)) { try { details[s.id] = cleanDetail(readJsonLoose(p)); } catch { /* skip */ } }
+    }
+    const compareDetails = {};
+    for (const s of seats.filter((x) => x.kind === 'image')) {
+      const p = pj(rd, 'compare', `${s.id}.json`);
+      if (exists(p)) { try { compareDetails[s.id] = readJsonLoose(p); } catch { /* skip */ } }
+    }
+    const decision = exists(pj(rd, 'decision.json')) ? readJsonLoose(pj(rd, 'decision.json')) : null;
+    const behavior = exists(pj(rd, 'behavior-pass.json')) ? readJsonLoose(pj(rd, 'behavior-pass.json')) : null;
+    const measured = {};
+    const measuredDir = pj(rd, 'measured');
+    if (exists(measuredDir)) {
+      for (const f of fs.readdirSync(measuredDir).filter((x) => x.endsWith('.json'))) {
+        try { const env = readJsonLoose(pj(measuredDir, f)); measured[env.kind || f.replace(/\.json$/, '')] = env; } catch { /* skip */ }
+      }
+    }
+    const st = (state.rounds || []).find((x) => x.round === r);
+    roundsData.push({
+      round: r, label: roundLabel(r), role: st ? st.role : roundRole(r), kept: r === '00' || !!(st && st.kept),
+      decided: r === '00' ? true : !!(st && st.decided), headline: summary.headline,
+      complete: summary.complete, summary, details, compareDetails, decision, behavior,
+      measured: Object.keys(measured).length ? measured : null,
+      changes: st && st.changes ? st.changes : (decision ? decision.changes : ''),
+      note: st && st.note ? st.note : (decision ? decision.note : ''),
+    });
+  }
+
+  // -------- gallery --------
+  const reportDir = pj(dir, 'report');
+  const assetsRoundsDir = pj(reportDir, 'assets', 'rounds');
+  if (exists(assetsRoundsDir)) fs.rmSync(assetsRoundsDir, { recursive: true, force: true });
+  const surfaceNames = Object.fromEntries(config.scope.surfaces.map((s) => [s.id, s.name]));
+  const slotSeries = new Map();
+  const slotInfo = new Map();
+  let copiedFiles = 0;
+  for (const r of keptRounds) {
+    const evDir = pj(roundDir(dir, r), 'evidence');
+    const manPath = pj(evDir, 'manifest.json');
+    if (!exists(manPath)) continue;
+    const man = readJsonLoose(manPath);
+    for (const item of man.items || []) {
+      if (!slotSeries.has(item.id)) slotSeries.set(item.id, []);
+      const files = [];
+      for (const f of item.files || []) {
+        if (!exists(pj(evDir, f))) continue;
+        copyFile(pj(evDir, f), pj(assetsRoundsDir, r, f));
+        copiedFiles++;
+        files.push(`assets/rounds/${r}/${f}`);
+      }
+      if (!files.length) continue;
+      slotSeries.get(item.id).push({ round: r, label: roundLabel(r), kept: r === '00' || isKept(state, r), files });
+      slotInfo.set(item.id, {
+        id: item.id, kind: item.kind || 'screen', surface: item.surface || '', surfaceName: surfaceNames[item.surface] || item.surface || '',
+        label: item.label || item.id, viewport: item.viewport || '', theme: item.theme || '', state: item.state || '',
+        description: item.description || '', trigger: item.trigger || '',
+      });
+    }
+  }
+  const slots = [...slotSeries.keys()].map((id) => ({ ...slotInfo.get(id), series: slotSeries.get(id) }));
+
+  // -------- changelog --------
+  const changelog = candidates.map((st) => {
+    const rd = roundDir(dir, st.round);
+    const dec = exists(pj(rd, 'decision.json')) ? readJsonLoose(pj(rd, 'decision.json')) : null;
+    return {
+      round: st.round, label: roundLabel(st.round), kept: !!st.kept, outcome: st.outcome || (st.kept ? 'keep' : 'revert'),
+      changes: st.changes || '', note: st.note || '', reasons: dec ? dec.reasons : [], override: dec ? dec.override : null,
+      headline: st.headline ?? null, delta: st.delta ?? null,
+    };
+  });
+
+  const data = {
+    schema: 'oumara-ui-rating/report@1', generatedAt: nowIso(),
+    meta: {
+      title: config.title, slug: config.slug, productBrief: config.productBrief,
+      panel: config.panel, runType: config.runType, language: config.language,
+      target: config.target, floor: round1(config.target - config.floorOffset), floorOffset: config.floorOffset,
+      targetRule: config.panel === 'dual' ? config.targetRule : 'combined', maxRounds: config.maxRounds,
+      noise: state.noise, keptRound: lastRound, firstRound: '00',
+      roundsUsed: (state.rounds || []).filter((r) => r.role === 'candidate' && r.decided).length,
+      achieved: !!(targetInfo && targetInfo.achieved), status: state.status,
+      consecutiveLosses: state.consecutiveLosses, requireBehaviorPass: config.requireBehaviorPass,
+      createdAt: state.createdAt,
+    },
+    criteria: CRITERIA, seats, scope: config.scope, project: { root: config.project.root || '', baseUrl: config.project.baseUrl || '' },
+    protected: config.protected || [], overrides: config.overrides || [],
+    targetInfo, rounds: roundsData, firstRound: '00', lastRound, gallery: { slots }, changelog,
+    noise: exists(pj(dir, 'noise.json')) ? readJsonLoose(pj(dir, 'noise.json')) : null,
+    dismissedBlockers: state.dismissedBlockers || [],
+  };
+  return { data, reportDir, copiedFiles };
+}
+
+function isKept(state, round) {
+  const e = (state.rounds || []).find((r) => r.round === round);
+  return !!(e && e.kept);
+}
+
+function cmdReport(pos) {
+  const dir = path.resolve(pos[1] || '');
+  if (!pos[1]) fail('استخدم: council.mjs report <councilDir>');
+  const { data, reportDir, copiedFiles } = buildReport(dir);
+  const tpl = readAsset('report-template.html');
+  const json = JSON.stringify(data).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
+  const html = tpl.replace(/__TITLE__/g, escapeHtml(data.meta.title)).replace('__OUMARA_REPORT_DATA__', json);
+  ensureDir(reportDir);
+  writeText(pj(reportDir, 'index.html'), html);
+  console.log(JSON.stringify({
+    ok: true, report: pj(reportDir, 'index.html'), copiedFiles,
+    achieved: data.meta.achieved, keptRound: data.meta.keptRound, rounds: data.rounds.map((r) => r.round),
+    gallerySlots: data.gallery.slots.length,
+  }, null, 2));
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+// ---------------------------------------------------------------------------
+// main
+// ---------------------------------------------------------------------------
+const COMMANDS = {
+  init: cmdInit, inventory: cmdInventory, prepare: cmdPrepare, measure: cmdMeasure, ingest: cmdIngest, noise: cmdNoise, diff: cmdDiff, decide: cmdDecide,
+  behavior: cmdBehavior, dismiss: cmdDismiss, target: cmdTarget, status: cmdStatus, doctor: cmdDoctor, report: cmdReport,
+};
+
+function main() {
+  const { pos, flags } = parseArgs(process.argv.slice(2));
+  const cmd = pos[0];
+  if (!cmd || cmd === '--help' || cmd === '-h' || cmd === 'help') {
+    console.log(`OUMARA UI & UX Rating — council CLI
+
+الأوامر:
+  doctor                                              فحص البيئة والمهارات المتاحة
+  init <dir> --config <file> [--force]               تهيئة مجلس جديد من config.json
+  inventory <dir> [--root <projectRoot>]             فحص المشروع (ستاك/راوتس/مكونات/توكنز) → inventory.json
+  prepare <dir> <round> --evidence <dir>             تجهيز حزمة حكام عمياء (00 / 00b / 01 / 01r)
+  measure <dir> <round> --kind a11y|behavior --file <json> [--source "…"] [--summary "…"]
+                                                      إرفاق أدلة مقاسة آلية بحزمة الحكام (لحكام المهارات)
+  ingest <dir> <round>                               تجميع ردود الحكام والتحقق منها
+  noise <dir>                                        حساب هامش الضوضاء من 00 و 00b
+  diff <dir> <round> [--kept 00]                     فرق الدرجات مقابل آخر نسخة محفوظة
+  decide <dir> <round> [--changes "…"] [--note "…"] [--override keep|revert --reason "…"]
+  behavior <dir> <round> --file <checks.json>        تسجيل Behavior pass
+  dismiss <dir> --round R --seat S --criterion C --title "…" --reason "…"
+  target <dir> [--round R]                           فحص تحقق الهدف والأرضية والـ blockers
+  status <dir>                                       حالة المجلس والخطوة الجاية
+  report <dir>                                       توليد تقرير HTML (قبل/في النص/بعد + رسومات)
+`);
+    return;
+  }
+  const fn = COMMANDS[cmd];
+  if (!fn) fail(`أمر غير معروف: ${cmd}. شوف --help.`);
+  fn(pos, flags);
+}
+
+try {
+  main();
+} catch (e) {
+  if (e && e.isUserError) { console.error('✖ ' + e.message); process.exit(1); }
+  console.error(e && e.stack ? e.stack : e);
+  process.exit(1);
+}
