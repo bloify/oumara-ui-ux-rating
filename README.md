@@ -314,6 +314,8 @@ node scripts/selftest.mjs
 
 بعد ما توافق، الإيجنت يكتب `config.json` (نموذج كامل في [`assets/config.example.json`](assets/config.example.json)) ويبدأ الشغل. كل حاجة بتتخزن في مشروعك تحت `.oumara/ui-rating/<slug>/`، والتقرير النهائي في `.oumara/ui-rating/<slug>/report/index.html`.
 
+**`.oumara/` عمره ما يترفع على git:** أول ما المجلس يتبني، `init` بيضيفه تلقائيًا في `.git/info/exclude` بتاع المشروع (من غير ما يلمس `.gitignore`)، والـ workers بيعملوا commits بمسارات محددة مش `git add -A`. وفي **آخر الشغل خالص** المهارة تسألك: «نمسح الصور والكاش اللي مش محتاجينها تاني؟» وتقولك الحجم والمكان والعدد قبل أي مسح — ومفيش حاجة بتتمسح غير بموافقتك، وصور التقرير النهائي بتفضل مكانها عشان التقرير يشتغل.
+
 ### أوضاع التشغيل
 
 | الوضع | القيمة في `config.json` | بيحصل إيه |
@@ -350,6 +352,8 @@ node scripts/council.mjs <command> [args]
 | `target <dir> [--round R]` | فحص الهدف والأرضية والـ blockers والـ gaps والـ behavior والسقف |
 | `status <dir>` | فين وقفت والخطوة الجاية |
 | `report <dir>` | بناء `report/index.html` ونسخ الصور |
+| `cleanup-info <dir>` | قراءة فقط: حجم/مكان/عدد الملفات المؤقتة القابلة للمسح + حجم صور التقرير |
+| `cleanup <dir> --scope temp\|evidence\|all --yes` | مسح الصور والكاش المؤقت بعد موافقتك الصريحة فقط |
 
 مثال تسلسل جولة واحدة (بعد الـ baseline):
 

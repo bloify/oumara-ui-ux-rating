@@ -139,6 +139,103 @@ function renderTemplate(str, map) {
   return str.replace(/\{\{([A-Z0-9_]+)\}\}/g, (m, k) => (k in map ? String(map[k]) : m));
 }
 
+// Find the git repo root containing `dir` (walks up). Handles .git dirs and worktree .git files.
+function findGitContext(dir) {
+  let cur = path.resolve(dir);
+  for (let i = 0; i < 12; i++) {
+    const g = pj(cur, '.git');
+    if (exists(g)) {
+      let gitDir = g;
+      try {
+        if (fs.statSync(g).isFile()) {
+          const txt = readText(g).trim();
+          const m = txt.match(/^gitdir:\s*(.+)$/i);
+          if (m) gitDir = path.resolve(cur, m[1].trim());
+        }
+      } catch { /* keep g */ }
+      return { root: cur, gitDir };
+    }
+    const parent = path.dirname(cur);
+    if (parent === cur) break;
+    cur = parent;
+  }
+  return null;
+}
+
+// Add a local exclude entry so nothing inside .oumara/ (council artifacts) is ever committed.
+function ensureOumaraGitExcluded(councilDir) {
+  const ctx = findGitContext(councilDir);
+  if (!ctx) return null;
+  const resolved = path.resolve(councilDir);
+  // Prefer the nearest ancestor segment named ".oumara" (the folder the owner never wants committed).
+  let targetDir = resolved;
+  const parts = resolved.split(path.sep);
+  const idx = parts.lastIndexOf('.oumara');
+  if (idx >= 0) targetDir = parts.slice(0, idx + 1).join(path.sep) || path.sep;
+  let rel = path.relative(ctx.root, targetDir).replace(/\\/g, '/');
+  if (!rel || rel.startsWith('..')) rel = path.relative(ctx.root, resolved).replace(/\\/g, '/');
+  const pattern = rel.endsWith('/') ? rel : rel + '/';
+  const infoDir = pj(ctx.gitDir, 'info');
+  const excludePath = pj(infoDir, 'exclude');
+  ensureDir(infoDir);
+  let txt = exists(excludePath) ? readText(excludePath) : '';
+  const lines = txt.split(/\r?\n/).map((l) => l.trim());
+  let added = false;
+  if (!lines.includes(pattern) && !lines.includes('.oumara/') && !lines.includes('.oumara')) {
+    if (txt && !txt.endsWith('\n')) txt += '\n';
+    txt += `\n# OUMARA UI & UX Rating — never commit rating artifacts\n${pattern}\n`;
+    fs.writeFileSync(excludePath, txt, 'utf8');
+    added = true;
+  }
+  return { gitRoot: ctx.root, excludePath, pattern, added };
+}
+
+function fmtBytes(n) {
+  const b = Number(n) || 0;
+  if (b < 1024) return `${b} B`;
+  if (b < 1024 * 1024) return `${(b / 1024).toFixed(1)} KB`;
+  if (b < 1024 * 1024 * 1024) return `${(b / (1024 * 1024)).toFixed(2)} MB`;
+  return `${(b / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+}
+
+function dirStats(p) {
+  let files = 0, bytes = 0;
+  if (!exists(p)) return { files, bytes };
+  const stack = [p];
+  while (stack.length) {
+    const cur = stack.pop();
+    let st;
+    try { st = fs.statSync(cur); } catch { continue; }
+    if (st.isDirectory()) {
+      let entries = [];
+      try { entries = fs.readdirSync(cur); } catch { /* ignore */ }
+      for (const e of entries) stack.push(pj(cur, e));
+    } else if (st.isFile()) { files++; bytes += st.size; }
+  }
+  return { files, bytes };
+}
+
+function cleanupPlan(dir) {
+  const tempPaths = [pj(dir, 'judging'), pj(dir, 'capture'), pj(dir, 'captures')].filter(exists);
+  const roundsDir = pj(dir, 'rounds');
+  const evidencePaths = exists(roundsDir)
+    ? fs.readdirSync(roundsDir).filter((r) => r.startsWith('round-')).map((r) => pj(roundsDir, r, 'evidence')).filter(exists)
+    : [];
+  const reportPaths = [pj(dir, 'report', 'assets')].filter(exists);
+  const sum = (paths) => { const t = { files: 0, bytes: 0 }; for (const p of paths) { const s = dirStats(p); t.files += s.files; t.bytes += s.bytes; } return t; };
+  const temp = sum(tempPaths), evidence = sum(evidencePaths), report = sum(reportPaths);
+  const mk = (label, paths, st, note) => ({ label, note, paths, files: st.files, bytes: st.bytes, human: fmtBytes(st.bytes) });
+  return {
+    dir,
+    categories: {
+      temp: mk('كاش مؤقت: حزم الحكام المعزولة (صور مكررة) ومجلدات التصوير المؤقتة', tempPaths, temp, 'مسحه آمن: مش بيأثر على الدرجات ولا التقرير النهائي'),
+      evidence: mk('صور الأدلة الأصلية المخزنة في الجولات (rounds/*/evidence)', evidencePaths, evidence, 'مسحها يخلي التقرير شغال زي ما هو، بس مش هتقدر تعيد التحكيم/المقارنة على الجولات القديمة من غير تصوير جديد'),
+      reportAssets: mk('صور التقرير النهائي (report/assets)', reportPaths, report, 'سيبها — لو مسحتها صور التقرير هتختفي'),
+    },
+    reclaimable: (() => { const t = { files: temp.files + evidence.files, bytes: temp.bytes + evidence.bytes }; return { files: t.files, bytes: t.bytes, human: fmtBytes(t.bytes) }; })(),
+  };
+}
+
 function readAsset(name) { return readText(pj(ASSETS_DIR, name)); }
 function readRef(name) { return readText(pj(REFS_DIR, name)); }
 
@@ -581,8 +678,10 @@ function cmdInit(pos, flags) {
   writeJson(pj(dir, 'state.json'), state);
   writeText(pj(dir, 'brief.md'), renderBrief(config));
   writeText(pj(dir, 'compare-brief.md'), renderCompareBrief(config));
+  const gitExclude = ensureOumaraGitExcluded(dir);
   console.log(JSON.stringify({
     ok: true, dir, slug: config.slug, runType: config.runType, panel: config.panel,
+    gitExclude: gitExclude || 'مش جوه git repo — مفيش exclude محتاج يتضاف',
     activeSeats: activeSeats(config).map((s) => ({ id: s.id, kind: s.kind, label: s.label, owns: s.owns, skills: s.skills, connector: s.connector })),
     next: config.runType === 'climb'
       ? 'صوّر الأدلة ثم: prepare <dir> 00 --evidence <evidenceDir>'
@@ -1565,6 +1664,43 @@ function isKept(state, round) {
   return !!(e && e.kept);
 }
 
+function cmdCleanupInfo(pos) {
+  const dir = path.resolve(pos[1] || '');
+  if (!pos[1]) fail('استخدم: council.mjs cleanup-info <councilDir>');
+  if (!exists(pj(dir, 'config.json'))) fail(`مفيش config.json في ${dir}.`);
+  const plan = cleanupPlan(dir);
+  console.log(JSON.stringify({
+    ok: true, ...plan,
+    question: 'في الآخر خالص: اسأل المستخدم: «نمسح الصور والملفات المؤقتة اللي مش محتاجينها تاني؟» واعرض عليه الحجم والمكان والعدد من الناتج ده. متمسحش حاجة غير بعد موافقته الصريحة (cleanup --scope temp|evidence|all --yes).',
+  }, null, 2));
+}
+
+function cmdCleanup(pos, flags) {
+  const dir = path.resolve(pos[1] || '');
+  if (!pos[1]) fail('استخدم: council.mjs cleanup <councilDir> --scope temp|evidence|all --yes');
+  if (!exists(pj(dir, 'config.json'))) fail(`مفيش config.json في ${dir}.`);
+  if (flags.yes !== true) fail('المسح محتاج موافقة صريحة من المستخدم: استخدم --yes بعد ما يسأل ويوافق. اعرض عليه cleanup-info الأول (الحجم/المكان/العدد).');
+  const scope = String(flags.scope || 'temp');
+  if (!['temp', 'evidence', 'all'].includes(scope)) fail('--scope لازم temp أو evidence أو all.');
+  const plan = cleanupPlan(dir);
+  const targets = [];
+  if (scope === 'temp' || scope === 'all') targets.push(...plan.categories.temp.paths);
+  if (scope === 'evidence' || scope === 'all') targets.push(...plan.categories.evidence.paths);
+  let removedFiles = 0, removedBytes = 0;
+  for (const t of targets) {
+    if (!exists(t)) continue;
+    const s = dirStats(t);
+    fs.rmSync(t, { recursive: true, force: true });
+    removedFiles += s.files; removedBytes += s.bytes;
+  }
+  const after = cleanupPlan(dir);
+  console.log(JSON.stringify({
+    ok: true, scope, removed: { paths: targets, files: removedFiles, bytes: removedBytes, human: fmtBytes(removedBytes) },
+    remaining: { reclaimable: after.reclaimable, reportAssetsKept: after.categories.reportAssets },
+    note: 'التقرير النهائي وصوره (report/assets) والملخصات والقرارات لسه موجودين.',
+  }, null, 2));
+}
+
 function cmdReport(pos) {
   const dir = path.resolve(pos[1] || '');
   if (!pos[1]) fail('استخدم: council.mjs report <councilDir>');
@@ -1591,6 +1727,7 @@ function escapeHtml(s) {
 const COMMANDS = {
   init: cmdInit, inventory: cmdInventory, prepare: cmdPrepare, measure: cmdMeasure, progress: cmdProgress, ingest: cmdIngest, noise: cmdNoise, diff: cmdDiff, decide: cmdDecide,
   behavior: cmdBehavior, dismiss: cmdDismiss, target: cmdTarget, status: cmdStatus, doctor: cmdDoctor, report: cmdReport,
+  'cleanup-info': cmdCleanupInfo, cleanup: cmdCleanup,
 };
 
 function main() {
@@ -1616,6 +1753,8 @@ function main() {
   target <dir> [--round R]                           فحص تحقق الهدف والأرضية والـ blockers
   status <dir>                                       حالة المجلس والخطوة الجاية
   report <dir>                                       توليد تقرير HTML (قبل/في النص/بعد + رسومات)
+  cleanup-info <dir>                                 (آخر خطوة) حجم/مكان/عدد الصور والكاش القابل للمسح
+  cleanup <dir> --scope temp|evidence|all --yes      مسح الملفات المؤقتة بعد موافقة المستخدم الصريحة فقط
 `);
     return;
   }
