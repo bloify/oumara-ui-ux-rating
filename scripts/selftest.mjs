@@ -1220,8 +1220,12 @@ function scenarioSuperQuick() {
 function scenarioPatternPatterns() {
   const refs = pj(HERE, '..', 'references');
   const lib = read(pj(refs, 'ui-pattern-library.json'));
-  assert(lib.schema === 'oumara-ui-rating/ui-pattern-library@1' && lib.version === '1.0.0', 'pattern library should expose schema + version');
-  assert(lib.patterns.length >= 300 && lib.categories.length >= 20, `pattern library should have >=300 patterns in >=20 categories (got ${lib.patterns.length}/${lib.categories.length})`);
+  assert(lib.schema === 'oumara-ui-rating/ui-pattern-library@1' && /^1\./.test(lib.version), 'pattern library should expose schema + version');
+  assert(lib.patterns.length >= 360 && lib.categories.length >= 24, `pattern library should have >=360 patterns in >=24 categories (got ${lib.patterns.length}/${lib.categories.length})`);
+  const sdkCat = lib.categories.find((c) => c.id === 'vercel-ui-sdk');
+  const sdkPatterns = lib.patterns.filter((p) => p.category === 'vercel-ui-sdk');
+  assert(sdkCat && sdkPatterns.length >= 35 && sdkPatterns.some((p) => p.id === 'popup-dismiss-contract') && sdkPatterns.some((p) => p.id === 'agent-readable-snapshot'), 'Vercel UI SDK category should add >=35 behavior/agent patterns');
+  assert(lib.sources.some((s) => String(s.url).includes('ui-sdk.dev')), 'pattern library sources should cite UI SDK (ui-sdk.dev)');
   const catIds = new Set(lib.categories.map((c) => c.id));
   const ids = new Set();
   let mustCount = 0;
@@ -1236,7 +1240,7 @@ function scenarioPatternPatterns() {
   for (const c of lib.categories) assert(lib.patterns.some((p) => p.category === c.id), `category ${c.id} has no patterns`);
   const topMd = fs.readFileSync(pj(refs, 'ui-patterns-top.md'), 'utf8');
   const fullMd = fs.readFileSync(pj(refs, 'ui-pattern-library.md'), 'utf8');
-  assert(topMd.includes(`(${mustCount} نمط حرج`) && fullMd.includes(lib.patterns[0].id) && fullMd.includes(lib.sources[0].url), 'generated pattern docs must be in sync with the JSON library (run pattern-library-doc.mjs)');
+  assert(topMd.includes(`(${mustCount} نمط حرج`) && fullMd.includes(lib.patterns[0].id) && fullMd.includes(lib.sources[0].url) && fullMd.includes('## ') && fullMd.includes(sdkPatterns[0].id), 'generated pattern docs must be in sync with the JSON library (run pattern-library-doc.mjs)');
   ok(`pattern library: ${lib.patterns.length} patterns / ${lib.categories.length} categories / ${mustCount} must — unique ids, required fields, rubric mapping, docs in sync`);
 
   // Flow: pattern library in skill + overall packages → patternGaps → ingest → patterns command → approvals → fixbrief
@@ -1296,6 +1300,103 @@ function scenarioPatternPatterns() {
   ok('patternGaps flow: library in judge packages → inline overall feedback → summary aggregation → patterns approvals → fixbrief worker/Lead injection');
 }
 
+// ===========================================================================
+// Scenario 7 — legacy Rubric 2.0 council upgraded in place (migrate + overall backfill)
+// ===========================================================================
+function makeLegacyCouncil(slug) {
+  const proj = makeProject('shop-' + slug);
+  const evSrc = makeEvidence('leg-' + slug, [[30, 90, 140], [70, 110, 150]]);
+  const dir = pj(tmp, 'councils', slug);
+  const oldKeys = ['hierarchy', 'layout', 'typography', 'color_theme', 'consistency', 'behavior', 'affordance', 'copy_rtl', 'a11y', 'responsive'];
+  const seat = { id: 'craft', kind: 'skill', label: 'Craft', connector: 'subagent', skills: ['ui-polish'], owns: [...oldKeys] };
+  const cfg = quickConfig(proj, { slug, title: 'مجلس قديم 2.0', runType: 'climb', panel: 'skill', mode: 'deep', seats: [seat] });
+  delete cfg.indicatorsPerJudge; delete cfg.superQuickJudges; delete cfg.superQuickSkills;
+  write(pj(dir, 'config.json'), cfg);
+  write(pj(dir, 'state.json'), {
+    schema: 'oumara-ui-rating/state@1', slug, rubricVersion: '2.0', createdAt: '2026-12-16T00:00:00.000Z', updatedAt: '2026-12-16T00:00:00.000Z',
+    runType: 'climb', panel: 'skill', mode: 'deep', noise: 1, keptRound: '00',
+    rounds: [
+      { round: '00', role: 'baseline', decided: false, kept: true, complete: true, headline: 7.5, pending: [] },
+      { round: '00b', role: 'baseline-check', decided: false, kept: false, complete: true, headline: 7.5, pending: [] },
+    ],
+    consecutiveLosses: 0, dismissedBlockers: [], dismissedGateFindings: [], status: 'active',
+  });
+  const mkRound = (rid, role, scores) => {
+    const rd = pj(dir, 'rounds', `round-${rid}`);
+    fs.mkdirSync(pj(rd, 'evidence'), { recursive: true });
+    fs.cpSync(evSrc, pj(rd, 'evidence'), { recursive: true });
+    write(pj(rd, 'round.json'), { schema: 'oumara-ui-rating/round@1', round: rid, role, evidenceHashes: [], fileMap: {}, packages: {}, seats: [seat.id] });
+    const criteria = {}, ind = {};
+    for (const k of oldKeys) {
+      const v = scores[k] ?? 7.5;
+      criteria[k] = v;
+      ind[k] = { key: k, name: k, mean: v, min: v, max: v, spread: 0, bySeat: [{ seat: 'craft', kind: 'skill', label: 'Craft', score: v }], panels: { image: null, skill: v } };
+    }
+    write(pj(rd, 'summary.json'), {
+      schema: 'oumara-ui-rating/summary@1', round: rid, role, mode: 'deep', complete: true, pending: [],
+      computedAt: '2026-12-16T00:00:00.000Z', headline: 7.5,
+      panels: { image: null, skill: { mean: 7.5, covered: oldKeys, seats: ['craft'] } },
+      indicators: ind,
+      seats: [{ id: 'craft', kind: 'skill', label: 'Craft', model: '', maker: '', skills: ['ui-polish'], owns: oldKeys, overall: 7.5, criteria }],
+      blockers: [{ seat: 'craft', seatLabel: 'Craft', kind: 'skill', criterion: 'hierarchy', title: 'عنوان قديم', where: 'src/App.vue:1', why: 'سبب قديم' }],
+      gaps: [], compare: null,
+    });
+    const detScores = {};
+    for (const k of oldKeys) {
+      detScores[k] = { score: scores[k] ?? 7.5, note: k === 'hierarchy' ? 'ملاحظة الهيراركية القديمة' : `ملاحظة ${k}`, suggestion: `اقتراح ${k}`, evidence: ['f01.png'], confidence: 'high' };
+    }
+    write(pj(rd, 'judges', 'craft.json'), {
+      schema: 'oumara-ui-rating/judge-score@1', seat: 'craft', scores: detScores, verdict: 'حكم قديم', topFixes: ['إصلاح قديم'],
+      blockers: [], gaps: [], impeccable: { ...QUICK_IMPECCABLE, findings: [] },
+    });
+  };
+  mkRound('00', 'baseline', { hierarchy: 7.0, layout: 7.0 });
+  mkRound('00b', 'baseline-check', { hierarchy: 7.5, layout: 7.0 });
+  return dir;
+}
+function scenarioLegacyMigration() {
+  const dir = makeLegacyCouncil('legacy-deep');
+  const st0 = cli(['status', dir]);
+  assert(st0.legacy === true && st0.legacyRubric === '2.0' && st0.stage === 'legacy-upgrade-needed' && /migrate/.test(st0.next), 'legacy council status should not fail; should report legacy-upgrade-needed with migrate next step');
+  const repFail = cli(['report', dir], true);
+  assert(/migrate/.test(repFail.err), 'write/build commands should point to migrate for a legacy council');
+  const m1 = cli(['migrate', dir]);
+  assert(m1.ok === true && m1.migrated === false && m1.stage === 'backfill-pending' && m1.tasks.length === 2 && m1.pendingTasks.length === 2, 'first migrate should upgrade config/state backups and prepare overall backfill tasks per legacy round');
+  assert(fs.existsSync(pj(dir, 'config.pre-v3.json')) && fs.existsSync(pj(dir, 'state.pre-v3.json')), 'migrate must write config.pre-v3.json and state.pre-v3.json backups');
+  const cfgAfter = read(pj(dir, 'config.json'));
+  assert(cfgAfter.overallJudges === 1 && !cfgAfter.seats[0].owns.includes('hierarchy') && cfgAfter.seats[0].owns.includes('layout'), 'migrated config should drop hierarchy, keep merged layout and add default overallJudges');
+  const t00 = m1.tasks.find((t) => t.round === '00'), t00b = m1.tasks.find((t) => t.round === '00b');
+  const taskText = fs.readFileSync(t00.task, 'utf8');
+  assert(!/\{\{[A-Z_]+\}\}/.test(taskText) && taskText.includes('inline') && taskText.includes('ملاحظة الهيراركية القديمة') && taskText.includes('ui-patterns-top'), 'migration backfill task must be self-contained with inline old notes + pattern library');
+  write(t00.output, overallResult('ov-1', 7.5, { patternGaps: [{ patternId: 'theme-toggle', title: 'مبدل الثيم وسط المحتوى', status: 'misplaced', where: 'f01.png', why: 'مش في الهيدر', suggestion: 'انقله للهيدر', impact: 'x', severity: 'P1', indicator: 'affordance' }] }));
+  const mStill = cli(['migrate', dir]);
+  assert(mStill.migrated === false && mStill.pendingTasks.length === 1 && mStill.pendingTasks[0].round === '00b', 'migrate should stay pending until every legacy round has valid overall backfill results');
+  write(t00b.output, overallResult('ov-1', 8.0));
+  const m2 = cli(['migrate', dir]);
+  assert(m2.ok === true && m2.migrated === true && m2.rounds.length === 2 && m2.migration.status === 'completed' && m2.noise >= 1 && m2.noise === read(pj(dir, 'noise.json')).noise, 'second migrate should finalize normalized summaries + new noise');
+  const stState = read(pj(dir, 'state.json'));
+  assert(stState.rubricVersion === '3.0' && stState.migration.status === 'completed' && stState.keptRound === '00', 'migrated state should be Rubric 3.0 with completed migration metadata');
+  const s3 = read(pj(dir, 'rounds', 'round-00', 'summary-v3.json'));
+  assert(s3.legacy === true && s3.legacyRubric === '2.0' && s3.indicators.overall_look.mean === 7.5 && typeof s3.indicators.layout.mean === 'number' && s3.seats.some((s) => s.kind === 'overall') && s3.blockers.some((b) => b.criterion === 'layout' && b.title === 'عنوان قديم'), 'normalized legacy summary should merge hierarchy+layout, map blockers, and include backfilled overall_look seat/indicator');
+  const raw00 = read(pj(dir, 'rounds', 'round-00', 'summary.json'));
+  assert(raw00.indicators.hierarchy && typeof raw00.indicators.hierarchy.mean === 'number', 'raw summary.json must stay untouched (hierarchy still present)');
+  const pats = cli(['patterns', dir, '00']);
+  assert(pats.counts.total === 1 && pats.proposals[0].patternId === 'theme-toggle', 'patterns command should pick up patternGaps from backfilled overall judges');
+  cli(['patterns', dir, '00', '--approve', pats.proposals[0].id, '--note', 'موافق']);
+  const st1 = cli(['status', dir]);
+  assert(st1.legacy !== true && st1.stage === 'next-round' && st1.noise === m2.noise, 'migrated council status should continue normally from next-round');
+  cli(['report', dir, '--no-auto-open']);
+  const rdata = read(pj(dir, 'report', 'report-data.json'));
+  const r0 = rdata.rounds.find((r) => r.round === '00');
+  assert(r0 && r0.legacy === true && r0.details.craft.scores.layout && !r0.details.craft.scores.hierarchy && r0.details['ov-1'] && r0.summary.indicators.overall_look.mean === 7.5 && rdata.meta.rubricVersion === '3.0', 'report should render legacy rounds with merged layout detail + backfilled overall judge');
+  const fb = cli(['fixbrief', dir, '00', '--worker', 'W', '--criteria', 'layout,affordance', '--no-commits']);
+  const fbt = fs.readFileSync(fb.promptFile, 'utf8');
+  assert(fbt.includes('ملاحظة الهيراركية القديمة') && fbt.includes('مبدل الثيم وسط المحتوى'), 'fixbrief on a migrated round should merge legacy hierarchy notes into layout and include approved-pattern context');
+  const again = cli(['migrate', dir]);
+  assert(again.ok === true && again.alreadyMigrated === true, 'migrate should be idempotent on an already migrated council');
+  ok('legacy council migration: legacy status → migrate backups + backfill tasks → overall backfill → normalized summary-v3 (merged layout + overall_look) → new noise → patterns/status/report/fixbrief + idempotent');
+}
+
 // ---------- driver ----------
 try {
   tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'oumara-rating-selftest-'));
@@ -1311,6 +1412,7 @@ try {
   scenarioQuickMode();
   scenarioSuperQuick();
   scenarioPatternPatterns();
+  scenarioLegacyMigration();
   console.log(`\nSELFTEST PASSED (${checks} checks)`);
 } catch (e) {
   console.error(`\nSELFTEST FAILED: ${e && e.message ? e.message : String(e)}`);

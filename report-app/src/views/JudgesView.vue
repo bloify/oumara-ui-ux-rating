@@ -32,8 +32,9 @@ const round = computed(() => data.rounds.find((r) => r.round === selectedRound.v
 const critMap = computed(() => Object.fromEntries(data.criteria.map((c) => [c.key, c])) as Record<string, Criterion>)
 
 const seats = computed<Seat[]>(() => {
-  if (!dual || panel.value === "all") return data.seats
-  return data.seats.filter((s) => s.kind === panel.value)
+  const base = round.value?.legacySeats?.length ? round.value.legacySeats : data.seats
+  if (!dual || panel.value === "all") return base
+  return base.filter((s) => s.kind === panel.value)
 })
 
 watch(roundIds, (ids) => {

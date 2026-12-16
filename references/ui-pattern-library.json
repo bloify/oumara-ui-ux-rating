@@ -1,8 +1,8 @@
 {
   "schema": "oumara-ui-rating/ui-pattern-library@1",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "updatedAt": "2026-12-16",
-  "description": "مكتبة أنماط وعناصر واجهات المستخدم الحديثة: الأماكن المتعارف عليها والسلوكيات القياسية للاستخدام في تحليل الصور والكود واقتراح النواقص ضمن جولات OUMARA UI & UX Rating.",
+  "description": "مكتبة أنماط وعناصر واجهات المستخدم الحديثة (بما فيها أنماط UI SDK من Vercel Labs): الأماكن المتعارف عليها والسلوكيات القياسية للاستخدام في تحليل الصور والكود واقتراح النواقص ضمن جولات OUMARA UI & UX Rating.",
   "howToExtend": "ضيف عنصر جديد في مصفوفة patterns بنفس الحقول: id فريد (kebab-case)، nameAr، nameEn، category موجود، usage، expectedPlacement، expectedBehavior، criticality (must|standard|optional)، indicators (من مؤشرات الروبرك)، commonMistakes، verification. ثم شغّل scripts/pattern-library-doc.mjs لتحديث references/ui-pattern-library.md وتحقّق عبر selftest.",
   "sources": [
     {
@@ -44,6 +44,30 @@
     {
       "title": "Microsoft Fluent 2 — Design System",
       "url": "https://fluent2.microsoft.design/"
+    },
+    {
+      "title": "UI SDK — Introducing UI SDK (Vercel Labs, 2026-11-12)",
+      "url": "https://ui-sdk.dev/docs/core/changelog/introducing-ui-sdk"
+    },
+    {
+      "title": "UI SDK Docs — Components (55 unstyled components)",
+      "url": "https://ui-sdk.dev/docs/components"
+    },
+    {
+      "title": "UI SDK Docs — Popups (top layer, placement, dismissal, focus)",
+      "url": "https://ui-sdk.dev/docs/react/popups"
+    },
+    {
+      "title": "UI SDK Docs — Styling and Animation (data-slot, state attrs, enter/exit)",
+      "url": "https://ui-sdk.dev/docs/react/styling-and-animation"
+    },
+    {
+      "title": "UI SDK Docs — Built for Agents (createAgent snapshot/act, WebMCP)",
+      "url": "https://ui-sdk.dev/docs/agents"
+    },
+    {
+      "title": "GitHub — vercel-labs/ui",
+      "url": "https://github.com/vercel-labs/ui"
     }
   ],
   "categories": [
@@ -298,6 +322,17 @@
         "behavior",
         "a11y",
         "copy_rtl"
+      ]
+    },
+    {
+      "id": "vercel-ui-sdk",
+      "nameAr": "أنماط UI SDK (Vercel) — سلوكيات جاهزة للوكلاء",
+      "nameEn": "Vercel UI SDK patterns — agent-ready behaviors",
+      "description": "أنماط سلوكية مقتبسة من UI SDK من Vercel Labs (إطلاق 12 نوفمبر 2026): مجموعة سلوكيات قابلة للتركيب (تركيز متنقل، Popup، اختيار، سحب، تحجيم، Virtualizer، Viewport) + 55 مكوّن بلا ستايل + جسر وكلاء (createAgent/WebMCP) + عقود تنسيق data-slot وسمات الحالة. اتضافت كأنماط قياسية/اختيارية لأنها لسه Beta، والأساسيات السلوكية منها (إغلاق الطبقات، إرجاع التركيز، Roving focus) متعارف عليها وأصبحت إلزامية.",
+      "defaultIndicators": [
+        "behavior",
+        "affordance",
+        "a11y"
       ]
     }
   ],
@@ -7162,6 +7197,809 @@
       ],
       "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: عند تجاوز عدد المحاولات؛ السلوك المتوقع: نص واضح بمدة الانتظار مع تعطيل الإجراء مؤقتًا",
       "rtlNotes": "استخدم خصائص منطقية (start/end) واعكس الاتجاه والأيقونات الاتجاهية فقط حسب RTL."
+    },
+    {
+      "id": "roving-focus-group",
+      "nameAr": "مجموعة تركيز متنقل (Roving focus)",
+      "nameEn": "Roving focus group",
+      "category": "vercel-ui-sdk",
+      "usage": "التنقل بالأسهم داخل مجموعة عناصر (شريط أدوات، تبويبات، قوائم، راديو، شريط قوائم)",
+      "expectedPlacement": "المجموعة نفسها داخل التوجل/الجداول/المحتوى، عنصر واحد فقط قابل للتركيز بـ Tab",
+      "expectedBehavior": "عنصر واحد في المجموعة يأخد Tab stop والباقي يوصلهم بأسهم الاتجاه + Home/End، مع تخطي المعطّل ومحاذاة RTL للأسهم",
+      "criticality": "must",
+      "indicators": [
+        "behavior",
+        "affordance",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "كل عنصر داخل المجموعة Tab stop فيطول التنقل",
+        "الأسهم مش بتشتغل أو معكوسة في RTL",
+        "عناصر disabled بتاخد تركيز"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: المجموعة نفسها داخل التوجل/الجداول/المحتوى، عنصر واحد فقط قابل للتركيز بـ Tab؛ السلوك المتوقع: عنصر واحد في المجموعة يأخد Tab stop والباقي يوصلهم بأسهم الاتجاه + Home/End، مع تخطي المعطّل ومحاذاة RTL للأسهم",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) وside/align منطقية؛ تنقل الأسهم والأيقونات الاتجاهية ينعكس في RTL مع بقاء الأرقام/الأكواد LTR."
+    },
+    {
+      "id": "typeahead-selection",
+      "nameAr": "الاختيار بالكتابة التدريجية (Typeahead)",
+      "nameEn": "Typeahead selection",
+      "category": "vercel-ui-sdk",
+      "usage": "القفز لعنصر بالكتابة داخل قائمة/منيو/Select/Combobox",
+      "expectedPlacement": "داخل أي قائمة طويلة نسبيًا (خيارات، مدن، دول، أوامر)",
+      "expectedBehavior": "كتابة أول حروف اسم العنصر تنقل التركيز/الاختيار عليه خلال مهلة قصيرة، مع إعادة تعيين الـ buffer والتفاف البحث",
+      "criticality": "standard",
+      "indicators": [
+        "behavior",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "قائمة طويلة بلا بحث بالكتابة",
+        "حروف عربية لا تطابق العناصر",
+        "الكتابة تحرك مؤشر البحث العام بدل القائمة"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: داخل أي قائمة طويلة نسبيًا (خيارات، مدن، دول، أوامر)؛ السلوك المتوقع: كتابة أول حروف اسم العنصر تنقل التركيز/الاختيار عليه خلال مهلة قصيرة، مع إعادة تعيين الـ buffer والتفاف البحث",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) وside/align منطقية؛ تنقل الأسهم والأيقونات الاتجاهية ينعكس في RTL مع بقاء الأرقام/الأكواد LTR."
+    },
+    {
+      "id": "anchored-popup-placement",
+      "nameAr": "تثبيت الطبقة بمسببها مع انقلاب ذكي",
+      "nameEn": "Anchored popup placement",
+      "category": "vercel-ui-sdk",
+      "usage": "قائمة/Select/Popover/Tooltip تفتح ملاصقة للزر اللي فتحها",
+      "expectedPlacement": "تحت/فوق/جانب الـ trigger مع محاذاة start/center/end ومسافة sideOffset، وتنقلب تلقائيًا قرب حواف الشاشة",
+      "expectedBehavior": "تفتح بجانب المسبب مش في وسط الشاشة، تنقلب/تنزاح تلقائيًا لو مفيش مساحة، وتحترم collisionPadding وحواف RTL",
+      "criticality": "standard",
+      "indicators": [
+        "behavior",
+        "layout",
+        "affordance"
+      ],
+      "commonMistakes": [
+        "القائمة تظهر وسط الشاشة بعيد عن الزر",
+        "تخرج عن الشاشة عند الحواف",
+        "تغطي زر الفتح أو عناصر مهمة"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: تحت/فوق/جانب الـ trigger مع محاذاة start/center/end ومسافة sideOffset، وتنقلب تلقائيًا قرب حواف الشاشة؛ السلوك المتوقع: تفتح بجانب المسبب مش في وسط الشاشة، تنقلب/تنزاح تلقائيًا لو مفيش مساحة، وتحترم collisionPadding وحواف RTL",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) وside/align منطقية؛ تنقل الأسهم والأيقونات الاتجاهية ينعكس في RTL مع بقاء الأرقام/الأكواد LTR."
+    },
+    {
+      "id": "popup-dismiss-contract",
+      "nameAr": "عقد إغلاق الطبقات (Escape/خارجي/سحب)",
+      "nameEn": "Popup dismissal contract",
+      "category": "vercel-ui-sdk",
+      "usage": "إغلاق القوائم والطبقات بطرق متوقعة",
+      "expectedPlacement": "أي Popover/Menu/Select/Dialog/Drawer/Sheet",
+      "expectedBehavior": "Escape والنقر خارجها ومغادرة التركيز (وزر الإغلاق/Close) يقفلوا الطبقة العادية؛ dismissible:false لسه ممكن يقفل من الزر أو الـ trigger، وEscape داخل حقل يستهلكه الحقل أولًا",
+      "criticality": "must",
+      "indicators": [
+        "behavior",
+        "affordance",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "القائمة مفتوحة ومفيش طريقة إغلاق غير الخروج من الصفحة",
+        "Escape يقفل الصفحة كلها",
+        "النقر برّه يقفل نموذج فيه بيانات بلا تحذير"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: أي Popover/Menu/Select/Dialog/Drawer/Sheet؛ السلوك المتوقع: Escape والنقر خارجها ومغادرة التركيز (وزر الإغلاق/Close) يقفلوا الطبقة العادية؛ dismissible:false لسه ممكن يقفل من الزر أو الـ trigger، وEscape داخل حقل يستهلكه الحقل أولًا",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) وside/align منطقية؛ تنقل الأسهم والأيقونات الاتجاهية ينعكس في RTL مع بقاء الأرقام/الأكواد LTR."
+    },
+    {
+      "id": "popup-focus-return",
+      "nameAr": "إرجاع التركيز للمسبب بعد الإغلاق",
+      "nameEn": "Focus return on close",
+      "category": "vercel-ui-sdk",
+      "usage": "إدارة التركيز عند فتح/قفل الطبقات",
+      "expectedPlacement": "أي طبقة تُفتح من زر أو أمر: أول تركيز يروح للحوار/العنصر المناسب، وعند الإغلاق يرجع للزر المسبب",
+      "expectedBehavior": "التركيز يدخل المحتوى (initialFocus) حسب نوع الفتح، ولو الطبقة اتقفلت والتركيز جواها يرجع للـ trigger، ولو الـ trigger اتشال يرجع للعنصر السابق أو أقرب عنصر بعده",
+      "criticality": "must",
+      "indicators": [
+        "behavior",
+        "a11y",
+        "affordance"
+      ],
+      "commonMistakes": [
+        "التركيز يفضل ضايع في الصفحة بعد غلق الحوار",
+        "التركيز يهرب للخلفية أثناء الحوار",
+        "فتح الحوار من اللمس يفتح كيبورد افتراضي بلا داعٍ"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: أي طبقة تُفتح من زر أو أمر: أول تركيز يروح للحوار/العنصر المناسب، وعند الإغلاق يرجع للزر المسبب؛ السلوك المتوقع: التركيز يدخل المحتوى (initialFocus) حسب نوع الفتح، ولو الطبقة اتقفلت والتركيز جواها يرجع للـ trigger، ولو الـ trigger اتشال يرجع للعنصر السابق أو أقرب عنصر بعده",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) وside/align منطقية؛ تنقل الأسهم والأيقونات الاتجاهية ينعكس في RTL مع بقاء الأرقام/الأكواد LTR."
+    },
+    {
+      "id": "modal-inert-scroll-lock",
+      "nameAr": "تعطيل الخلفية وقفل التمرير في المودال",
+      "nameEn": "Modal inert & scroll lock",
+      "category": "vercel-ui-sdk",
+      "usage": "حماية المهام المودالية من التفاعل مع الخلفية",
+      "expectedPlacement": "أي Dialog مودال/Alert Dialog/Drawer مودال؛ أما Popover غير المودال فيسمح بالوصول لباقي الصفحة",
+      "expectedBehavior": "الخلفية تبقى inert ومفيش تمرير خلف الطبقة، وTab يفضل محبوس جواها (focus trap)؛ غير المودال لا يحبس التركيز لكن يقفل لو التركيز خرج",
+      "criticality": "must",
+      "indicators": [
+        "behavior",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "الصفحة خلف المودال بتتمرر",
+        "التركيز يقفز لعناصر خلف المودال",
+        "المودال غير المودال بيتصرف كـ modal بلا سبب"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: أي Dialog مودال/Alert Dialog/Drawer مودال؛ أما Popover غير المودال فيسمح بالوصول لباقي الصفحة؛ السلوك المتوقع: الخلفية تبقى inert ومفيش تمرير خلف الطبقة، وTab يفضل محبوس جواها (focus trap)؛ غير المودال لا يحبس التركيز لكن يقفل لو التركيز خرج",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) وside/align منطقية؛ تنقل الأسهم والأيقونات الاتجاهية ينعكس في RTL مع بقاء الأرقام/الأكواد LTR."
+    },
+    {
+      "id": "responsive-sheet-presentation",
+      "nameAr": "الطبقة تتحول Sheet على الموبايل",
+      "nameEn": "Adaptive sheet presentation",
+      "category": "vercel-ui-sdk",
+      "usage": "نفس القائمة/الحوار يتعرض على الموبايل كـ Bottom Sheet مريح للمس",
+      "expectedPlacement": "Popover/Menu/Select/Combobox/Dialog: على الشاشات الصغيرة تتحول لـ Sheet سفلية لملى الشاشة من أسفل، وتظل Popup عادي على الديسكتوب",
+      "expectedBehavior": "presentation=\"auto\" أو Sheet صريحة على اللمس؛ الـ Sheet تحترم ارتفاعها المتاح فوق الكيبورد وتقفل بالسحب/زر الإغلاق/Escape",
+      "criticality": "standard",
+      "indicators": [
+        "responsive",
+        "behavior",
+        "affordance"
+      ],
+      "commonMistakes": [
+        "قائمة منسدلة ضيقة صعب الضغط عليها بالموبايل",
+        "الـ Sheet تغطي الشاشة بدون زر إغلاق",
+        "لوحة المفاتيح تغطي زر الإغلاق أو الإجراء"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: Popover/Menu/Select/Combobox/Dialog: على الشاشات الصغيرة تتحول لـ Sheet سفلية لملى الشاشة من أسفل، وتظل Popup عادي على الديسكتوب؛ السلوك المتوقع: presentation=\"auto\" أو Sheet صريحة على اللمس؛ الـ Sheet تحترم ارتفاعها المتاح فوق الكيبورد وتقفل بالسحب/زر الإغلاق/Escape",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) وside/align منطقية؛ تنقل الأسهم والأيقونات الاتجاهية ينعكس في RTL مع بقاء الأرقام/الأكواد LTR."
+    },
+    {
+      "id": "top-layer-overlays",
+      "nameAr": "طبقات فوق كل حاجة (Top layer) بدون حروب z-index",
+      "nameEn": "Top-layer overlays",
+      "category": "vercel-ui-sdk",
+      "usage": "ضمان ظهور الـ Popovers/Toasts فوق الهيدر الثابت والمودالات",
+      "expectedPlacement": "المحتوى المفتوح للطبقات يُرفع لطبقة المتصفح العليا (popover)؛ التوستات ومكونات خارجية فوق المودالات تتحط في طبقة ثابتة فوقها",
+      "expectedBehavior": "لا تعتمد على z-index عشوائي؛ التوست/الإشعار يظهر فوق المودال، ونقر أزراره يشتغل بدون غلق المودال",
+      "criticality": "standard",
+      "indicators": [
+        "layout",
+        "behavior",
+        "consistency"
+      ],
+      "commonMistakes": [
+        "قائمة تختفي تحت الهيدر الثابت",
+        "التوست يظهر خلف المودال",
+        "تفاعل نقر التوست يقفل المودال"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: المحتوى المفتوح للطبقات يُرفع لطبقة المتصفح العليا (popover)؛ التوستات ومكونات خارجية فوق المودالات تتحط في طبقة ثابتة فوقها؛ السلوك المتوقع: لا تعتمد على z-index عشوائي؛ التوست/الإشعار يظهر فوق المودال، ونقر أزراره يشتغل بدون غلق المودال",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) وside/align منطقية؛ تنقل الأسهم والأيقونات الاتجاهية ينعكس في RTL مع بقاء الأرقام/الأكواد LTR."
+    },
+    {
+      "id": "popup-enter-exit-lifecycle",
+      "nameAr": "حياة الدخول والخروج للطبقة (Starting/Ending style)",
+      "nameEn": "Enter/exit animation lifecycle",
+      "category": "vercel-ui-sdk",
+      "usage": "حركة دخول وخروج ناعمة للقوائم والحوارات مع بقاء العنصر أثناء الخروج",
+      "expectedPlacement": "على محتوى الطبقة وقت الفتح/الإغلاق فقط (data-starting-style / data-ending-style / data-open)",
+      "expectedBehavior": "الفتح يبدأ من state غير مرئي ثم للنهائي؛ الإغلاق يتمرر بـ data-ending-style ويبقى العنصر موجود لحد ما الحركة تخلص (keepMounted لو محتاج) مع onOpenChangeComplete؛ الحركة سريعة 150–250ms",
+      "criticality": "standard",
+      "indicators": [
+        "behavior",
+        "consistency"
+      ],
+      "commonMistakes": [
+        "استخدام data-closed كأنه بيحفظ حركة الخروج",
+        "قفز الظهور/الاختفاء في أول فريم",
+        "حركة بطيئة >400ms للفتح/الإغلاق"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: على محتوى الطبقة وقت الفتح/الإغلاق فقط (data-starting-style / data-ending-style / data-open)؛ السلوك المتوقع: الفتح يبدأ من state غير مرئي ثم للنهائي؛ الإغلاق يتمرر بـ data-ending-style ويبقى العنصر موجود لحد ما الحركة تخلص (keepMounted لو محتاج) مع onOpenChangeComplete؛ الحركة سريعة 150–250ms",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) وside/align منطقية؛ تنقل الأسهم والأيقونات الاتجاهية ينعكس في RTL مع بقاء الأرقام/الأكواد LTR."
+    },
+    {
+      "id": "data-slot-styling-contract",
+      "nameAr": "عقد تنسيق data-slot للأجزاء",
+      "nameEn": "data-slot styling contract",
+      "category": "vercel-ui-sdk",
+      "usage": "تنسيق مكونات UI SDK عبر سمات ثابتة لكل جزء بدل كلاسات عشوائية",
+      "expectedPlacement": "على كل جزء DOM من المكوّن (trigger/content/item/list/close...) كسمة data-slot ثابتة زي select-item أو dialog-content",
+      "expectedBehavior": "التنسيق يستهدف [data-slot=\"...\"] أو variants في Tailwind؛ الأجزاء لها أسماء ثابتة وواضحة وموحدة عبر المكونات",
+      "criticality": "standard",
+      "indicators": [
+        "consistency",
+        "overall_look"
+      ],
+      "commonMistakes": [
+        "كلاس عشوائي لكل جزء وتكرار أنماط متضاربة",
+        "تنسيق بالـ id المولّد بدل data-slot",
+        "أجزاء ليها أسماء مختلفة بين شاشات"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: على كل جزء DOM من المكوّن (trigger/content/item/list/close...) كسمة data-slot ثابتة زي select-item أو dialog-content؛ السلوك المتوقع: التنسيق يستهدف [data-slot=\"...\"] أو variants في Tailwind؛ الأجزاء لها أسماء ثابتة وواضحة وموحدة عبر المكونات",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) وside/align منطقية؛ تنقل الأسهم والأيقونات الاتجاهية ينعكس في RTL مع بقاء الأرقام/الأكواد LTR."
+    },
+    {
+      "id": "state-attribute-styling",
+      "nameAr": "سمات الحالة للتنسيق والاختبار",
+      "nameEn": "State attribute hooks",
+      "category": "vercel-ui-sdk",
+      "usage": "إظهار كل حالات المكوّن (فتح/ضغط/اختيار/إبراز/تعطيل/نسخ) من غير كلاسات يدوية",
+      "expectedPlacement": "على أجزاء المكوّن: data-open, data-pressed, data-selected, data-highlighted, data-disabled, data-copied, data-filled, data-partial, data-side, data-orientation",
+      "expectedBehavior": "سمات الحالة موجودة/غايبة أو بقيمة واضحة، والتنسيق والأيقونات تتبدل حسبها (مثلاً data-copied يبدل أيقونة النسخ لصح مع مؤشر aria)",
+      "criticality": "standard",
+      "indicators": [
+        "consistency",
+        "behavior",
+        "affordance"
+      ],
+      "commonMistakes": [
+        "الحالة النشطة/الاختيار غير ظاهرة بصريًا",
+        "تنسيق يعتمد على كلاسات محسوبة يدويًا",
+        "data-disabled موجود لكن العنصر شكله قابل للضغط"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: على أجزاء المكوّن: data-open, data-pressed, data-selected, data-highlighted, data-disabled, data-copied, data-filled, data-partial, data-side, data-orientation؛ السلوك المتوقع: سمات الحالة موجودة/غايبة أو بقيمة واضحة، والتنسيق والأيقونات تتبدل حسبها (مثلاً data-copied يبدل أيقونة النسخ لصح مع مؤشر aria)",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) وside/align منطقية؛ تنقل الأسهم والأيقونات الاتجاهية ينعكس في RTL مع بقاء الأرقام/الأكواد LTR."
+    },
+    {
+      "id": "css-variable-part-measurement",
+      "nameAr": "متغيرات CSS للقياسات الديناميكية للأجزاء",
+      "nameEn": "CSS variable hooks for dynamic parts",
+      "category": "vercel-ui-sdk",
+      "usage": "قياسات زي عرض الـ trigger أو الارتفاع المتاح أو نسبة امتلاء النجوم",
+      "expectedPlacement": "متغيرات تُضبط على عنصر الجزء: --anchor-width لعرض الطبقة بنفس عرض الـ trigger، --available-height للارتفاع المتاح، --rating-fill لامتلاء الجزء، --color-picker-color للون الحالي",
+      "expectedBehavior": "الجزء يستخدم المتغير كقيمة تلقائية فيتظبط مع الحجم/الكيبورد/الشاشة بدون JS إضافي",
+      "criticality": "optional",
+      "indicators": [
+        "layout",
+        "consistency",
+        "behavior"
+      ],
+      "commonMistakes": [
+        "قائمة أضيق/أعرض من الزر بلا داع",
+        "نسبة امتلاء النجوم مقصوصة يدويًا",
+        "الارتفاع المتاح مهمل فتغطيها الكيبورد"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: متغيرات تُضبط على عنصر الجزء: --anchor-width لعرض الطبقة بنفس عرض الـ trigger، --available-height للارتفاع المتاح، --rating-fill لامتلاء الجزء، --color-picker-color للون الحالي؛ السلوك المتوقع: الجزء يستخدم المتغير كقيمة تلقائية فيتظبط مع الحجم/الكيبورد/الشاشة بدون JS إضافي",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) وside/align منطقية؛ تنقل الأسهم والأيقونات الاتجاهية ينعكس في RTL مع بقاء الأرقام/الأكواد LTR."
+    },
+    {
+      "id": "agent-readable-snapshot",
+      "nameAr": "لقطة واجهة قابلة للقراءة للوكلاء",
+      "nameEn": "Agent-readable interface snapshot",
+      "category": "vercel-ui-sdk",
+      "usage": "تمكين الوكلاء/الأتمتة من قراءة المكونات وقيمها والإجراءات المتاحة بدون صور",
+      "expectedPlacement": "على الصفحات المخصصة للوكلاء أو فيها جسر createAgent؛ كل عنصر تحكم معروض بـ component + label + value + actions",
+      "expectedBehavior": "المكوّنات الحرجة لها label واضح ومستقر، والأفعال الأساسية (setValue, clear, select...) متاحة للجسر مع حالة حالية دقيقة",
+      "criticality": "optional",
+      "indicators": [
+        "affordance",
+        "behavior",
+        "copy_rtl"
+      ],
+      "commonMistakes": [
+        "أزرار بلا أسماء/معاني مفهومة للوكيل",
+        "قيم الحالة مخفية أو غير متزامنة",
+        "إجراءات مهمة متاحة بالصور فقط"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: على الصفحات المخصصة للوكلاء أو فيها جسر createAgent؛ كل عنصر تحكم معروض بـ component + label + value + actions؛ السلوك المتوقع: المكوّنات الحرجة لها label واضح ومستقر، والأفعال الأساسية (setValue, clear, select...) متاحة للجسر مع حالة حالية دقيقة",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) وside/align منطقية؛ تنقل الأسهم والأيقونات الاتجاهية ينعكس في RTL مع بقاء الأرقام/الأكواد LTR."
+    },
+    {
+      "id": "agent-action-permissions",
+      "nameAr": "صلاحيات أفعال الوكلاء",
+      "nameEn": "Agent action permissions",
+      "category": "vercel-ui-sdk",
+      "usage": "التحكم في اللي الوكيل يقدر يعمله على الواجهة",
+      "expectedPlacement": "داخل جسر الوكلاء (createAgent allow callback) أو WebMCP tool permissions: منع/سماح حسب component/label/action",
+      "expectedBehavior": "أي فعل من الوكيل يمر على صلاحية مسموح/مرفوض؛ الرفض يرجّع سبب واضح، والتغييرات المسموحة تمرّ على نفس API والتغيير callback",
+      "criticality": "optional",
+      "indicators": [
+        "behavior",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "الوكيل يقدر يعدّل/يحذف أي حاجة",
+        "منع بدون تفسير",
+        "مسارات الوكيل تتخطى التحقق/الـ validation"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: داخل جسر الوكلاء (createAgent allow callback) أو WebMCP tool permissions: منع/سماح حسب component/label/action؛ السلوك المتوقع: أي فعل من الوكيل يمر على صلاحية مسموح/مرفوض؛ الرفض يرجّع سبب واضح، والتغييرات المسموحة تمرّ على نفس API والتغيير callback",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) وside/align منطقية؛ تنقل الأسهم والأيقونات الاتجاهية ينعكس في RTL مع بقاء الأرقام/الأكواد LTR."
+    },
+    {
+      "id": "webmcp-tools-registration",
+      "nameAr": "تسجيل أدوات الواجهة لوكيل المتصفح (WebMCP)",
+      "nameEn": "WebMCP tools registration",
+      "category": "vercel-ui-sdk",
+      "usage": "إتاحة مكونات/أفعال الواجهة لوكيل المتصفح المدمج",
+      "expectedPlacement": "على مستوى الصفحة عبر registerTools/جسر UI SDK للصفحات اللي تستهدف وكلاء المتصفح",
+      "expectedBehavior": "الأدوات المسجلة تعكس أفعال المستخدم الحقيقية بصلاحيات محددة، وأي تغيير منها يظهر في الواجهة فورًا",
+      "criticality": "optional",
+      "indicators": [
+        "behavior",
+        "affordance"
+      ],
+      "commonMistakes": [
+        "أدوات مكررة/غامضة",
+        "أفعال لا تنعكس في الواجهة",
+        "صلاحيات مفتوحة بلا حدود"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: على مستوى الصفحة عبر registerTools/جسر UI SDK للصفحات اللي تستهدف وكلاء المتصفح؛ السلوك المتوقع: الأدوات المسجلة تعكس أفعال المستخدم الحقيقية بصلاحيات محددة، وأي تغيير منها يظهر في الواجهة فورًا",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) وside/align منطقية؛ تنقل الأسهم والأيقونات الاتجاهية ينعكس في RTL مع بقاء الأرقام/الأكواد LTR."
+    },
+    {
+      "id": "agent-history-undo",
+      "nameAr": "سجل تغييرات الوكيل والتراجع",
+      "nameEn": "Agent history & undo",
+      "category": "vercel-ui-sdk",
+      "usage": "معرفة إيه اللي غيّره الوكيل والرجوع عنه",
+      "expectedPlacement": "حول الأفعال الحساسة اللي ينفذها وكيل (Agent source في change callbacks) مع سجل/Undo قريب من الإجراء",
+      "expectedBehavior": "التغيير مصدره agent موسوم ويمكن التراجع عنه بخطوة واضحة؛ التغيير من الوكيل يمر بنفس قواعد التحقق والتأكيد",
+      "criticality": "optional",
+      "indicators": [
+        "behavior",
+        "copy_rtl"
+      ],
+      "commonMistakes": [
+        "تغيير وكيل بلا أي وسيلة تراجع",
+        "خلط تغييرات الوكيل مع المستخدم بلا تمييز",
+        "تغيير وكيل يتخطى تأكيد الإجراءات الخطرة"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: حول الأفعال الحساسة اللي ينفذها وكيل (Agent source في change callbacks) مع سجل/Undo قريب من الإجراء؛ السلوك المتوقع: التغيير مصدره agent موسوم ويمكن التراجع عنه بخطوة واضحة؛ التغيير من الوكيل يمر بنفس قواعد التحقق والتأكيد",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) وside/align منطقية؛ تنقل الأسهم والأيقونات الاتجاهية ينعكس في RTL مع بقاء الأرقام/الأكواد LTR."
+    },
+    {
+      "id": "token-input",
+      "nameAr": "مدخل الرموز (نص + Tokens)",
+      "nameEn": "Token input",
+      "category": "vercel-ui-sdk",
+      "usage": "كتابة نص حر مع رموز لملفات/أشخاص/مهارات/موديل (مثل محرر البرومبت)",
+      "expectedPlacement": "في مساحة الإدخال (شات/محرر برومبت/حقل وسوم) مع رموز inline داخل النص",
+      "expectedBehavior": "الرموز تظهر كـ chips مميزة وسط النص القابل للتحرير، مسافة/Enter تحول token، Backspace تحذف آخر token، وكل token له إزالة واضحة واسم وصولي",
+      "criticality": "standard",
+      "indicators": [
+        "behavior",
+        "affordance",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "رموز كنص عادي مبهم",
+        "حذف الرمز بالكيبورد غير ممكن",
+        "Token يعرض صورة/معرّف بدون اسم"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: في مساحة الإدخال (شات/محرر برومبت/حقل وسوم) مع رموز inline داخل النص؛ السلوك المتوقع: الرموز تظهر كـ chips مميزة وسط النص القابل للتحرير، مسافة/Enter تحول token، Backspace تحذف آخر token، وكل token له إزالة واضحة واسم وصولي",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) وside/align منطقية؛ تنقل الأسهم والأيقونات الاتجاهية ينعكس في RTL مع بقاء الأرقام/الأكواد LTR."
+    },
+    {
+      "id": "trigger-menu",
+      "nameAr": "قائمة المحفزات عند المؤشر (@ / #)",
+      "nameEn": "Trigger menu at caret",
+      "category": "vercel-ui-sdk",
+      "usage": "اقتراح عناصر عند كتابة @ أو / أو # داخل المحرر",
+      "expectedPlacement": "ملاصقة لمؤشر الكتابة (caret) فوق/تحت السطر داخل مساحة الكتابة",
+      "expectedBehavior": "كتابة المحفز تفتح قائمة مفلترة حسب النص بعده، أسهم/Enter للاختيار، Escape يقفلها، والاختيار يستبدل المحفز بالرمز",
+      "criticality": "optional",
+      "indicators": [
+        "behavior",
+        "affordance"
+      ],
+      "commonMistakes": [
+        "القائمة تفتح في ركن الشاشة بعيد عن المؤشر",
+        "لا تدعم الكيبورد",
+        "الاختيار لا يمسح نص المحفز"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: ملاصقة لمؤشر الكتابة (caret) فوق/تحت السطر داخل مساحة الكتابة؛ السلوك المتوقع: كتابة المحفز تفتح قائمة مفلترة حسب النص بعده، أسهم/Enter للاختيار، Escape يقفلها، والاختيار يستبدل المحفز بالرمز",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) وside/align منطقية؛ تنقل الأسهم والأيقونات الاتجاهية ينعكس في RTL مع بقاء الأرقام/الأكواد LTR."
+    },
+    {
+      "id": "command-menu",
+      "nameAr": "قائمة الأوامر والبحث الشامل",
+      "nameEn": "Command menu",
+      "category": "vercel-ui-sdk",
+      "usage": "تشغيل أوامر والانتقال لصفحات/نتائج بسرعة من أي مكان",
+      "expectedPlacement": "تُفتح باختصار كيبورد أو زر بحث كطبقة علوية أعلى الشاشة",
+      "expectedBehavior": "بحث فوري/مفهرس مع مجموعات نتائج، أسهم + Enter للتنفيذ، Esc للإغلاق وإرجاع التركيز، ودعم الانتقال لصفحات فرعية داخل نفس القائمة",
+      "criticality": "standard",
+      "indicators": [
+        "behavior",
+        "affordance",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "أوامر كثيرة بلا تصنيف/أولوية",
+        "الفتح قصير يضيع البحث",
+        "لا يوجد اختصار ظاهر أو Escape لا يقفل"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: تُفتح باختصار كيبورد أو زر بحث كطبقة علوية أعلى الشاشة؛ السلوك المتوقع: بحث فوري/مفهرس مع مجموعات نتائج، أسهم + Enter للتنفيذ، Esc للإغلاق وإرجاع التركيز، ودعم الانتقال لصفحات فرعية داخل نفس القائمة",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) وside/align منطقية؛ تنقل الأسهم والأيقونات الاتجاهية ينعكس في RTL مع بقاء الأرقام/الأكواد LTR."
+    },
+    {
+      "id": "number-input-step",
+      "nameAr": "مدخل رقمي بخطوات ومسطرة سحب",
+      "nameEn": "Number input with steps",
+      "category": "vercel-ui-sdk",
+      "usage": "إدخال رقم مع أزرار زيادة/نقص وسحب مسطرة وتنسيق محلي",
+      "expectedPlacement": "في النماذج/الإعدادات/لوحات الخصائص مع أزرار −/+ وحقل قابل للكتابة",
+      "expectedBehavior": "قبول الكتابة المباشرة مع تحقق نطاق min/max/step، أزرار واضحة ≥44px، سحب مسطرة للمحترفين، وتنسيق الأرقام حسب اللغة",
+      "criticality": "standard",
+      "indicators": [
+        "behavior",
+        "affordance",
+        "copy_rtl"
+      ],
+      "commonMistakes": [
+        "الكتابة اليدوية غير مقبولة",
+        "قيم غير صالحة تتقبل بصمت",
+        "أزرار صغيرة/بلا تسمية"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: في النماذج/الإعدادات/لوحات الخصائص مع أزرار −/+ وحقل قابل للكتابة؛ السلوك المتوقع: قبول الكتابة المباشرة مع تحقق نطاق min/max/step، أزرار واضحة ≥44px، سحب مسطرة للمحترفين، وتنسيق الأرقام حسب اللغة",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) وside/align منطقية؛ تنقل الأسهم والأيقونات الاتجاهية ينعكس في RTL مع بقاء الأرقام/الأكواد LTR."
+    },
+    {
+      "id": "otp-paste-autofill",
+      "nameAr": "إدخال OTP مع لصق وملء تلقائي",
+      "nameEn": "OTP paste & autofill",
+      "category": "vercel-ui-sdk",
+      "usage": "إدخال رمز تحقق قصير من رسالة/تطبيق",
+      "expectedPlacement": "في شاشة التحقق كخانات منفصلة أو حقل واحد بلصق ذكي",
+      "expectedBehavior": "السماح بلصق الرمز كامل وتوزيعه على الخانات، autocomplete=one-time-code، تنقل تلقائي للأمام/الخلف، وتحقق أصلي من الفورم",
+      "criticality": "standard",
+      "indicators": [
+        "behavior",
+        "a11y",
+        "affordance"
+      ],
+      "commonMistakes": [
+        "لصق الرمز ممنوع أو يكتب كله في خانة",
+        "autofill لا يعمل",
+        "التحقق يعتمد على مقاس صغير"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: في شاشة التحقق كخانات منفصلة أو حقل واحد بلصق ذكي؛ السلوك المتوقع: السماح بلصق الرمز كامل وتوزيعه على الخانات، autocomplete=one-time-code، تنقل تلقائي للأمام/الخلف، وتحقق أصلي من الفورم",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) وside/align منطقية؛ تنقل الأسهم والأيقونات الاتجاهية ينعكس في RTL مع بقاء الأرقام/الأكواد LTR."
+    },
+    {
+      "id": "rating-preview-partial",
+      "nameAr": "تقييم نجوم بمعاينة وتعبئة جزئية",
+      "nameEn": "Rating with hover preview & partial fill",
+      "category": "vercel-ui-sdk",
+      "usage": "اختيار تقييم من نجوم كاملة أو نصف نجمة",
+      "expectedPlacement": "داخل نموذج/بطاقة محتوى بعد الاستخدام بترتيب منطقي",
+      "expectedBehavior": "المجموعة تعمل كـ radio group، الهوفر/التركيز يعرض معاينة، النجوم تتعبأ بجزء متوافق مع النصف (--rating-fill) والحالة متاحة لقارئ الشاشة",
+      "criticality": "standard",
+      "indicators": [
+        "behavior",
+        "affordance",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "نجوم صغيرة <44px",
+        "تقييم بلا معاينة/تحديد واضح",
+        "المعنى يعتمد على اللون فقط"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: داخل نموذج/بطاقة محتوى بعد الاستخدام بترتيب منطقي؛ السلوك المتوقع: المجموعة تعمل كـ radio group، الهوفر/التركيز يعرض معاينة، النجوم تتعبأ بجزء متوافق مع النصف (--rating-fill) والحالة متاحة لقارئ الشاشة",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) وside/align منطقية؛ تنقل الأسهم والأيقونات الاتجاهية ينعكس في RTL مع بقاء الأرقام/الأكواد LTR."
+    },
+    {
+      "id": "resizable-panels-persist",
+      "nameAr": "ألواح قابلة للتحجيم مع حفظ الحالة",
+      "nameEn": "Resizable panels with persistence",
+      "category": "vercel-ui-sdk",
+      "usage": "تقسيم مساحة العمل بين لوحتين/أكتر (محرر/معاينة/قائمة)",
+      "expectedPlacement": "في مساحات العمل desktop بين الأعمدة، مع مقبض واضح بينهم",
+      "expectedBehavior": "السحب من المقبض بالفأرة/اللمس + تغيير بالكيبورد على المقبض، إمكانية طي اللوح وإعادته، وحفظ النسبة في localStorage/URL",
+      "criticality": "standard",
+      "indicators": [
+        "layout",
+        "behavior",
+        "responsive"
+      ],
+      "commonMistakes": [
+        "مقبض رفيع غير مرئي",
+        "التحجيم منعتبره مش شغال بالكيبورد",
+        "التحجيم يخرب على الموبايل أو يضيع الحالة"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: في مساحات العمل desktop بين الأعمدة، مع مقبض واضح بينهم؛ السلوك المتوقع: السحب من المقبض بالفأرة/اللمس + تغيير بالكيبورد على المقبض، إمكانية طي اللوح وإعادته، وحفظ النسبة في localStorage/URL",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) وside/align منطقية؛ تنقل الأسهم والأيقونات الاتجاهية ينعكس في RTL مع بقاء الأرقام/الأكواد LTR."
+    },
+    {
+      "id": "multi-select-shift-ctrl",
+      "nameAr": "تحديد متعدد بأسلوب مدير الملفات",
+      "nameEn": "Multi-select with Shift/Ctrl",
+      "category": "vercel-ui-sdk",
+      "usage": "تحديد مجموعة عناصر في قائمة/جدول/شبكة",
+      "expectedPlacement": "قوائم الجداول والملفات والأصول داخل مساحة العمل",
+      "expectedBehavior": "النقر يختار عنصر، Ctrl/Cmd يضيف/يشيل، Shift يحدد نطاق، والسحب (lasso)/خلية نطاق لو مفيد، مع عدّاد محددين وإجراءات جماعية",
+      "criticality": "optional",
+      "indicators": [
+        "behavior",
+        "affordance",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "مفيش إجراءات جماعية لما يزيد التحديد",
+        "Shift/Ctrl لا يعملوا",
+        "الحالة المحددة غير واضحة/بصرية"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: قوائم الجداول والملفات والأصول داخل مساحة العمل؛ السلوك المتوقع: النقر يختار عنصر، Ctrl/Cmd يضيف/يشيل، Shift يحدد نطاق، والسحب (lasso)/خلية نطاق لو مفيد، مع عدّاد محددين وإجراءات جماعية",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) وside/align منطقية؛ تنقل الأسهم والأيقونات الاتجاهية ينعكس في RTL مع بقاء الأرقام/الأكواد LTR."
+    },
+    {
+      "id": "drag-reorder-keyboard",
+      "nameAr": "إعادة ترتيب بالسحب والكيبورد",
+      "nameEn": "Drag reorder with keyboard",
+      "category": "vercel-ui-sdk",
+      "usage": "ترتيب قائمة عناصر/أولويات بالسحب أو الكيبورد",
+      "expectedPlacement": "على عناصر القائمة القابلة للترتيب مع مقبض سحب واضح",
+      "expectedBehavior": "السحب يظهر موضع الإفلات المتوقع ويسمح بالانزلاق التلقائي قرب الحواف، والكيبورد يحرّك العنصر بنفس الترتيب مع إعلان المساعد الصوتي",
+      "criticality": "optional",
+      "indicators": [
+        "behavior",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "السحب بالفأرة فقط",
+        "مافيش إعلان للترتيب الجديد",
+        "العنصر يختفي أثناء السحب"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: على عناصر القائمة القابلة للترتيب مع مقبض سحب واضح؛ السلوك المتوقع: السحب يظهر موضع الإفلات المتوقع ويسمح بالانزلاق التلقائي قرب الحواف، والكيبورد يحرّك العنصر بنفس الترتيب مع إعلان المساعد الصوتي",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) وside/align منطقية؛ تنقل الأسهم والأيقونات الاتجاهية ينعكس في RTL مع بقاء الأرقام/الأكواد LTR."
+    },
+    {
+      "id": "virtualized-list",
+      "nameAr": "قائمة افتراضية الأداء",
+      "nameEn": "Virtualized list",
+      "category": "vercel-ui-sdk",
+      "usage": "عرض آلاف الصفوف/الخيارات بسلاسة بدون ثقل DOM",
+      "expectedPlacement": "قوائم/جداول طويلة داخل مساحة محددة بارتفاع واضح",
+      "expectedBehavior": "ترسم الصفوف المرئية فقط مع أبعاد محجوزة وaria-rowcount، التمرير يحافظ على الموضع، والبحث/القفز لعنصر يوصله",
+      "criticality": "optional",
+      "indicators": [
+        "behavior",
+        "responsive",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "قفز التمرير عند التحميل",
+        "عدد الصفوف لقارئ الشاشة غلط",
+        "التمرير بالكيبورد يفقد العناصر"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: قوائم/جداول طويلة داخل مساحة محددة بارتفاع واضح؛ السلوك المتوقع: ترسم الصفوف المرئية فقط مع أبعاد محجوزة وaria-rowcount، التمرير يحافظ على الموضع، والبحث/القفز لعنصر يوصله",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) وside/align منطقية؛ تنقل الأسهم والأيقونات الاتجاهية ينعكس في RTL مع بقاء الأرقام/الأكواد LTR."
+    },
+    {
+      "id": "pan-zoom-viewport",
+      "nameAr": "لوحة قابلة للتحريك والتكبير",
+      "nameEn": "Pan & zoom viewport",
+      "category": "vercel-ui-sdk",
+      "usage": "استكشاف كانفس/رسم/صورة كبيرة بالسحب والتكبير",
+      "expectedPlacement": "في مساحة المحرر/العارض مع أدوات تكبير/ملاءمة قريبة",
+      "expectedBehavior": "السحب للتحريك والتكبير بالـ wheel/pinch، أزرار +/−/ملاءمة/إعادة تعيين، واختصارات كيبورد، مع حدود واضحة ومؤشر الحجم",
+      "criticality": "optional",
+      "indicators": [
+        "behavior",
+        "affordance",
+        "responsive"
+      ],
+      "commonMistakes": [
+        "التمرير العمودي للصفحة يتعطل بدون داعٍ",
+        "مفيش طريق للرجوع للملاءمة",
+        "أزرار التكبير صغيرة/مخبأة"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: في مساحة المحرر/العارض مع أدوات تكبير/ملاءمة قريبة؛ السلوك المتوقع: السحب للتحريك والتكبير بالـ wheel/pinch، أزرار +/−/ملاءمة/إعادة تعيين، واختصارات كيبورد، مع حدود واضحة ومؤشر الحجم",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) وside/align منطقية؛ تنقل الأسهم والأيقونات الاتجاهية ينعكس في RTL مع بقاء الأرقام/الأكواد LTR."
+    },
+    {
+      "id": "collapsible-animated-height",
+      "nameAr": "طي وفتح بسماكة متحركة",
+      "nameEn": "Collapsible with animated height",
+      "category": "vercel-ui-sdk",
+      "usage": "إظهار/إخفاء قسم مع الحفاظ على محتواه",
+      "expectedPlacement": "قسم داخل صفحة/إعدادات/بطاقة بعنوان/زر رأس واضح",
+      "expectedBehavior": "الرأس زر بـ aria-expanded وaria-controls، الفتح/القفل يوسع/يقلص الارتفاع بحركة قصيرة، والمحتوى يفضل محفوظ/قابل للبحث لو مناسب",
+      "criticality": "standard",
+      "indicators": [
+        "behavior",
+        "a11y",
+        "affordance"
+      ],
+      "commonMistakes": [
+        "الرأس مش زر/مش كيبورد",
+        "الحالة مفتوح/مقفول غير واضحة",
+        "قفزة ارتفاع مفاجئة"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: قسم داخل صفحة/إعدادات/بطاقة بعنوان/زر رأس واضح؛ السلوك المتوقع: الرأس زر بـ aria-expanded وaria-controls، الفتح/القفل يوسع/يقلص الارتفاع بحركة قصيرة، والمحتوى يفضل محفوظ/قابل للبحث لو مناسب",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) وside/align منطقية؛ تنقل الأسهم والأيقونات الاتجاهية ينعكس في RTL مع بقاء الأرقام/الأكواد LTR."
+    },
+    {
+      "id": "timeline-arrow-navigation",
+      "nameAr": "خط زمني بتفاعل أسهم",
+      "nameEn": "Timeline with arrow-key navigation",
+      "category": "vercel-ui-sdk",
+      "usage": "عرض أحداث مرتبة زمنيًا والتنقل بينها",
+      "expectedPlacement": "في صفحة العنصر/السجل بشكل رأسي أو أفقي مع أحداث مؤرخة",
+      "expectedBehavior": "الأحداث مرتبة زمنيًا مع تواريخ مقروءة، والتنقل بالأسهم بين الأحداث من تركيز واحد، والحالة الحالية واضحة",
+      "criticality": "optional",
+      "indicators": [
+        "behavior",
+        "a11y",
+        "layout"
+      ],
+      "commonMistakes": [
+        "أحداث كثيرة مزدحمة بلا تباعد",
+        "الترتيب الزمني غير واضح",
+        "كل حدث Tab stop"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: في صفحة العنصر/السجل بشكل رأسي أو أفقي مع أحداث مؤرخة؛ السلوك المتوقع: الأحداث مرتبة زمنيًا مع تواريخ مقروءة، والتنقل بالأسهم بين الأحداث من تركيز واحد، والحالة الحالية واضحة",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) وside/align منطقية؛ تنقل الأسهم والأيقونات الاتجاهية ينعكس في RTL مع بقاء الأرقام/الأكواد LTR."
+    },
+    {
+      "id": "meter-vs-progress",
+      "nameAr": "الفرق بين Meter و Progress",
+      "nameEn": "Meter vs Progress",
+      "category": "vercel-ui-sdk",
+      "usage": "عرض قيمة قياس داخل نطاق معروف مقابل تقدم مهمة",
+      "expectedPlacement": "قرب الإحصائية/الحصة (Meter) أو داخل مهمة/رفع/تحميل (Progress)",
+      "expectedBehavior": "Meter ثابت يمثل قياس (مساحة مستخدمة/حصة) بنطاق معروف؛ Progress يعرض تقدم مهمة طولية أو غير محددة moving indicator، ولا يختلطوا",
+      "criticality": "standard",
+      "indicators": [
+        "affordance",
+        "a11y",
+        "consistency"
+      ],
+      "commonMistakes": [
+        "استخدام Progress لحصة ثابتة",
+        "شريط ثابت بيتحرك كأنه تحميل",
+        "قيمة القياس بلا نطاق/تسمية"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: قرب الإحصائية/الحصة (Meter) أو داخل مهمة/رفع/تحميل (Progress)؛ السلوك المتوقع: Meter ثابت يمثل قياس (مساحة مستخدمة/حصة) بنطاق معروف؛ Progress يعرض تقدم مهمة طولية أو غير محددة moving indicator، ولا يختلطوا",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) وside/align منطقية؛ تنقل الأسهم والأيقونات الاتجاهية ينعكس في RTL مع بقاء الأرقام/الأكواد LTR."
+    },
+    {
+      "id": "link-preview-hover-card",
+      "nameAr": "بطاقة معاينة عند الهوفر/التركيز",
+      "nameEn": "Link preview hover card",
+      "category": "vercel-ui-sdk",
+      "usage": "معاينة مختصرة لرابط/مستخدم قبل فتحه",
+      "expectedPlacement": "ملاصقة للرابط/العنصر المستهدف تظهر بعد تأخير قصير",
+      "expectedBehavior": "تظهر بالهوفر/التركيز وتبقى مفتوحة لو اتنقل مؤشرها، Esc يقفلها، والرابط يفضل قابل للنقر/التنقل العادي",
+      "criticality": "optional",
+      "indicators": [
+        "behavior",
+        "affordance",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "البطاقة تغطي عناصر قابلة للنقر",
+        "تأخير مزعج أو ظهور فوري مع كل حركة",
+        "مفيش طريقة إغلاق بالكيبورد"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: ملاصقة للرابط/العنصر المستهدف تظهر بعد تأخير قصير؛ السلوك المتوقع: تظهر بالهوفر/التركيز وتبقى مفتوحة لو اتنقل مؤشرها، Esc يقفلها، والرابط يفضل قابل للنقر/التنقل العادي",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) وside/align منطقية؛ تنقل الأسهم والأيقونات الاتجاهية ينعكس في RTL مع بقاء الأرقام/الأكواد LTR."
+    },
+    {
+      "id": "scroll-area-edge-indicators",
+      "nameAr": "شريط تمرير بمؤشرات حواف",
+      "nameEn": "Scroll area with edge indicators",
+      "category": "vercel-ui-sdk",
+      "usage": "تمرير محتوى طويل بسلاسة مع إشارة وجود المزيد",
+      "expectedPlacement": "داخل الحاويات القابلة للتمرير (قائمة، جدول، لوحة) بحواف واضحة",
+      "expectedBehavior": "شريط تمرير منسق مع مؤشر ظل/تدرج على الحافة اللي فيها محتوى إضافي، وميزة الالتصاق بآخر الرسائل/السجل (stick-to-bottom) عند التمرير للأسفل",
+      "criticality": "standard",
+      "indicators": [
+        "behavior",
+        "affordance"
+      ],
+      "commonMistakes": [
+        "مفيش إشارة إن فيه محتوى تحت",
+        "التمرير بيقفز أو يخفي آخر عنصر",
+        "الشريط الأصلي يبقى باهت وصغير"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: داخل الحاويات القابلة للتمرير (قائمة، جدول، لوحة) بحواف واضحة؛ السلوك المتوقع: شريط تمرير منسق مع مؤشر ظل/تدرج على الحافة اللي فيها محتوى إضافي، وميزة الالتصاق بآخر الرسائل/السجل (stick-to-bottom) عند التمرير للأسفل",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) وside/align منطقية؛ تنقل الأسهم والأيقونات الاتجاهية ينعكس في RTL مع بقاء الأرقام/الأكواد LTR."
+    },
+    {
+      "id": "date-time-locale-parts",
+      "nameAr": "حقول تاريخ ووقت بالأجزاء حسب اللغة",
+      "nameEn": "Locale-part date/time input",
+      "category": "vercel-ui-sdk",
+      "usage": "إدخال تاريخ أو وقت جزء جزء (يوم/شهر/سنة/ساعة) بترتيب لغة المستخدم",
+      "expectedPlacement": "في النماذج والتقارير كحقل تاريخ أو وقت أو منتقي مدمج",
+      "expectedBehavior": "الكتابة تتقدم بين الأجزاء تلقائيًا بترتيب اللغة (يوم/شهر/سنة أو العكس)، الأسهم تنقل بين الأجزاء، القيم غير الصالحة تُرفض، والتقويم/الوقت متاح كبديل",
+      "criticality": "standard",
+      "indicators": [
+        "behavior",
+        "copy_rtl",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "ترتيب يوم/شهر ثابت لكل اللغات",
+        "أرقام غير صالحة تتقبل",
+        "الكتابة تقفز بين الأجزاء بشكل مربك"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: في النماذج والتقارير كحقل تاريخ أو وقت أو منتقي مدمج؛ السلوك المتوقع: الكتابة تتقدم بين الأجزاء تلقائيًا بترتيب اللغة (يوم/شهر/سنة أو العكس)، الأسهم تنقل بين الأجزاء، القيم غير الصالحة تُرفض، والتقويم/الوقت متاح كبديل",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) وside/align منطقية؛ تنقل الأسهم والأيقونات الاتجاهية ينعكس في RTL مع بقاء الأرقام/الأكواد LTR."
+    },
+    {
+      "id": "menubar-single-tab-stop",
+      "nameAr": "شريط قوائم بتاب واحد",
+      "nameEn": "Menubar with single tab stop",
+      "category": "vercel-ui-sdk",
+      "usage": "التنقل بين قوائم تطبيق (ملف/تحرير/عرض) بتاب واحد",
+      "expectedPlacement": "أعلى التطبيق في شريط قوائم أفقي",
+      "expectedBehavior": "الشريط كله Tab stop واحد، الأسهم تنقل بين القوائم وتفتحها، Esc يقفل القائمة ويرجع التركيز، والتنقل داخل القائمة بالأسهم",
+      "criticality": "standard",
+      "indicators": [
+        "behavior",
+        "affordance",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "كل عنصر قائمة Tab stop",
+        "القوائم لا تفتح بالأسهم",
+        "Esc يقفل التطبيق بدل القائمة"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: أعلى التطبيق في شريط قوائم أفقي؛ السلوك المتوقع: الشريط كله Tab stop واحد، الأسهم تنقل بين القوائم وتفتحها، Esc يقفل القائمة ويرجع التركيز، والتنقل داخل القائمة بالأسهم",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) وside/align منطقية؛ تنقل الأسهم والأيقونات الاتجاهية ينعكس في RTL مع بقاء الأرقام/الأكواد LTR."
+    },
+    {
+      "id": "toolbar-single-tab-stop",
+      "nameAr": "شريط أدوات بتاب واحد",
+      "nameEn": "Toolbar with single tab stop",
+      "category": "vercel-ui-sdk",
+      "usage": "تجميع أزرار وتوجلات وقوائم وحقول في شريط أدوات واحد",
+      "expectedPlacement": "أعلى المحرر/اللوحة كشريط أدوات مضغوط",
+      "expectedBehavior": "الشريط Tab stop واحد والأسهم تنقل بين عناصره (مع مجموعة تركيز متنقل)، والحالة النشطة/المعطلة واضحة، ومجموعات منفصلة بفواصل",
+      "criticality": "standard",
+      "indicators": [
+        "behavior",
+        "affordance",
+        "a11y"
+      ],
+      "commonMistakes": [
+        "كل زر داخل الشريط Tab stop",
+        "الشريط يفيض أفقيًا على الموبايل بدون تمرير/قائمة",
+        "أزرار بلا تسمية/أيقونات غامضة"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: أعلى المحرر/اللوحة كشريط أدوات مضغوط؛ السلوك المتوقع: الشريط Tab stop واحد والأسهم تنقل بين عناصره (مع مجموعة تركيز متنقل)، والحالة النشطة/المعطلة واضحة، ومجموعات منفصلة بفواصل",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) وside/align منطقية؛ تنقل الأسهم والأيقونات الاتجاهية ينعكس في RTL مع بقاء الأرقام/الأكواد LTR."
+    },
+    {
+      "id": "overlay-host-root",
+      "nameAr": "مضيف الطبقات قرب جذر التطبيق",
+      "nameEn": "Overlay host at app root",
+      "category": "vercel-ui-sdk",
+      "usage": "إطلاق توست/إشعار من أي مكان في التطبيق بدون تركيب متكرر",
+      "expectedPlacement": "عنصر OverlayHost واحد قرب جذر التطبيق (Root layout) خارج الصفحات",
+      "expectedBehavior": "التوستات تُستدعى من أحداث المستخدم وتظهر في طبقة واحدة فوق المودالات، مع إجراءات اختيارية ومهلة إغلاق وإعلان لقارئ الشاشة",
+      "criticality": "standard",
+      "indicators": [
+        "behavior",
+        "a11y",
+        "consistency"
+      ],
+      "commonMistakes": [
+        "نسخة طبقة إشعارات في كل صفحة",
+        "التوست يظهر تحت المودال",
+        "التوست بدون role=status/aria-live"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: عنصر OverlayHost واحد قرب جذر التطبيق (Root layout) خارج الصفحات؛ السلوك المتوقع: التوستات تُستدعى من أحداث المستخدم وتظهر في طبقة واحدة فوق المودالات، مع إجراءات اختيارية ومهلة إغلاق وإعلان لقارئ الشاشة",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) وside/align منطقية؛ تنقل الأسهم والأيقونات الاتجاهية ينعكس في RTL مع بقاء الأرقام/الأكواد LTR."
+    },
+    {
+      "id": "waterfall-trace",
+      "nameAr": "عرض Waterfall للطلبات/التتبع",
+      "nameEn": "Waterfall trace view",
+      "category": "vercel-ui-sdk",
+      "usage": "عرض تتبع أو طلبات صفحة كأشرطة زمنية على محور مشترك",
+      "expectedPlacement": "في أدوات المطور/التشخيص/لوحات المراقبة بعرض عريض مع تمرير",
+      "expectedBehavior": "كل عملية شريط على محور زمني مشترك، يمكن فتح العملية لعرض أبناءها، مع تكبير/تمرير وزمن واضح لكل صف",
+      "criticality": "optional",
+      "indicators": [
+        "layout",
+        "affordance"
+      ],
+      "commonMistakes": [
+        "أشرطة بلا محور زمني",
+        "مفيش تفاصيل عند فتح الصف",
+        "ازدحام صفوف بلا تمرير/طي"
+      ],
+      "verification": "افحص وجود العنصر/السلوك في الصور والكود؛ المكان المتوقع: في أدوات المطور/التشخيص/لوحات المراقبة بعرض عريض مع تمرير؛ السلوك المتوقع: كل عملية شريط على محور زمني مشترك، يمكن فتح العملية لعرض أبناءها، مع تكبير/تمرير وزمن واضح لكل صف",
+      "rtlNotes": "استخدم خصائص منطقية (start/end) وside/align منطقية؛ تنقل الأسهم والأيقونات الاتجاهية ينعكس في RTL مع بقاء الأرقام/الأكواد LTR."
     }
   ]
 }

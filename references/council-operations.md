@@ -18,7 +18,9 @@
       round.json            token + خريطة الأسماء الأصلية + hashes + مفتاح A/B + measured
       measured/a11y.json …  (اختياري) أدلة مقاسة آلية: a11y / behavior (envelope فيه source/summary/data)
       judges/<seat>.json    ردود الحكام بعد التحقق (منهم ov-1..N حكام الشكل العام)
-      summary.json          الحسابات (headline موزون ×2 للشكل العام, panels, indicators, blockers, gaps, patternGaps, compare, measured)
+      summary.json          الحسابات الأصلية (headline, panels, indicators, blockers, gaps, compare, measured)
+      summary-v3.json       (للمجالس المترقية من قبل 3.0) نسخة مطبّعة: hierarchy+layout مدموجين في layout + overall_look الـ Backfill + legacy:true؛ readSummary بيفضّلها على summary.json
+      backfill/meta.json    (للمجالس المترقية) مهام حكام الشكل العام للـ Backfill وحزمهم في judging/mig-*/seats/ov-*
       pattern-proposals.json  مقترحات مكتبة الأنماط (PG1…) + قرارات المستخدم (approve/reject) من أمر patterns
       overall-feedback.md   أرقام وملاحظات المؤشرات التانية اللي بتتحط inline في task حكام الشكل العام
       compare/<seat>.json   اختيار المقارنة بعد فك التشفير (جولات المرشحين)
@@ -120,7 +122,7 @@
 - `judgeModel` (اختياري): موديل حكام المهارات في الجولات (وكمان حكام الاختيار وطلبات المهارات المستقلة في الوضع السريع). يقبل نص `"provider/model"` أو `"provider/model#variant"` أو object `{ "provider": "opencode-go", "model": "deepseek-v4.1-flash", "variant": "…", "label": "DeepSeek V4.1 Flash 1214 (paid)" }`. `prepare`/`expand` بيرجّعوا `model` جاهز في كل task (بصيغة `provider/model#variant`) عشان يتبعت لباراميتر `model` بتاع الـ subagent. لو المستخدم طلب «المدفوع» استخدم الموديل المدفوع المحدد ومتنزلش لمجاني. لو فاضي، الحكام بيشتغلوا بموديل الإيجنت الافتراضي.
 - `imageJudgeModel` (اختياري): نفس الفكرة لحكام الصور المستقلة في الوضع السريع (في العميق `seat.model` لكل صورة seat هو الأولوية).
 - **`impeccable` إجبارية (Rubric 3.0):** الحد الأدنى **4.13.16** (stable، Apache-2.0، تثبيت عالمي بدون vendoring). `doctor` بيرجّع `requiredSkills.impeccable`؛ `init`/`prepare`/`gate`/`ingest` بيرفضوا لوضع المهارات/المزدوج لو مش مثبتة/قديمة (لجنة الصور فقط مسموحة، بشرط كود المشروع أو `baseUrl` عشان حكام الشكل العام). `references/impeccable-gate.md` فيه التوزيع الكامل على المؤشرات وبوابة `detect` + `audit` + `critique` وschema `gate.json` و`gate` command. رد حكام المهارات **وحكام الشكل العام** لازم يحتوي `impeccable` block؛ P0/P1 من البوابة (بعد `overridden` بتجاوزات المالك) بتمنع `target` لحد الحل أو `dismiss --gate`.
-- **مكتبة الأنماط (`patternGaps`):** كل حزم حكام المهارات والشكل العام فيها `patterns/` معزولة (325 نمط). الحاكم يسجّل `patternGaps` (اختياري لباقي الحكام، إلزامي كحقل لحاكم الشكل العام — `[]` لو سليم) والأخطاء بترفض الرد. `summary.patternGaps` بيجمع الكل، وأمر `patterns` بيعمل منها مقترحات للمستخدم.
+- **مكتبة الأنماط (`patternGaps`):** كل حزم حكام المهارات والشكل العام فيها `patterns/` معزولة (362 نمط في 24 تصنيف — منهم 37 نمط من UI SDK من Vercel Labs). الحاكم يسجّل `patternGaps` (اختياري لباقي الحكام، إلزامي كحقل لحاكم الشكل العام — `[]` لو سليم) والأخطاء بترفض الرد. `summary.patternGaps` بيجمع الكل، وأمر `patterns` بيعمل منها مقترحات للمستخدم.
 - `target` (0–10)، `floorOffset` (الأرضية = target − floorOffset؛ افتراضي 1.5)، `maxRounds` (6)، `pauseAfterLosses` (2)، `noiseFloor` (1.0).
 - `targetRule`: في `dual` — `both-panels` (الافتراضي: الهدف والأرضية لازم يتحققوا في اللجنتين) أو `combined` (على المتوسط المجمّع).
 - `requireBehaviorPass`: لو `true` الهدف ما يتحققش غير بـ `behavior-pass.json` حالته `pass` للجولة المحفوظة. الافتراضي: `true` في `climb`، و`false` في `review` (لأن وضع المراجعة تقييم بدون تعديل؛ تقدر تفعّله صراحةً لو عايز تشترط Behavior pass كمان).
@@ -143,7 +145,7 @@ councils <projectRoot>
 
 | اختيار المستخدم | اللي يحصل | الأوامر |
 |---|---|---|
-| **1) أكمل على القديم** | استكمال من نفس النقطة بدون إعادة baseline أو جولات خلصت. `status` بيقول `stage` و`inProgress` و`next` بالظبط (مثلاً `candidate-judging` يبعتك لـ `progress`/الحكام الناقصين، `candidate-ingest` لـ `ingest`، `candidate-decide` لـ `decide`، `behavior-pending` لـ `behavior`، `achieved` لـ `report`). | `status <dir>` ثم `progress <dir> <round>` لو فيه جولة ناقصة → نفّذ `next` |
+| **1) أكمل على القديم** | استكمال من نفس النقطة بدون إعادة baseline أو جولات خلصت. لو المجلس قديم (قبل 3.0) يظهر `stage: "legacy-upgrade-needed"` وخطوة `migrate <dir>` (Backfill بدون إعادة تصوير) وبعدها يكمل عادي. غير كده: `status` بيقول `stage` و`inProgress` و`next` بالظبط (مثلاً `candidate-judging` يبعتك لـ `progress`/الحكام الناقصين، `candidate-ingest` لـ `ingest`، `candidate-decide` لـ `decide`، `behavior-pending` لـ `behavior`، `achieved` لـ `report`). | `status <dir>` → لو `legacy` شغّل `migrate <dir>` ثم شغّل حكام الشكل العام وشغّل `migrate <dir>` تاني → ثم `progress <dir> <round>`/نفّذ `next` |
 | **2) امسح القديم وابدأ من الأول** | **بعد موافقة صريحة** (المسح نهائي: config + state + جولات + حكام + تقرير + صور): امسح المجلس وجهّز config جديد واعمل init من الأول، أو استخدم `--force` بعد ما تجهّز الإعداد الجديد. | `reset <dir> --yes` ثم `init <dir> --config <file>`، أو `init <dir> --config <file> --force` |
 | **3) سيب القديم واعمل نسخة جديدة** | القديم يفضل زي ما هو؛ بتنشئ نسخة جديدة فاضية في `<dir>-2` (أو `-3`…) وتبدأ منها. `init` بيرجّع `dir` الجديد و`keptExisting` و`newCopy: true`. | `init .oumara/ui-rating/<slug> --config <file> --new-copy` |
 
@@ -214,7 +216,7 @@ Super Quick يغيّر **عدد النداءات** بس، ومش بيغيّر ا
 
 ## 2هـ) مكتبة الأنماط → جولات Grilling → تنفيذ الجولة الجاية
 
-1. **المكتبة:** `references/ui-pattern-library.json` (المصدر) + `ui-pattern-library.md` (مولّد) + `ui-patterns-top.md` (61 نمط `must` مختصر). كل حزمة حاكم مهارات/شكل عام فيها `patterns/` معزولة — الحاكم لا يحتاج يقرأ برّه حزمته.
+1. **المكتبة:** `references/ui-pattern-library.json` (المصدر — إصدار 1.1.0، **362 نمط في 24 تصنيف** منهم تصنيف `vercel-ui-sdk` بـ 37 نمط: سلوكيات الطبقات/التركيز/الـ agent bridge + مكونات UI SDK) + `ui-pattern-library.md` (مولّد) + `ui-patterns-top.md` (65 نمط `must` مختصر). كل حزمة حاكم مهارات/شكل عام فيها `patterns/` معزولة — الحاكم لا يحتاج يقرأ برّه حزمته.
 2. **المراجعة:** الـ rubric بيلزم كل حاكم (خصوصًا `affordance`/`consistency`/`overall_look`) يراجع الأماكن المتعارف عليها والسلوك المتوقع، ويسجّل أي نمط ناقص/في مكان غريب/سلوكه مكسور في `patternGaps` (`patternId, title, status, where, why, suggestion, severity, indicator`). في حاكم الشكل العام الحقل إلزامي (يقدر يكون `[]`). مثال حقيقي: مبدل الثيم وسط المحتوى بدل أيقونة 44px في الهيدر، أو قائمة موبايل بدون زر إغلاق/Escape/نقر خارجي.
 3. **التجميع:** بعد `ingest` شغّل `patterns <dir> <round>` → يقرأ `rounds/round-<r>/judges/*.json` ويبني `pattern-proposals.json`: يدمج المتشابه، يرتب P1 → P2 → P3، يرقّم PG1…، ويحط `recommended` + `whyRecommended`. إعادة التشغيل بتحافظ على القرارات المسجلة.
 4. **جولات Grilling:** اعرض على المستخدم كل مقترح لسه `pending` **سؤالًا وراء التاني** (frontier) بأداة الاختيار native: «نعمل التعديل ده؟ (موصى به/لا)» مع سبب الترشيح وأثره على المستخدم والمؤشر. بعد كل رد سجّل فورًا: `patterns <dir> <round> --approve PG1,PG2 --reject PG3 --note "سبب المستخدم"`. (`--approve all` للموافق عليها كلها لو المستخدم قال «وافق على الكل» صراحةً.)
@@ -222,12 +224,36 @@ Super Quick يغيّر **عدد النداءات** بس، ومش بيغيّر ا
    - **المعتمد فقط** قسم «إصلاحات مكتبة الأنماط المعتمدة من المستخدم — نفّذها في الجولة دي» للـ workers اللي مؤشراتهم مطابقة + الـ Overall Lead (كل المؤشرات).
    - **الباقي pending** قسم «لسه بانتظار موافقة المستخدم — ممنوع تنفيذها».
    - المرفوض مش بيظهر خالص.
-6. **توسيع المكتبة:** عدّل `references/ui-pattern-library.json` (بنفس الحقول، `id` kebab-case فريد، `category` موجود، `indicators` من مؤشرات الروبرك) ثم شغّل `node scripts/pattern-library-doc.mjs` و`node scripts/selftest.mjs` (بيعمل validate للعدد والحقول وتزامن الملفات المولّدة). الإصدار الحالي 325 نمط في 23 تصنيف (61 must، 196 standard، 68 optional).
+6. **توسيع المكتبة:** عدّل `references/ui-pattern-library.json` (بنفس الحقول، `id` kebab-case فريد، `category` موجود، `indicators` من مؤشرات الروبرك) ثم شغّل `node scripts/pattern-library-doc.mjs` و`node scripts/selftest.mjs` (بيعمل validate للعدد والحقول وتزامن الملفات المولّدة). الإصدار الحالي **362 نمط في 24 تصنيف (65 must، 216 standard، 81 optional)** — منهم 37 نمط في تصنيف `vercel-ui-sdk` مقتبسين من إطلاق UI SDK من Vercel Labs (12 نوفمبر 2026): roving focus، typeahead، anchored popups + عقد الإغلاق وإرجاع التركيز، modal inert/scroll lock، Sheet على الموبايل، top-layer overlays، enter/exit lifecycle، data-slot + state attributes + CSS variables، agent snapshot/permissions/WebMCP/history-undo، ومكوّنات Token input/Command/Number/OTP/Rating/Resizable/Toolbar/Menubar/Waterfall… المرجع: `https://ui-sdk.dev/docs` و`https://github.com/vercel-labs/ui`.
+
+## 2و) ترقية المجالس القديمة (قبل Rubric 3.0) — `migrate`
+
+المجالس القديمة (`rubricVersion: "2.0"` أو غير مختومة) **مش بتترفض**؛ `status`/`councils` بيعرضوها بـ `stage: "legacy-upgrade-needed"` و`next` بيقول تشغّل `migrate <dir>`. الأوامر التانية بترفض برسالة توجّه لـ `migrate`.
+
+1. **`migrate <dir>` (المرة الأولى):**
+   - يتأكد إن `impeccable` متاحة (لوضع المهارات).
+   - يعمل Backup مرة واحدة: `config.pre-v3.json` + `state.pre-v3.json` (مش بيتكتبوا فوقهم في الاستكمال).
+   - يحوّل `config.json`: يشيل `hierarchy` من `owns` ويسيب/يضمن `layout`، ويضيف `overallJudges: 1` (وأي defaults 3.0)، ويكمل validate.
+   - لكل جولة قديمة فيها `summary.json` مكتمل (00، 00b، 01…): يجهّز حزمة Backfill لكل حاكم شكل عام (`ov-1..N`): `judging/mig-<token>/seats/ov-N/` فيها `shots/` (من `rounds/round-XX/evidence`)، `brief.md` (3.0)، `rubric.md` (3.0)، `patterns/`، `measured/`، `impeccable/` (لو الجولة القديمة فيها gate)، `project-inventory.json`، `other-indicators.md` + `task.md` فيه **ملاحظات وأرقام الحكام القديمة inline** (بعد دمج hierarchy في layout للملاحظات والأدلة والـ blockers).
+   - الناتج: `migrated:false, stage:"backfill-pending", tasks:[{round,seat,task,output,packageDir,model}], pendingTasks:[…]`. شغّل كل مهمة في جلسة/نداء مستقل (read-only، **impeccable فقط** + مكتبة الأنماط) يكتب JSON صالح (درجة `overall_look` + `patternGaps` إلزامية + `impeccable`).
+2. **`migrate <dir>` (المرة التانية — بعد ردود حكام الشكل العام):**
+   - يتحقق من كل النتائج بـ `validateScoreResult` (لو ناقص/غير صالح يفضل `backfill-pending` مع `pendingTasks` بالأسباب).
+   - يكتب نتائج حكام الشكل العام في `rounds/round-XX/judges/ov-N.json` (الملفات القديمة مش بتتغير).
+   - يبني `rounds/round-XX/summary-v3.json` لكل جولة قديمة: `layout = متوسط hierarchy+layout` لكل حاكم/مؤشر، مؤشرات الـ9 من جديد، `overall_look` من نتائج الـ Backfill، `seats` محدثة + seats `ov-*`، `headline` موزون `(2×overall+sum9)/11`، `blockers` المترجمة (hierarchy→layout) + blockers/gaps/patternGaps حكام الشكل العام، `legacy:true` و`legacyRubric`.
+   - يحسب `noise` الجديد من `summary-v3` للجولتين `00` و`00b` (يشمل layout المدموج + overall_look) ويكتب `noise.json` (backfilled:true) و`state.noise`.
+   - يحدّث `state.rubricVersion = "3.0"` و`migration: {from, method:"backfill", status:"completed", rounds, noise, overallJudges, …}` و`keptRound` يفضل زي ما هو.
+   - إعادة تشغيله بعد كده idempotent (`alreadyMigrated: true`). `--force` يعيد تجهيز حزم الـ Backfill.
+3. **بعد الترقية:**
+   - الجولات القديمة تظهر في التقرير (`legacy:true`) ببياناتها المترجمة (layout مدموج + كارت حاكم الشكل العام + patternGaps المدعومة). في الوضع السريع القديم (`report-app-2`) الجولات القديمة بتحتفظ بمجموعاتها القديمة (`legacySeats`) وواجهة الحكام بتعرضها زي ما هي.
+   - الجولة الجديدة بتشتغل 3.0 عادي (overall بعد الحكام العاديين، patterns، fixbrief، Overall Lead).
+   - في الوضع السريع المترقي: الجولة الجديدة بتتجمّع بمجموعات 3.0 الجديدة؛ `computeDiff` بيضيف `indicatorDeltas` ويقارن المؤشرات غير المغطاة بمجموعات القديمة مقابل الجديدة، و`decide` بيستخدم أغلبية المؤشرات (panelDelta) لما التغطية جزئية.
+   - `fixbrief` على جولة قديمة بيطبّع تفاصيل الحكام وقت القراءة فيدمج ملاحظات hierarchy داخل layout.
 
 ## 3) الأوامر
 
 | الأمر | بيعمل إيه |
 |---|---|
+| `migrate <dir> [--force]` | ترقية مجلس قديم (قبل 3.0) في نفس المكان: Backup + تحويل config + تجهيز Backfill لحكام الشكل العام على أدلة الجولات القديمة (بدون إعادة تصوير) → بعد ردودهم شغّله تاني ليكتب `summary-v3.json` + `noise` جديد + `rubricVersion: "3.0"`. Idempotent. |
 | `overall <dir> <round>` | بعد الحكام العاديين وقبل `ingest`: يجمّع أرقام/ملاحظات/اقتراحات الـ9 مؤشرات inline في `task.md` لكل حاكم شكل عام + يكتب `other-indicators.md` ويرجّع `overallTasks[]` (`seat, label, task, output, packageDir, model`). لازم حزم `ov-*` تكون متجهزة من `prepare`. |
 | `patterns <dir> [round] [--approve PG1,PG2 \| --reject PG3] [--note "…"]` | بدون flags: يجمّع/يعرض مقترحات `patternGaps` في `pattern-proposals.json` مع الترشيح. مع flags: يسجّل قرارات المستخدم (approve/reject) ويرجّع العدد/الفاضل. المعتمد يدخل `fixbrief` الجولة الجاية. |
 | `doctor` | يفحص Node والمهارات المتثبتة ويقترح كراسي مهارة |

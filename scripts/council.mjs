@@ -603,18 +603,44 @@ function validateConfig(c) {
   return errs;
 }
 
-function loadCouncil(dir) {
+// ---------------------------------------------------------------------------
+// Legacy (pre-Rubric 3.0) council compatibility
+// Old councils (rubric 2.0 or unstamped) predate overall_look + merged layout. They are upgraded
+// in place with `migrate <dir>`: config/state are backed up, the library is upgraded, and the
+// overall_look judge backfills existing rounds from their existing evidence (no recapture).
+// ---------------------------------------------------------------------------
+function isLegacyState(state) {
+  return !!state && String(state.rubricVersion || '2.0') !== RUBRIC_VERSION;
+}
+// In-memory view of an old config that passes Rubric 3.0 validation: folds hierarchy into layout.
+function migrateConfigForV3(raw) {
+  const c = structuredClone(raw || {});
+  if (Array.isArray(c.seats)) {
+    c.seats = c.seats.map((s) => {
+      if (!s || s.kind !== 'skill') return s;
+      const owns = Array.isArray(s.owns) ? s.owns : [];
+      const hadHierarchy = owns.includes('hierarchy');
+      const mapped = owns.filter((k) => k !== 'hierarchy');
+      if (hadHierarchy && !mapped.includes('layout')) mapped.push('layout');
+      return { ...s, owns: mapped.length ? mapped : ['layout'] };
+    });
+  }
+  return c;
+}
+function loadCouncil(dir, opts = {}) {
   const cfgPath = pj(dir, 'config.json');
   if (!exists(cfgPath)) fail(`مفيش config.json في ${dir}. ابدأ بالأمر init.`);
   const statePath = pj(dir, 'state.json');
   const state = exists(statePath) ? readJsonLoose(statePath) : null;
-  if (state && state.rubricVersion && state.rubricVersion !== RUBRIC_VERSION) {
-    fail(`المجلس ده بإصدار rubric ${state.rubricVersion} والكود الحالي إصدار ${RUBRIC_VERSION}. الإصدار 3.0 غيّر المؤشرات (أضاف الشكل العام ودمج hierarchy+layout)؛ لازم baseline مزدوج جديد في مجلس/نسخة جديدة (مثلاً init --new-copy أو reset --yes بعد موافقة المستخدم).`);
+  const legacy = isLegacyState(state);
+  if (legacy && !opts.allowLegacy) {
+    fail(`المجلس ده بإصدار rubric ${state.rubricVersion || '2.0'} (قبل Rubric 3.0). شغّل الأول: council.mjs migrate "${dir}" — بترقّي المجلس في نفس المكان وتعمل Backfill لحكام الشكل العام على أدلة الجولات القديمة بدون إعادة تصوير.`);
   }
-  const config = normalizeConfig(readJsonLoose(cfgPath));
+  const rawConfig = readJsonLoose(cfgPath);
+  const config = normalizeConfig(legacy ? migrateConfigForV3(rawConfig) : rawConfig);
   const errs = validateConfig(config);
   if (errs.length) fail('config.json فيه أخطاء:\n- ' + errs.join('\n- '));
-  return { config, state, statePath };
+  return { config, state, statePath, legacy };
 }
 
 function requireState(state) {
@@ -1347,6 +1373,8 @@ function buildCompare(config, comparers, compareRaw, compareKeys) {
 }
 
 function readSummary(dir, round) {
+  const p3 = pj(roundDir(dir, round), 'summary-v3.json');
+  if (exists(p3)) return readJsonLoose(p3);
   const p = pj(roundDir(dir, round), 'summary.json');
   return exists(p) ? readJsonLoose(p) : null;
 }
@@ -1354,23 +1382,54 @@ function readSummary(dir, round) {
 function computeDiff(config, candSum, keptSum, noise, keptRound) {
   const regressions = [], withinNoiseDrops = [], improvements = [], seatDeltas = [];
   const R = (x) => roundFor(config, x);
+  const covered = new Set();
   const units = (keptSum.seats || []).length ? keptSum.seats : activeSeats(config);
   for (const s of units) {
     const cs = (candSum.seats || []).find((x) => x.id === s.id);
     const ks = (keptSum.seats || []).find((x) => x.id === s.id);
     if (!cs || !ks) continue;
     const crit = {};
+    let matchedAny = false;
     for (const k of s.owns || []) {
-      const d = R(cs.criteria[k] - ks.criteria[k]);
+      const from = ks.criteria ? ks.criteria[k] : undefined;
+      const to = cs.criteria ? cs.criteria[k] : undefined;
+      if (typeof from !== 'number' || typeof to !== 'number') continue;
+      const d = R(to - from);
       crit[k] = d;
-      const item = { seat: s.id, kind: s.kind, label: s.label, criterion: k, delta: d, from: ks.criteria[k], to: cs.criteria[k] };
+      covered.add(k);
+      matchedAny = true;
+      const item = { seat: s.id, kind: s.kind, label: s.label, criterion: k, delta: d, from, to };
       if (d < -noise - 1e-9) regressions.push(item);
       else if (d < 0) withinNoiseDrops.push(item);
       if (d > 0) improvements.push(item);
     }
-    seatDeltas.push({ seat: s.id, kind: s.kind, label: s.label, from: ks.overall, to: cs.overall, delta: R(cs.overall - ks.overall), criteria: crit });
+    if (!matchedAny) continue;
+    const fromOverall = typeof ks.overall === 'number' ? ks.overall : avg(Object.values(ks.criteria || {}));
+    const toOverall = typeof cs.overall === 'number' ? cs.overall : avg(Object.values(cs.criteria || {}));
+    seatDeltas.push({ seat: s.id, kind: s.kind, label: s.label, from: fromOverall, to: toOverall, delta: R(toOverall - fromOverall), criteria: crit });
   }
-  return { schema: 'oumara-ui-rating/diff@1', round: candSum.round, keptRound, noise, computedAt: nowIso(), regressions, withinNoiseDrops, improvements, seatDeltas };
+  // Indicator-level fallback (e.g. migrated quick councils whose legacy group ids differ from
+  // the new Rubric 3.0 quick groups): compare indicator means for criteria not covered above.
+  const indicatorDeltas = [];
+  for (const c of CRITERIA) {
+    const ci = candSum.indicators && candSum.indicators[c.key];
+    const ki = keptSum.indicators && keptSum.indicators[c.key];
+    if (!ci || !ki || typeof ci.mean !== 'number' || typeof ki.mean !== 'number') continue;
+    const panelDelta = {};
+    for (const p of ['image', 'skill']) {
+      const a = ci.panels && ci.panels[p], b = ki.panels && ki.panels[p];
+      panelDelta[p] = typeof a === 'number' && typeof b === 'number' ? R(a - b) : null;
+    }
+    const item = { criterion: c.key, name: c.ar, delta: R(ci.mean - ki.mean), from: ki.mean, to: ci.mean, panelDelta };
+    indicatorDeltas.push(item);
+    if (!covered.has(c.key)) {
+      const fallback = { seat: 'indicator', kind: 'indicator', label: c.ar, criterion: c.key, delta: item.delta, from: ki.mean, to: ci.mean };
+      if (item.delta < -noise - 1e-9) regressions.push(fallback);
+      else if (item.delta < 0) withinNoiseDrops.push(fallback);
+      if (item.delta > 0) improvements.push(fallback);
+    }
+  }
+  return { schema: 'oumara-ui-rating/diff@1', round: candSum.round, keptRound, noise, computedAt: nowIso(), regressions, withinNoiseDrops, improvements, seatDeltas, indicatorDeltas };
 }
 
 function evaluateTarget({ config, state, dir, round }) {
@@ -3141,6 +3200,421 @@ function cmdNoise(pos) {
   console.log(JSON.stringify({ ok: true, ...out, keptRound: state.keptRound, note: 'الضوضاء = أكبر حركة بين تقييمين لنفس الصور (بحد أدنى noiseFloor).' }, null, 2));
 }
 
+// ---------------------------------------------------------------------------
+// migrate — in-place Rubric 3.0 upgrade for old councils + overall_look backfill
+// ---------------------------------------------------------------------------
+function legacyOwnsMapped(owns) {
+  const out = [];
+  for (const k of owns || []) {
+    const m = k === 'hierarchy' ? 'layout' : k;
+    if (PANEL_CRITERIA_KEYS.includes(m) && !out.includes(m)) out.push(m);
+  }
+  return out;
+}
+function mergeLegacyScoreEntry(h, l, R) {
+  if (!h && !l) return undefined;
+  if (!h) return structuredClone(l);
+  if (!l) return structuredClone(h);
+  const join = (a, b) => {
+    const parts = [a, b].map((x) => String(x || '').trim()).filter(Boolean);
+    return [...new Set(parts)].join(' • ');
+  };
+  const confRank = { low: 0, medium: 1, high: 2 };
+  const pickConf = (a, b) => ((confRank[a] ?? 1) <= (confRank[b] ?? 1) ? (a || 'medium') : (b || 'medium'));
+  const out = {
+    score: R((Number(h.score) + Number(l.score)) / 2),
+    note: join(h.note, l.note),
+    suggestion: join(h.suggestion, l.suggestion),
+    evidence: [...new Set([...(h.evidence || []), ...(l.evidence || [])])],
+    confidence: pickConf(h.confidence, l.confidence),
+  };
+  const hb = Array.isArray(h.bySkill) ? h.bySkill : [];
+  const lb = Array.isArray(l.bySkill) ? l.bySkill : [];
+  if (hb.length || lb.length) {
+    const map = new Map();
+    const add = (e) => {
+      if (!e || !e.skill) return;
+      const key = String(e.skill);
+      if (!map.has(key)) {
+        map.set(key, {
+          skill: key, score: e.score, note: e.note || '', suggestion: e.suggestion || '',
+          evidence: [...(e.evidence || [])], confidence: e.confidence || 'medium',
+        });
+      } else {
+        const cur = map.get(key);
+        map.set(key, {
+          skill: key,
+          score: typeof cur.score === 'number' && typeof e.score === 'number' ? R((cur.score + e.score) / 2) : (e.score ?? cur.score),
+          note: join(cur.note, e.note), suggestion: join(cur.suggestion, e.suggestion),
+          evidence: [...new Set([...(cur.evidence || []), ...(e.evidence || [])])],
+          confidence: pickConf(cur.confidence, e.confidence),
+        });
+      }
+    };
+    for (const e of hb) add(e);
+    for (const e of lb) add(e);
+    out.bySkill = [...map.values()];
+  }
+  const ms = [...(h.mergedSuggestions || []), ...(l.mergedSuggestions || [])];
+  if (ms.length) {
+    const map = new Map();
+    for (const m of ms) {
+      const key = normAr(m.text || '');
+      if (!key) continue;
+      if (!map.has(key)) map.set(key, { text: m.text, sources: [...new Set(m.sources || [])] });
+      else {
+        const cur = map.get(key);
+        cur.sources = [...new Set([...cur.sources, ...(m.sources || [])])];
+      }
+    }
+    out.mergedSuggestions = [...map.values()];
+  }
+  return out;
+}
+// Converts a pre-3.0 judge detail (scores hierarchy + layout) to Rubric 3.0 shape (merged layout).
+// Idempotent for 3.0 details that have no hierarchy key.
+function normalizeLegacyJudgeDetail(raw, config) {
+  if (!raw || typeof raw !== 'object') return raw;
+  const R = (x) => roundFor(config, x);
+  const scoresIn = raw.scores && typeof raw.scores === 'object' ? raw.scores : {};
+  const scores = {};
+  for (const [k, v] of Object.entries(scoresIn)) {
+    if (k === 'hierarchy') continue;
+    if (k === 'layout' && (scoresIn.hierarchy || scoresIn.layout)) scores.layout = mergeLegacyScoreEntry(scoresIn.hierarchy, scoresIn.layout, R);
+    else scores[k] = v;
+  }
+  const blockers = (raw.blockers || []).map((b) => (b && b.criterion === 'hierarchy' ? { ...b, criterion: 'layout' } : b));
+  const o = { ...raw, scores, blockers };
+  if (Array.isArray(raw.patternGaps)) {
+    o.patternGaps = raw.patternGaps.map((pg) => (pg && pg.indicator === 'hierarchy' ? { ...pg, indicator: 'layout' } : pg));
+  }
+  return o;
+}
+function legacyRoundJudgeItems({ dir, config, round }) {
+  const rd = roundDir(dir, round);
+  const jd = pj(rd, 'judges');
+  const items = [];
+  if (!exists(jd)) return items;
+  for (const f of fs.readdirSync(jd).filter((x) => x.endsWith('.json')).sort()) {
+    let raw;
+    try { raw = readJsonLoose(pj(jd, f)); } catch { continue; }
+    const sid = String(raw.seat || f.replace(/\.json$/, ''));
+    if (sid.startsWith('ov-') || raw.schema === 'oumara-ui-rating/judge-score@1' && raw.scores && raw.scores.overall_look && Object.keys(raw.scores).length === 1) continue;
+    const d = normalizeLegacyJudgeDetail(raw, config);
+    const cfgSeat = (config.seats || []).find((s) => s.id === sid);
+    const kind = sid.startsWith('q-image') || /^img/i.test(sid) ? 'image' : (cfgSeat ? cfgSeat.kind : (/image/i.test(sid) ? 'image' : 'skill'));
+    const label = (cfgSeat && cfgSeat.label) || sid;
+    const owns = Object.keys(d.scores || {});
+    items.push({ seatId: sid, kind, label, owns, result: d });
+  }
+  return items;
+}
+function buildLegacyNormalizedSummary({ config, state, round, rawSummary, ovDetails }) {
+  const R = (x) => roundFor(config, x);
+  const rawSeats = Array.isArray(rawSummary.seats) ? rawSummary.seats : [];
+  const newSeats = rawSeats.map((s) => {
+    const rawOwns = [...(s.owns || [])];
+    const owns = legacyOwnsMapped(rawOwns);
+    if (!owns.length) owns.push('layout');
+    const rawCrit = s.criteria || {};
+    const criteria = {};
+    for (const k of owns) {
+      if (k === 'layout') {
+        const vals = [rawCrit.hierarchy, rawCrit.layout].filter((v) => typeof v === 'number');
+        if (vals.length) criteria.layout = R(avg(vals));
+      } else if (typeof rawCrit[k] === 'number') criteria[k] = rawCrit[k];
+    }
+    const vals = owns.map((k) => criteria[k]).filter((v) => typeof v === 'number');
+    return {
+      id: s.id, kind: s.kind, label: s.label, model: s.model || '', maker: s.maker || '',
+      skills: s.skills || (s.chosenSkills || []), owns, overall: vals.length ? R(avg(vals)) : s.overall, criteria,
+    };
+  });
+  const indicators = {};
+  for (const c of CRITERIA) {
+    const key = c.key;
+    if (key === OVERALL_KEY) {
+      const bySeat = [];
+      for (const { seat, result } of ovDetails) {
+        const sc = result && result.scores && result.scores.overall_look ? result.scores.overall_look.score : null;
+        if (typeof sc === 'number') bySeat.push({ seat: seat.id, kind: 'overall', label: seat.label, score: sc });
+      }
+      if (!bySeat.length) continue;
+      const vals = bySeat.map((b) => b.score);
+      indicators[key] = {
+        key, name: c.ar, mean: R(avg(vals)), min: Math.min(...vals), max: Math.max(...vals),
+        spread: R(Math.max(...vals) - Math.min(...vals)), bySeat, panels: { image: null, skill: null },
+      };
+      continue;
+    }
+    const bySeat = newSeats
+      .filter((st) => (st.kind === 'skill' || st.kind === 'image') && (st.owns || []).includes(key) && typeof st.criteria[key] === 'number')
+      .map((st) => ({ seat: st.id, kind: st.kind, label: st.label, score: st.criteria[key] }));
+    if (!bySeat.length) {
+      const old = rawSummary.indicators && rawSummary.indicators[key];
+      if (old && typeof old.mean === 'number') indicators[key] = { ...old, key, name: c.ar };
+      continue;
+    }
+    const vals = bySeat.map((b) => b.score);
+    const img = bySeat.filter((v) => v.kind === 'image').map((v) => v.score);
+    const skl = bySeat.filter((v) => v.kind === 'skill').map((v) => v.score);
+    indicators[key] = {
+      key, name: c.ar, mean: R(avg(vals)), min: Math.min(...vals), max: Math.max(...vals),
+      spread: R(Math.max(...vals) - Math.min(...vals)), bySeat,
+      panels: { image: img.length ? R(avg(img)) : null, skill: skl.length ? R(avg(skl)) : null },
+    };
+  }
+  const overallSeatStats = ovDetails.map(({ seat, result }) => {
+    const sc = result && result.scores && result.scores.overall_look ? result.scores.overall_look.score : null;
+    if (typeof sc !== 'number') return null;
+    return {
+      id: seat.id, kind: 'overall', label: seat.label, model: '', maker: '', skills: ['impeccable'],
+      owns: [OVERALL_KEY], overall: sc, criteria: { [OVERALL_KEY]: sc },
+    };
+  }).filter(Boolean);
+  const allSeats = [...newSeats, ...overallSeatStats];
+  const panels = {};
+  for (const p of ['image', 'skill']) {
+    const cov = PANEL_CRITERIA_KEYS.filter((k) => indicators[k] && indicators[k].panels && indicators[k].panels[p] !== null);
+    if (!cov.length) { panels[p] = null; continue; }
+    panels[p] = {
+      mean: R(avg(cov.map((k) => indicators[k].panels[p]))), covered: cov,
+      seats: allSeats.filter((s) => s.kind === p).map((s) => s.id),
+    };
+  }
+  let weightedSum = 0, weightTotal = 0;
+  for (const c of CRITERIA) {
+    const ind = indicators[c.key];
+    if (!ind) continue;
+    const w = CRITERIA_WEIGHTS[c.key] || 1;
+    weightedSum += ind.mean * w;
+    weightTotal += w;
+  }
+  const headline = weightTotal ? R(weightedSum / weightTotal) : rawSummary.headline;
+  const blockers = (rawSummary.blockers || []).map((b) => ({ ...b, criterion: b && b.criterion === 'hierarchy' ? 'layout' : (b ? b.criterion : b) }));
+  const gaps = [...(rawSummary.gaps || [])];
+  const patternGaps = [];
+  for (const { seat, result } of ovDetails) {
+    for (const b of result.blockers || []) blockers.push({ seat: seat.id, seatLabel: seat.label, kind: 'overall', criterion: b.criterion, title: b.title, where: b.where || '', why: b.why || '' });
+    for (const g of result.gaps || []) gaps.push({ seat: seat.id, seatLabel: seat.label, kind: 'overall', text: g });
+    for (const pg of result.patternGaps || []) {
+      if (!pg || typeof pg !== 'object') continue;
+      patternGaps.push({
+        seat: seat.id, seatLabel: seat.label, kind: 'overall', patternId: String(pg.patternId || 'custom').trim() || 'custom',
+        title: String(pg.title || '').trim(), status: String(pg.status || 'missing'), where: String(pg.where || '').trim(),
+        why: String(pg.why || '').trim(), suggestion: String(pg.suggestion || '').trim(), severity: String(pg.severity || 'P2'),
+        indicator: String(pg.indicator || OVERALL_KEY),
+      });
+    }
+  }
+  return {
+    schema: 'oumara-ui-rating/summary@1', round,
+    role: rawSummary.role || roundRole(round),
+    mode: rawSummary.mode || config.mode || 'deep',
+    ...(isQuick(config) ? { quickVariant: isSuperQuick(config) ? 'super' : 'standard' } : {}),
+    legacy: true, legacyRubric: state.migration && state.migration.from ? state.migration.from : (state.rubricVersion || '2.0'),
+    complete: true, pending: [], computedAt: nowIso(),
+    headline, weights: CRITERIA_WEIGHTS, panels, indicators, seats: allSeats,
+    blockers, gaps, patternGaps, compare: rawSummary.compare || null,
+    ...(rawSummary.measured ? { measured: rawSummary.measured } : {}),
+  };
+}
+function computeNoiseFromSummaries(config, a, b) {
+  const R = (x) => roundFor(config, x);
+  const deltas = [];
+  let maxDelta = 0, rawMax = 0;
+  const add = (seat, criterion, av, bv) => {
+    if (typeof av !== 'number' || typeof bv !== 'number') return;
+    const d = R(Math.abs(av - bv));
+    deltas.push({ seat, criterion, a: av, b: bv, delta: d });
+    if (d > maxDelta) maxDelta = d;
+    if (Math.abs(av - bv) > rawMax) rawMax = Math.abs(av - bv);
+  };
+  for (const sa of a.seats || []) {
+    const sb = (b.seats || []).find((s) => s.id === sa.id);
+    if (!sb) continue;
+    for (const k of sa.owns || []) add(sa.id, k, sa.criteria && sa.criteria[k], sb.criteria && sb.criteria[k]);
+  }
+  for (const c of CRITERIA) {
+    const av = a.indicators && a.indicators[c.key] ? a.indicators[c.key].mean : undefined;
+    const bv = b.indicators && b.indicators[c.key] ? b.indicators[c.key].mean : undefined;
+    if (typeof av === 'number' && typeof bv === 'number' && !deltas.some((d) => d.criterion === c.key && d.seat === 'indicator')) add('indicator', c.key, av, bv);
+  }
+  return { maxDelta: R(rawMax), noise: R(Math.max(config.noiseFloor, rawMax)), deltas };
+}
+function buildMigrationBackfillPackage({ dir, config, round, seat, tokenDir }) {
+  const rd = roundDir(dir, round);
+  const evDir = pj(rd, 'evidence');
+  const seatDir = pj(tokenDir, 'seats', seat.id);
+  if (exists(seatDir)) fs.rmSync(seatDir, { recursive: true, force: true });
+  const shotsDir = pj(seatDir, 'shots');
+  ensureDir(shotsDir); ensureDir(pj(seatDir, 'out')); ensureDir(pj(seatDir, 'measured'));
+  if (exists(evDir)) {
+    for (const f of fs.readdirSync(evDir)) {
+      if (fs.statSync(pj(evDir, f)).isFile()) copyFile(pj(evDir, f), pj(shotsDir, f));
+    }
+  }
+  writeText(pj(seatDir, 'brief.md'), renderBrief(config));
+  writeText(pj(seatDir, 'rubric.md'), readRef('rubric.md'));
+  if (exists(pj(dir, 'inventory.json'))) copyFile(pj(dir, 'inventory.json'), pj(seatDir, 'project-inventory.json'));
+  const mDir = pj(rd, 'measured');
+  if (exists(mDir)) for (const f of fs.readdirSync(mDir).filter((x) => x.endsWith('.json'))) copyFile(pj(mDir, f), pj(seatDir, 'measured', f));
+  copyPatternLibrary(seatDir);
+  const gatePath = pj(seatDir, 'impeccable', 'gate.json');
+  const critiquePath = pj(seatDir, 'impeccable', 'critique.md');
+  if (exists(pj(rd, 'gate', 'gate.json'))) {
+    ensureDir(pj(seatDir, 'impeccable'));
+    for (const f of fs.readdirSync(pj(rd, 'gate'))) {
+      if (fs.statSync(pj(rd, 'gate', f)).isFile()) copyFile(pj(rd, 'gate', f), pj(seatDir, 'impeccable', f));
+    }
+  }
+  const items = legacyRoundJudgeItems({ dir, config, round });
+  const { markdown } = buildOverallFeedbackMarkdown({ config, round, items });
+  writeText(pj(seatDir, 'other-indicators.md'), markdown);
+  const taskPath = pj(seatDir, 'task.md');
+  writeText(taskPath, renderOverallTask(seat, { pkgDir: seatDir, config, otherFeedback: markdown, gatePath, critiquePath }));
+  return { seat: seat.id, label: seat.label, task: taskPath, output: pj(seatDir, 'out', 'result.json'), packageDir: seatDir, model: resolveJudgeModel(config, 'overall', seat) };
+}
+function cmdMigrate(pos, flags) {
+  const dir = path.resolve(pos[1] || '');
+  if (!pos[1]) fail('استخدم: council.mjs migrate <councilDir> [--force]');
+  const cfgPath = pj(dir, 'config.json');
+  const statePath = pj(dir, 'state.json');
+  if (!exists(cfgPath) || !exists(statePath)) fail('مفيش مجلس في المسار ده (لازم config.json و state.json).');
+  const rawConfig = readJsonLoose(cfgPath);
+  const rawState = readJsonLoose(statePath);
+  if (!isLegacyState(rawState)) {
+    console.log(JSON.stringify({
+      ok: true, migrated: true, alreadyMigrated: true, dir, rubricVersion: rawState.rubricVersion,
+      noise: rawState.noise, keptRound: rawState.keptRound || '00', migration: rawState.migration || null,
+      note: 'المجلس ده مترقّي بالفعل لـ Rubric 3.0 — كمّل عادي من status <dir>.',
+    }, null, 2));
+    return;
+  }
+  const config = normalizeConfig(migrateConfigForV3(rawConfig));
+  const errs = validateConfig(config);
+  if (errs.length) fail('config.json فيه أخطاء بعد الترقية:\n- ' + errs.join('\n- '));
+  ensureImpeccableForSkillPanel(config);
+  const legacyVersion = rawState.rubricVersion || '2.0';
+  const state = structuredClone(rawState);
+  state.migration = {
+    ...(state.migration || {}),
+    from: (state.migration && state.migration.from) || legacyVersion,
+    method: 'backfill',
+    startedAt: (state.migration && state.migration.startedAt) || nowIso(),
+    status: state.migration && state.migration.status ? state.migration.status : 'preparing',
+  };
+  // Backups are written once and never overwritten on resume.
+  if (!exists(pj(dir, 'config.pre-v3.json'))) writeJson(pj(dir, 'config.pre-v3.json'), rawConfig);
+  if (!exists(pj(dir, 'state.pre-v3.json'))) writeJson(pj(dir, 'state.pre-v3.json'), rawState);
+  writeJson(cfgPath, config);
+
+  const legacyRounds = [...new Set((state.rounds || []).map((r) => r.round))]
+    .filter((rid) => rid && validRoundId(rid) && exists(pj(roundDir(dir, rid), 'summary.json')))
+    .sort((a, b) => orderKey(a) - orderKey(b));
+  if (!legacyRounds.length) fail('مفيش جولات مكتملة قديمة فيها summary.json عشان نعمل لها Backfill.');
+  const ovSeats = overallSeats(config);
+  const roundTasks = {}, roundMetas = {}, pendingTasks = [], errors = [], allTasks = [];
+  for (const rid of legacyRounds) {
+    const rd = roundDir(dir, rid);
+    const backfillDir = pj(rd, 'backfill');
+    const metaPath = pj(backfillDir, 'meta.json');
+    let meta = exists(metaPath) ? readJsonLoose(metaPath) : null;
+    const reusable = meta && meta.tasks && meta.tasks.length === ovSeats.length && !flags.force &&
+      meta.tasks.every((t) => t && t.task && t.output && exists(t.task) && exists(pj(t.packageDir, 'patterns', 'ui-patterns-top.md')));
+    if (!reusable) {
+      const token = 'mig-' + crypto.randomBytes(4).toString('hex');
+      const tokenDir = pj(dir, 'judging', token);
+      ensureDir(tokenDir);
+      const tasks = ovSeats.map((seat) => buildMigrationBackfillPackage({ dir, config, round: rid, seat, tokenDir }));
+      meta = { schema: 'oumara-ui-rating/migrate-backfill@1', round: rid, legacyRubric: legacyVersion, generatedAt: nowIso(), tokenDir, tasks };
+      writeJson(metaPath, meta);
+    }
+    roundMetas[rid] = meta;
+    roundTasks[rid] = meta.tasks;
+    allTasks.push(...meta.tasks.map((t) => ({ round: rid, ...t })));
+    for (const t of meta.tasks) {
+      const seat = ovSeats.find((s) => s.id === t.seat);
+      if (!exists(t.output)) { pendingTasks.push({ round: rid, seat: t.seat, task: t.task, output: t.output, packageDir: t.packageDir, model: t.model, reason: 'لسه ما ردّش' }); continue; }
+      try {
+        const parsed = readJsonLoose(t.output);
+        const v = validateScoreResult(parsed, seat);
+        if (!v.ok) { errors.push(`${rid}/${t.seat}: ${v.errors.join(' | ')}`); pendingTasks.push({ round: rid, seat: t.seat, task: t.task, output: t.output, packageDir: t.packageDir, model: t.model, reason: v.errors.join(' | ') }); }
+      } catch (e) {
+        errors.push(`${rid}/${t.seat}: ${e.message}`);
+        pendingTasks.push({ round: rid, seat: t.seat, task: t.task, output: t.output, packageDir: t.packageDir, model: t.model, reason: e.message });
+      }
+    }
+  }
+  if (pendingTasks.length) {
+    state.migration = { ...state.migration, status: 'preparing', rounds: legacyRounds, pending: pendingTasks.length, updatedAt: nowIso() };
+    writeJson(statePath, state);
+    console.log(JSON.stringify({
+      ok: true, migrated: false, stage: 'backfill-pending', dir, legacyRubric: legacyVersion, rounds: legacyRounds,
+      tasks: allTasks, pendingTasks,
+      ...(errors.length ? { errors } : {}),
+      note: 'الترقية بدأت والإعدادات اتحفظت (Backup في config.pre-v3.json / state.pre-v3.json)؛ فاضل تشغيل حكام الشكل العام على أدلة الجولات القديمة. لكل عنصر في tasks: شغّل جلسة/نداء مستقل (read-only، impeccable فقط + مكتبة الأنماط) بنفس الـ task وmodel، يكتب JSON صالح في output — وبعدها شغّل migrate <dir> تاني عشان يتحقق ويكمّل الترقية والـ noise.',
+    }, null, 2));
+    return;
+  }
+  // All backfill results are valid → finalize normalized summaries + noise + state
+  const normalized = [];
+  for (const rid of legacyRounds) {
+    const rd = roundDir(dir, rid);
+    const rawSummary = readJsonLoose(pj(rd, 'summary.json'));
+    const ovDetails = roundTasks[rid].map((t) => {
+      const seat = ovSeats.find((s) => s.id === t.seat);
+      const parsed = readJsonLoose(t.output);
+      const v = validateScoreResult(parsed, seat);
+      if (!v.ok) fail(`${rid}/${t.seat}: ${v.errors.join(' | ')}`);
+      writeJson(pj(rd, 'judges', `${t.seat}.json`), v.value);
+      return { seat, result: v.value };
+    });
+    const s3 = buildLegacyNormalizedSummary({ config, state, round: rid, rawSummary, ovDetails });
+    writeJson(pj(rd, 'summary-v3.json'), s3);
+    normalized.push({ round: rid, headline: s3.headline, overall_look: s3.indicators[OVERALL_KEY] ? s3.indicators[OVERALL_KEY].mean : null, seats: s3.seats.length });
+  }
+  // Noise from normalized 00 vs 00b (merged layout + backfilled overall_look included)
+  let noiseOut = null;
+  const s00 = readSummary(dir, '00'), s00b = readSummary(dir, '00b');
+  if (s00 && s00b && s00.complete && s00b.complete) {
+    const n = computeNoiseFromSummaries(config, s00, s00b);
+    noiseOut = {
+      schema: 'oumara-ui-rating/noise@1', mode: config.mode || 'deep',
+      ...(isSuperQuick(config) ? { quickVariant: 'super' } : {}),
+      computedAt: nowIso(), baselineA: '00', baselineB: '00b', maxDelta: n.maxDelta, noiseFloor: config.noiseFloor, noise: n.noise,
+      deltas: n.deltas, backfilled: true,
+    };
+    writeJson(pj(dir, 'noise.json'), noiseOut);
+    state.noise = noiseOut.noise;
+  }
+  state.rubricVersion = RUBRIC_VERSION;
+  if (!state.keptRound) state.keptRound = '00';
+  state.rounds = state.rounds || [];
+  for (const [rid, kept] of [['00', true], ['00b', false]]) {
+    if (!legacyRounds.includes(rid)) continue;
+    let e = state.rounds.find((r) => r.round === rid);
+    if (!e) { e = { round: rid, role: rid === '00' ? 'baseline' : 'baseline-check' }; state.rounds.push(e); }
+    if (rid === '00') e.kept = true;
+    e.complete = true;
+  }
+  state.rounds.sort((x, y) => orderKey(x.round) - orderKey(y.round));
+  state.migration = {
+    ...state.migration, from: (state.migration && state.migration.from) || legacyVersion,
+    method: 'backfill', status: 'completed', completedAt: nowIso(), rounds: legacyRounds, pending: 0,
+    noise: noiseOut ? noiseOut.noise : null, overallJudges: ovSeats.length,
+  };
+  state.updatedAt = nowIso();
+  writeJson(statePath, state);
+  console.log(JSON.stringify({
+    ok: true, migrated: true, dir, from: state.migration.from, to: RUBRIC_VERSION,
+    rounds: normalized, noise: noiseOut ? noiseOut.noise : null, maxDelta: noiseOut ? noiseOut.maxDelta : null,
+    keptRound: state.keptRound, backups: ['config.pre-v3.json', 'state.pre-v3.json'],
+    migration: state.migration,
+    next: 'المجلس بقى Rubric 3.0 وكل الجولات القديمة اتحولت (layout مدموج + overall_look بـ Backfill + noise جديد). كمّل عادي: status <dir> → fixbrief/جولة جديدة/patterns/report.',
+  }, null, 2));
+}
+
 function orderKey(round) {
   if (round === '00') return 0;
   if (round === '00b') return 0.5;
@@ -3224,9 +3698,17 @@ function cmdDecide(pos, flags) {
       }
     } else {
       const imgSeats = diff.seatDeltas.filter((s) => s.kind === 'image');
-      const improved = imgSeats.filter((s) => s.delta > 0).length;
-      imageOk = improved > imgSeats.length / 2;
-      reasons.push(imageOk ? `✔ أغلبية حكام الصور (${improved}/${imgSeats.length}) تحسّن متوسطهم.` : `✘ أغلبية حكام الصور ما تحسّنوش (${improved}/${imgSeats.length}).`);
+      const imgInds = (diff.indicatorDeltas || []).filter((d) => d.panelDelta && d.panelDelta.image !== null);
+      const imgCovered = new Set(imgSeats.flatMap((s) => Object.keys(s.criteria || {})));
+      const imgPartial = imgInds.some((d) => !imgCovered.has(d.criterion));
+      let improved, total, basis;
+      if (imgSeats.length && !imgPartial) {
+        improved = imgSeats.filter((s) => s.delta > 0).length; total = imgSeats.length; basis = 'حكام الصور';
+      } else {
+        improved = imgInds.filter((d) => d.panelDelta.image > 0).length; total = imgInds.length; basis = 'مؤشرات الصور (جولة قديمة/مجموعات مختلفة)';
+      }
+      imageOk = total > 0 && improved > total / 2;
+      reasons.push(imageOk ? `✔ أغلبية ${basis} (${improved}/${total}) تحسّنت.` : `✘ أغلبية ${basis} ما تحسّنتش (${improved}/${total}).`);
     }
   }
 
@@ -3234,9 +3716,20 @@ function cmdDecide(pos, flags) {
   let skillOk = true;
   if (hasSkill) {
     const skSeats = diff.seatDeltas.filter((s) => s.kind === 'skill');
-    const improved = skSeats.filter((s) => s.delta > 0).length;
-    skillOk = improved > skSeats.length / 2;
-    reasons.push(skillOk ? `✔ أغلبية حكام المهارات (${improved}/${skSeats.length}) تحسّن متوسطهم.` : `✘ أغلبية حكام المهارات ما تحسّنوش (${improved}/${skSeats.length}${skSeats.length ? ': ' + skSeats.map((s) => `${s.seat} ${s.delta >= 0 ? '+' : ''}${s.delta}`).join('، ') : ''}).`);
+    const skInds = (diff.indicatorDeltas || []).filter((d) => d.panelDelta && d.panelDelta.skill !== null);
+    const skCovered = new Set(skSeats.flatMap((s) => Object.keys(s.criteria || {})));
+    const skPartial = skInds.some((d) => !skCovered.has(d.criterion));
+    let improved, total, detail = '', basis = 'حكام المهارات';
+    if (skSeats.length && !skPartial) {
+      improved = skSeats.filter((s) => s.delta > 0).length; total = skSeats.length;
+      detail = total ? ': ' + skSeats.map((s) => `${s.seat} ${s.delta >= 0 ? '+' : ''}${s.delta}`).join('، ') : '';
+    } else {
+      improved = skInds.filter((d) => d.panelDelta.skill > 0).length; total = skInds.length;
+      detail = total ? ': ' + skInds.map((d) => `${d.criterion} ${d.panelDelta.skill >= 0 ? '+' : ''}${d.panelDelta.skill}`).join('، ') : '';
+      basis = 'مؤشرات المهارات (جولة قديمة/مجموعات مختلفة)';
+    }
+    skillOk = total > 0 && improved > total / 2;
+    reasons.push(skillOk ? `✔ أغلبية ${basis} (${improved}/${total}) تحسّنت.` : `✘ أغلبية ${basis} ما تحسّنتش (${improved}/${total}${detail}).`);
   }
 
   const computed = regOk && imageOk && skillOk;
@@ -3524,7 +4017,7 @@ function readBehaviorPass(dir, round) {
 }
 
 function buildStatus(dir) {
-  const { config, state } = loadCouncil(dir);
+  const { config, state, legacy } = loadCouncil(dir, { allowLegacy: true });
   requireState(state);
   const out = {
     slug: config.slug, title: config.title, runType: config.runType, panel: config.panel, mode: config.mode || 'deep',
@@ -3542,6 +4035,15 @@ function buildStatus(dir) {
     stage: null, next: null, inProgress: null,
   };
   const finish = (stage, next, extra = {}) => { out.stage = stage; out.next = next; Object.assign(out, extra); return out; };
+  if (legacy) {
+    out.legacy = true;
+    out.legacyRubric = state.rubricVersion || '2.0';
+    return finish(
+      'legacy-upgrade-needed',
+      `المجلس ده قديم (rubric ${out.legacyRubric}). شغّل: council.mjs migrate "${dir}" — ترقية في نفس المكان لـ Rubric 3.0 (Backup للإعدادات/الحالة + Backfill لحكام الشكل العام على أدلة الجولات القديمة بدون إعادة تصوير) وبعدها كمّل عادي من status/report/fixbrief.`,
+      { migration: state.migration || null },
+    );
+  }
   const pendingFromSummary = (sum) => (sum && Array.isArray(sum.pending) && sum.pending.length)
     ? sum.pending.map((p) => `${p.label || p.seat}${p.reason ? ` (${p.reason})` : ''}`).join('، ')
     : '';
@@ -3696,6 +4198,7 @@ function cmdCouncils(pos) {
           roundsUsed: st.roundsUsed, maxRounds: st.maxRounds, noise: st.noise,
           updatedAt: stRaw.updatedAt || null, createdAt: stRaw.createdAt || null,
           hasReport: exists(reportPath), report: exists(reportPath) ? reportPath : null,
+          ...(st.legacy ? { legacy: true, legacyRubric: st.legacyRubric || '2.0' } : {}),
           inProgress: st.inProgress || null, next: st.next,
         });
       } catch (e) {
@@ -3855,6 +4358,7 @@ function collectRoundFeedback({ dir, config, state, round }) {
     for (const f of fs.readdirSync(jd).filter((x) => x.endsWith('.json')).sort()) {
       let d;
       try { d = readJsonLoose(pj(jd, f)); } catch { continue; }
+      d = normalizeLegacyJudgeDetail(d, config);
       for (const fx of d.topFixes || []) {
         const text = String(fx || '').trim();
         const nk = normAr(text);
@@ -4529,13 +5033,23 @@ function buildReport(dir) {
     const rd = roundDir(dir, r);
     const summary = readSummary(dir, r);
     if (!summary) continue;
+    const legacyQuick = !!(summary.legacy && summary.mode === 'quick' && Array.isArray(summary.seats) && summary.seats.length);
+    const roundSeats = legacyQuick
+      ? summary.seats.map((s) => ({ id: s.id, kind: s.kind, label: s.label, model: '', maker: '', connector: 'subagent', skills: s.skills || [], owns: s.owns || [], compare: false }))
+      : seats;
     const details = {};
-    for (const s of seats) {
+    for (const s of roundSeats) {
       const p = pj(rd, 'judges', `${s.id}.json`);
-      if (exists(p)) { try { details[s.id] = cleanDetail(readJsonLoose(p)); } catch { /* skip */ } }
+      if (exists(p)) {
+        try {
+          let raw = readJsonLoose(p);
+          if (summary.legacy) raw = normalizeLegacyJudgeDetail(raw, config);
+          details[s.id] = cleanDetail(raw);
+        } catch { /* skip */ }
+      }
     }
     const compareDetails = {};
-    for (const s of seats.filter((x) => x.kind === 'image')) {
+    for (const s of roundSeats.filter((x) => x.kind === 'image')) {
       const p = pj(rd, 'compare', `${s.id}.json`);
       if (exists(p)) { try { compareDetails[s.id] = readJsonLoose(p); } catch { /* skip */ } }
     }
@@ -4555,7 +5069,10 @@ function buildReport(dir) {
     roundsData.push({
       round: r, label: roundLabel(r), role: st ? st.role : roundRole(r), kept: r === '00' || !!(st && st.kept),
       decided: r === '00' ? true : !!(st && st.decided), headline: summary.headline,
-      complete: summary.complete, summary, details, compareDetails, decision, behavior,
+      complete: summary.complete, summary, details, compareDetails,
+      ...(legacyQuick ? { legacySeats: roundSeats } : {}),
+      ...(summary.legacy ? { legacy: true, legacyRubric: summary.legacyRubric || '2.0' } : {}),
+      decision, behavior,
       measured: Object.keys(measured).length ? measured : null,
       gate, gateMarkdown,
       changes: st && st.changes ? st.changes : (decision ? decision.changes : ''),
@@ -4734,7 +5251,7 @@ function cmdReport(pos, flags) {
 // ---------------------------------------------------------------------------
 const COMMANDS = {
   init: cmdInit, inventory: cmdInventory, prepare: cmdPrepare, expand: cmdExpand, measure: cmdMeasure, gate: cmdGate, progress: cmdProgress, overall: cmdOverall, ingest: cmdIngest, noise: cmdNoise, diff: cmdDiff, decide: cmdDecide,
-  behavior: cmdBehavior, dismiss: cmdDismiss, target: cmdTarget, fixbrief: cmdFixbrief, patterns: cmdPatterns, status: cmdStatus, councils: cmdCouncils, reset: cmdReset, doctor: cmdDoctor, report: cmdReport,
+  migrate: cmdMigrate, behavior: cmdBehavior, dismiss: cmdDismiss, target: cmdTarget, fixbrief: cmdFixbrief, patterns: cmdPatterns, status: cmdStatus, councils: cmdCouncils, reset: cmdReset, doctor: cmdDoctor, report: cmdReport,
   'cleanup-info': cmdCleanupInfo, cleanup: cmdCleanup,
 };
 
@@ -4746,6 +5263,7 @@ function main() {
 
 الأوامر:
   doctor                                              فحص البيئة والمهارات المتاحة
+  migrate <dir> [--force]                             ترقية مجلس قديم (قبل Rubric 3.0) في نفس المكان: Backup للإعدادات/الحالة + Backfill لحكام الشكل العام على أدلة الجولات القديمة (بدون إعادة تصوير) + دمج layout + حساب noise الجديد. شغّل الأمر مرة يجهّز المهام، وبعد ردود حكام الشكل العام شغّله تاني ليكمّل.
   councils [projectRoot]                              قراءة فقط: المجالس الموجودة في .oumara/ui-rating (للسؤال: استكمال / إعادة / نسخة جديدة)
   init <dir> --config <file> [--force | --new-copy]  تهيئة مجلس جديد (--force يمسح القديم ويعيد، --new-copy يسيب القديم وينشئ <dir>-2)
   inventory <dir> [--root <projectRoot>]             فحص المشروع (ستاك/راوتس/مكونات/توكنز) → inventory.json

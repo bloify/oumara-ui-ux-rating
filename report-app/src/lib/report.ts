@@ -238,6 +238,9 @@ export interface RoundData {
   summary: Summary
   details: Record<string, JudgeDetail>
   compareDetails: Record<string, CompareSeatResult>
+  legacy?: boolean
+  legacyRubric?: string
+  legacySeats?: Seat[]
   decision: Decision | null
   behavior: BehaviorPass | null
   measured: Record<string, MeasuredEnvelope> | null
