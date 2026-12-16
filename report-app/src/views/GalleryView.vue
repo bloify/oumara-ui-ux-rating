@@ -91,7 +91,7 @@ function onSurfaceChange(v: unknown) {
         <div v-if="surfaces.length > 1" class="flex min-w-[180px] flex-col gap-1.5">
           <label class="text-xs font-semibold text-muted-foreground">{{ t("surfaceLabel") }}</label>
           <Select :model-value="surfaceId" @update:model-value="onSurfaceChange">
-            <SelectTrigger class="h-10! w-[210px] rounded-xl bg-background/60 text-sm font-semibold">
+            <SelectTrigger class="h-11! w-[210px] rounded-xl bg-background/60 text-sm font-semibold">
               <SelectValue />
             </SelectTrigger>
             <SelectContent class="rounded-xl">
@@ -103,7 +103,7 @@ function onSurfaceChange(v: unknown) {
         <div class="flex min-w-[240px] flex-1 flex-col gap-1.5">
           <label class="text-xs font-semibold text-muted-foreground">{{ t("slotLabel") }}</label>
           <Select :model-value="currentSlot?.id" @update:model-value="onSlotChange">
-            <SelectTrigger class="h-10! w-full rounded-xl bg-background/60 text-sm font-semibold">
+            <SelectTrigger class="h-11! w-full rounded-xl bg-background/60 text-sm font-semibold">
               <SelectValue />
             </SelectTrigger>
             <SelectContent class="max-w-[min(560px,var(--reka-select-content-available-width))] rounded-xl">

@@ -114,6 +114,13 @@ watch(
   font-size: 12px;
   color: var(--muted-foreground);
 }
+:deep(ui-segmented-control-item) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding-inline: 14px;
+}
 :deep(.heatmap-cell) {
   transition: opacity 0.16s ease;
 }

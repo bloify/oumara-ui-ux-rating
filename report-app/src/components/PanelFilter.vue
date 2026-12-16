@@ -56,10 +56,14 @@ const model = defineModel<string>("value", { default: "all" })
 :deep([data-slot="segmented-control-item"]) {
   position: relative;
   z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
   border: 0;
   background: transparent;
   border-radius: 10px;
-  padding: 7px 12px;
+  padding: 10px 14px;
   font: inherit;
   font-size: 14px;
   font-weight: 700;

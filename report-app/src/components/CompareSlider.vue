@@ -116,7 +116,7 @@ function frameLabel(i: number): string {
       <div v-if="comparable" class="inline-flex rounded-xl border border-border bg-muted/35 p-1" role="group" :aria-label="t('sliderAria')">
         <button
           type="button"
-          class="rounded-lg px-4 py-1.5 text-sm font-bold transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          class="inline-flex min-h-11 items-center justify-center rounded-lg px-4 py-2 text-sm font-bold transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
           :class="showBefore ? 'bg-secondary text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'"
           @click="setPos(100)"
         >
@@ -124,7 +124,7 @@ function frameLabel(i: number): string {
         </button>
         <button
           type="button"
-          class="rounded-lg px-4 py-1.5 text-sm font-bold transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          class="inline-flex min-h-11 items-center justify-center rounded-lg px-4 py-2 text-sm font-bold transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
           :class="!showBefore ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'"
           @click="setPos(0)"
         >
@@ -204,7 +204,7 @@ function frameLabel(i: number): string {
           v-for="i in maxFrames"
           :key="i"
           type="button"
-          class="rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          class="inline-flex min-h-11 items-center rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
           :class="frameIndex === i - 1 ? 'border-[var(--brand-border)] bg-[var(--brand-soft)] text-primary' : 'border-border text-muted-foreground hover:text-foreground'"
           @click="frame = i - 1"
         >
