@@ -582,7 +582,7 @@ function computeDiff(config, candSum, keptSum, noise, keptRound) {
       const d = round1(cs.criteria[k] - ks.criteria[k]);
       crit[k] = d;
       const item = { seat: s.id, kind: s.kind, label: s.label, criterion: k, delta: d, from: ks.criteria[k], to: cs.criteria[k] };
-      if (d < -noise + 1e-9) regressions.push(item);
+      if (d < -noise - 1e-9) regressions.push(item);
       else if (d < 0) withinNoiseDrops.push(item);
       if (d > 0) improvements.push(item);
     }
