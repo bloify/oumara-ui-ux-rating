@@ -5,6 +5,7 @@
   "runType": "climb",
   "panel": "dual",
   "mode": "deep",
+  "indicatorsPerJudge": 2,
   "language": "ar-EG",
   "productBrief": "متجر إلكتروني مصري؛ شاشة إتمام الطلب فيها العنوان والدفع وملخص الطلب.",
   "project": {

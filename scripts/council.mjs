@@ -258,6 +258,9 @@ function normalizeConfig(raw) {
   c.runType = c.runType || 'climb';
   c.panel = c.panel || 'dual';
   c.mode = c.mode === undefined ? 'deep' : String(c.mode);
+  const rawIpj = c.indicatorsPerJudge === undefined ? 2
+    : (typeof c.indicatorsPerJudge === 'string' && c.indicatorsPerJudge.trim() !== '' ? Number(c.indicatorsPerJudge) : c.indicatorsPerJudge);
+  c.indicatorsPerJudge = rawIpj;
   const rawJudgeModel = c.judgeModel;
   const rawImageJudgeModel = c.imageJudgeModel;
   c.judgeModel = normalizeModelSpec(rawJudgeModel);
@@ -312,6 +315,7 @@ function validateConfig(c) {
   if (!['climb', 'review'].includes(c.runType)) errs.push('runType لازم climb أو review.');
   if (!['image', 'skill', 'dual'].includes(c.panel)) errs.push('panel لازم image أو skill أو dual.');
   if (!['deep', 'quick'].includes(c.mode)) errs.push('mode لازم deep (الوضع العميق) أو quick (الوضع السريع).');
+  if (c.mode === 'quick' && (!Number.isInteger(c.indicatorsPerJudge) || c.indicatorsPerJudge < 2 || c.indicatorsPerJudge > 5)) errs.push('indicatorsPerJudge في الوضع السريع لازم رقم صحيح من 2 لـ 5 (الأفضل 2 للدقة).');
   if (c._badJudgeModel) errs.push('judgeModel لازم يكون نص "provider/model" أو object فيه model (مثلاً "opencode-go/deepseek-v4.1-flash" أو { "provider": "opencode-go", "model": "deepseek-v4.1-flash", "label": "DeepSeek V4.1 Flash 1214 (paid)" }).');
   if (c._badImageJudgeModel) errs.push('imageJudgeModel لازم يكون نص "provider/model" أو object فيه model.');
   if (typeof c.target !== 'number' || c.target < 0 || c.target > 10) errs.push('target لازم رقم من 0 لـ 10.');
@@ -451,22 +455,73 @@ function quickPools(config) {
   return pools;
 }
 
+// Affinity between the 10 fixed indicators: higher = more natural to judge together.
+// Pairs at weight 5 (k=2 default): hierarchy+layout, typography+copy_rtl,
+// color_theme+consistency, behavior+affordance, a11y+responsive.
+const CRITERIA_AFFINITY = {
+  'hierarchy|layout': 5, 'hierarchy|typography': 2, 'hierarchy|color_theme': 2, 'hierarchy|consistency': 2, 'hierarchy|responsive': 2, 'hierarchy|a11y': 1,
+  'layout|responsive': 4, 'layout|typography': 1, 'layout|color_theme': 1, 'layout|consistency': 2, 'layout|a11y': 2,
+  'typography|copy_rtl': 5, 'typography|consistency': 2, 'typography|color_theme': 2, 'typography|a11y': 1,
+  'color_theme|consistency': 5, 'color_theme|a11y': 4,
+  'behavior|affordance': 5, 'behavior|a11y': 3, 'behavior|responsive': 2,
+  'affordance|responsive': 3, 'affordance|a11y': 2,
+  'copy_rtl|consistency': 2, 'copy_rtl|a11y': 2,
+  'a11y|responsive': 5,
+};
+function affinity(a, b) {
+  if (a === b) return 0;
+  return CRITERIA_AFFINITY[`${a}|${b}`] ?? CRITERIA_AFFINITY[`${b}|${a}`] ?? 0;
+}
+function quickGroupDefs(config) {
+  const k = Number.isInteger(config && config.indicatorsPerJudge) && config.indicatorsPerJudge >= 2 ? Math.min(10, config.indicatorsPerJudge) : 2;
+  const remaining = [...CRITERIA_KEYS];
+  const groupCount = Math.ceil(remaining.length / k);
+  const base = Math.floor(remaining.length / groupCount), extra = remaining.length % groupCount;
+  const sizes = Array.from({ length: groupCount }, (_, i) => base + (i < extra ? 1 : 0));
+  const pools = quickPools(config);
+  const groups = [];
+  for (const size of sizes) {
+    if (!remaining.length) break;
+    const seed = remaining.shift();
+    const keys = [seed];
+    while (keys.length < size && remaining.length) {
+      let best = null, bestScore = -1;
+      for (const cand of remaining) {
+        let sc = 0;
+        for (const kk of keys) sc += affinity(kk, cand);
+        if (sc > bestScore) { bestScore = sc; best = cand; }
+      }
+      keys.push(best);
+      remaining.splice(remaining.indexOf(best), 1);
+    }
+    const suffix = keys.join('-');
+    const pool = [];
+    for (const kk of keys) for (const sk of pools[kk] || []) if (!pool.includes(sk)) pool.push(sk);
+    groups.push({
+      suffix, keys,
+      labelAr: keys.map((kk) => CRITERIA_BY_KEY[kk].ar).join(' + '),
+      labelEn: keys.map((kk) => CRITERIA_BY_KEY[kk].short || kk).join(' + '),
+      pool,
+    });
+  }
+  return groups;
+}
 function quickSeatMeta(config) {
   const out = [];
-  const pool = quickPools(config);
+  const groups = quickGroupDefs(config);
   if (config.panel === 'skill' || config.panel === 'dual') {
-    for (const c of CRITERIA) {
+    for (const g of groups) {
       out.push({
-        id: `q-skill-${c.key}`, kind: 'skill', label: `${c.ar} — مهارات`, labelEn: `${c.short || c.key} — Skills`, model: '', maker: '', connector: 'subagent',
-        skills: pool[c.key] || [], owns: [c.key], compare: false,
+        id: `q-skill-${g.suffix}`, kind: 'skill', label: `${g.labelAr} — مهارات`, labelEn: `${g.labelEn} — Skills`, model: '', maker: '', connector: 'subagent',
+        skills: g.pool, owns: [...g.keys], compare: false,
       });
     }
   }
   if (config.panel === 'image' || config.panel === 'dual') {
-    for (const c of CRITERIA) {
+    for (const g of groups) {
       out.push({
-        id: `q-image-${c.key}`, kind: 'image', label: `${c.ar} — صور`, labelEn: `${c.short || c.key} — Images`, model: '', maker: '', connector: 'subagent',
-        skills: [], owns: [c.key], compare: false,
+        id: `q-image-${g.suffix}`, kind: 'image', label: `${g.labelAr} — صور`, labelEn: `${g.labelEn} — Images`, model: '', maker: '', connector: 'subagent',
+        skills: [], owns: [...g.keys], compare: false,
       });
     }
   }
@@ -613,50 +668,60 @@ function validateScoreResult(obj, seat) {
   };
 }
 
-function quickImageSeat(criterionKey) {
-  const c = CRITERIA_BY_KEY[criterionKey];
-  return {
-    id: `q-image-${criterionKey}`, kind: 'image', label: `${c ? c.ar : criterionKey} — صور`,
-    model: '', maker: '', connector: 'subagent', skills: [], owns: [criterionKey], compare: false, notes: '',
-  };
+function sameKeyList(arr, keys) {
+  return Array.isArray(arr) && arr.length === keys.length && arr.every((k, i) => k === keys[i]);
 }
 
-function validateChoiceResult(obj, criterionKey, pool) {
+function validateChoiceResult(obj, group, pool) {
   const errs = [];
+  const keys = group.keys;
   if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return { ok: false, errors: ['الملف مش JSON object.'], value: null };
   if (obj.schema !== QUICK_CHOICE_SCHEMA) errs.push(`schema لازم "${QUICK_CHOICE_SCHEMA}".`);
-  if (obj.criterion !== criterionKey) errs.push(`criterion لازم "${criterionKey}" (اتلقى "${obj.criterion}").`);
+  if (!sameKeyList(obj.criteria, keys)) errs.push(`criteria لازم تطابق مؤشرات المجموعة: ${keys.join(', ')}.`);
   if (!Array.isArray(obj.skills) || !obj.skills.length) errs.push('skills لازم فيها مهارة واحدة على الأقل.');
   else {
     const seen = new Set();
     for (const sk of obj.skills) {
       if (typeof sk !== 'string' || !sk.trim()) { errs.push('اسم مهارة غير صالح في skills.'); continue; }
-      if (!pool.includes(sk)) errs.push(`المهارة "${sk}" مش من المهارات المتاحة لهذا المؤشر (${pool.join('، ')}).`);
+      if (!pool.includes(sk)) errs.push(`المهارة "${sk}" مش من المهارات المتاحة لهذه المجموعة (${pool.join('، ')}).`);
       if (seen.has(sk)) errs.push(`المهارة "${sk}" مكررة في skills.`);
       seen.add(sk);
     }
   }
   if (obj.reason !== undefined && typeof obj.reason !== 'string') errs.push('reason لازم نص لو موجود.');
   if (errs.length) return { ok: false, errors: errs, value: null };
-  return { ok: true, errors: [], value: { schema: QUICK_CHOICE_SCHEMA, criterion: criterionKey, skills: obj.skills.map((s) => s.trim()), reason: (obj.reason || '').trim() } };
+  return { ok: true, errors: [], value: { schema: QUICK_CHOICE_SCHEMA, criteria: [...keys], skills: obj.skills.map((s) => s.trim()), reason: (obj.reason || '').trim() } };
 }
 
-function validateQuickSkillResult(obj, criterionKey, skill) {
+function validateQuickSkillResult(obj, group, skill) {
   const errs = [];
+  const keys = group.keys;
   if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return { ok: false, errors: ['الملف مش JSON object.'], value: null };
   if (obj.schema !== QUICK_SKILL_SCHEMA) errs.push(`schema لازم "${QUICK_SKILL_SCHEMA}".`);
-  if (obj.criterion !== criterionKey) errs.push(`criterion لازم "${criterionKey}" (اتلقى "${obj.criterion}").`);
   if (obj.skill !== skill) errs.push(`skill لازم "${skill}" (اتلقى "${obj.skill}").`);
-  if (typeof obj.score !== 'number' || !Number.isFinite(obj.score) || obj.score < 0 || obj.score > 10) errs.push('score لازم رقم 0–10.');
-  else if (Math.abs(obj.score * 2 - Math.round(obj.score * 2)) > 1e-9) errs.push('score بخطوات 0.5 فقط.');
-  if (typeof obj.note !== 'string' || !obj.note.trim()) errs.push('note مطلوبة.');
-  if (typeof obj.suggestion !== 'string' || !obj.suggestion.trim()) errs.push('suggestion مطلوب.');
-  if (!Array.isArray(obj.evidence) || !obj.evidence.length || obj.evidence.some((e) => typeof e !== 'string' || !e.trim())) errs.push('evidence لازم فيها دليل واحد على الأقل.');
-  if (obj.confidence !== undefined && !['high', 'medium', 'low'].includes(obj.confidence)) errs.push('confidence لازم high|medium|low.');
+  if (!sameKeyList(obj.criteria, keys)) errs.push(`criteria لازم تطابق مؤشرات المجموعة: ${keys.join(', ')}.`);
+  const scores = obj.scores;
+  if (!scores || typeof scores !== 'object' || Array.isArray(scores)) errs.push('scores لازم يكون object بمفتاح لكل مؤشر في المجموعة.');
+  else {
+    const got = Object.keys(scores);
+    for (const k of keys) if (!got.includes(k)) errs.push(`ناقص مؤشر: ${k}.`);
+    for (const k of got) if (!keys.includes(k)) errs.push(`مؤشر مش من مؤشرات المجموعة: ${k}.`);
+    for (const k of keys) {
+      const s = scores[k];
+      if (!s || typeof s !== 'object') { errs.push(`${k}: لازم score/note/suggestion/evidence.`); continue; }
+      if (typeof s.score !== 'number' || !Number.isFinite(s.score) || s.score < 0 || s.score > 10) errs.push(`${k}: score لازم رقم 0–10.`);
+      else if (Math.abs(s.score * 2 - Math.round(s.score * 2)) > 1e-9) errs.push(`${k}: score بخطوات 0.5 فقط.`);
+      if (typeof s.note !== 'string' || !s.note.trim()) errs.push(`${k}: note مطلوبة.`);
+      if (typeof s.suggestion !== 'string' || !s.suggestion.trim()) errs.push(`${k}: suggestion مطلوب.`);
+      if (!Array.isArray(s.evidence) || !s.evidence.length || s.evidence.some((e) => typeof e !== 'string' || !e.trim())) errs.push(`${k}: evidence لازم فيها دليل واحد على الأقل.`);
+      if (s.confidence !== undefined && !['high', 'medium', 'low'].includes(s.confidence)) errs.push(`${k}: confidence لازم high|medium|low.`);
+    }
+  }
   if (obj.blockers !== undefined && !Array.isArray(obj.blockers)) errs.push('blockers لازم array.');
   else {
     for (const b of obj.blockers || []) {
       if (!b || typeof b !== 'object') { errs.push('blocker لازم object.'); continue; }
+      if (!keys.includes(b.criterion)) errs.push(`blocker criterion لازم يكون من مؤشرات المجموعة (${keys.join(', ')}).`);
       if (typeof b.title !== 'string' || !b.title.trim()) errs.push('blocker محتاج title.');
       if (typeof b.why !== 'string' || !b.why.trim()) errs.push('blocker محتاج why.');
       if (b.where !== undefined && typeof b.where !== 'string') errs.push('blocker where لازم نص.');
@@ -667,10 +732,12 @@ function validateQuickSkillResult(obj, criterionKey, skill) {
   return {
     ok: true, errors: [],
     value: {
-      schema: QUICK_SKILL_SCHEMA, criterion: criterionKey, skill,
-      score: obj.score, note: obj.note.trim(), suggestion: obj.suggestion.trim(),
-      evidence: obj.evidence.map((e) => e.trim()), confidence: obj.confidence || 'medium',
-      blockers: (obj.blockers || []).map((b) => ({ criterion: criterionKey, title: b.title.trim(), where: (b.where || '').trim(), why: b.why.trim() })),
+      schema: QUICK_SKILL_SCHEMA, criteria: [...keys], skill,
+      scores: Object.fromEntries(keys.map((k) => [k, {
+        score: scores[k].score, note: scores[k].note.trim(), suggestion: scores[k].suggestion.trim(),
+        evidence: scores[k].evidence.map((e) => e.trim()), confidence: scores[k].confidence || 'medium',
+      }])),
+      blockers: (obj.blockers || []).map((b) => ({ criterion: b.criterion, title: b.title.trim(), where: (b.where || '').trim(), why: b.why.trim() })),
       gaps: (obj.gaps || []).map((g) => g.trim()),
     },
   };
@@ -939,7 +1006,12 @@ function cmdInit(pos, flags) {
     judgeModel: config.judgeModel || null, imageJudgeModel: config.imageJudgeModel || null,
     gitExclude: gitExclude || 'مش جوه git repo — مفيش exclude محتاج يتضاف',
     activeSeats: activeSeats(config).map((s) => ({ id: s.id, kind: s.kind, label: s.label, owns: s.owns, skills: s.skills, connector: s.connector })),
-    ...(config.mode === 'quick' ? { quickPools: quickPools(config), quickNote: 'الوضع السريع: لكل مؤشر حاكم مستقل؛ prepare بيولّد حزم الاختيار (choiceTasks) وحزم الصور (scoreTasks)؛ بعد اختيار المهارات شغّل expand لتوليد طلبات المهارات المستقلة (skillTasks).' } : {}),
+    ...(config.mode === 'quick' ? {
+      indicatorsPerJudge: config.indicatorsPerJudge,
+      quickPools: quickPools(config),
+      quickGroups: quickGroupDefs(config).map((g) => ({ id: g.suffix, criteria: g.keys, label: g.labelAr, pool: g.pool })),
+      quickNote: 'الوضع السريع: كل حاكم يشتغل على مجموعة مؤشرات (indicatorsPerJudge، الافتراضي 2)؛ prepare بيولّد حزم الاختيار للمجموعات (choiceTasks) وحزم الصور (scoreTasks)؛ بعد اختيار المهارات شغّل expand لتوليد طلبات المهارات المستقلة (skillTasks).',
+    } : {}),
     next: config.runType === 'climb'
       ? 'صوّر الأدلة ثم: prepare <dir> 00 --evidence <evidenceDir>'
       : 'صوّر الأدلة ثم: prepare <dir> 00 --evidence <evidenceDir> (وضع مراجعة: تقييم واحد بدون جولات)',
@@ -1037,14 +1109,18 @@ function copyBasePackage({ pkgDir, briefText, rubricText, evDst, copied, dir, rd
   }
 }
 
-function renderQuickChoiceTask(criterionKey, pool, ctx) {
+function criteriaListText(keys) {
+  return keys.map((k) => `- **${k}** — ${CRITERIA_BY_KEY[k] ? CRITERIA_BY_KEY[k].ar : k}`).join('\n');
+}
+
+function renderQuickChoiceTask(group, ctx) {
   const tpl = readAsset('judge-quick-choice.md');
-  const c = CRITERIA_BY_KEY[criterionKey];
   const pkgDir = ctx.pkgDir;
   return renderTemplate(tpl, {
-    CRITERION_KEY: criterionKey,
-    CRITERION_AR: c ? c.ar : criterionKey,
-    POOL_LIST: pool.map((s) => `\`${s}\``).join('، '),
+    CRITERIA_LIST: criteriaListText(group.keys),
+    CRITERIA_KEYS_JSON: JSON.stringify(group.keys),
+    CRITERION_COUNT: String(group.keys.length),
+    POOL_LIST: group.pool.map((s) => `\`${s}\``).join('، '),
     TOKEN_DIR: pkgDir,
     SHOTS_DIR: pj(pkgDir, 'shots'),
     MANIFEST_PATH: pj(pkgDir, 'shots', 'manifest.json'),
@@ -1054,14 +1130,14 @@ function renderQuickChoiceTask(criterionKey, pool, ctx) {
   });
 }
 
-function renderQuickSkillTask(criterionKey, skill, ctx) {
+function renderQuickSkillTask(group, skill, ctx) {
   const tpl = readAsset('judge-quick-skill.md');
-  const c = CRITERIA_BY_KEY[criterionKey];
   const pkgDir = ctx.pkgDir;
   return renderTemplate(tpl, {
     SKILL: skill,
-    CRITERION_KEY: criterionKey,
-    CRITERION_AR: c ? c.ar : criterionKey,
+    CRITERIA_LIST: criteriaListText(group.keys),
+    CRITERIA_KEYS_JSON: JSON.stringify(group.keys),
+    CRITERION_COUNT: String(group.keys.length),
     TOKEN_DIR: pkgDir,
     SHOTS_DIR: pj(pkgDir, 'shots'),
     MANIFEST_PATH: pj(pkgDir, 'shots', 'manifest.json'),
@@ -1165,13 +1241,13 @@ function syncQuickMeasuredMeta(rd, meta) {
 }
 
 function syncQuickMeasured(rd, meta, config) {
-  if (!isQuick(config) || !meta.quick || !meta.quick.criteria) return [];
+  if (!isQuick(config) || !meta.quick || !meta.quick.groups) return [];
   const mDir = pj(rd, 'measured');
   if (!exists(mDir)) return [];
   const files = fs.readdirSync(mDir).filter((x) => x.endsWith('.json'));
   const copied = [];
-  for (const c of CRITERIA) {
-    const qc = meta.quick.criteria[c.key];
+  for (const g of quickGroupDefs(config)) {
+    const qc = meta.quick.groups[g.suffix];
     if (!qc || !qc.skills) continue;
     for (const [skill, pkg] of Object.entries(qc.skills)) {
       if (!pkg || !pkg.dir || !exists(pkg.dir)) continue;
@@ -1181,7 +1257,7 @@ function syncQuickMeasured(rd, meta, config) {
         const kind = (env && env.kind) || f.replace(/\.json$/, '');
         const dst = pj(pkg.dir, 'measured', `${kind}.json`);
         copyFile(pj(mDir, f), dst);
-        copied.push({ seat: `q-skill-${c.key}`, skill, file: dst, kind });
+        copied.push({ seat: `q-skill-${g.suffix}`, skill, file: dst, kind });
       }
     }
   }
@@ -1235,36 +1311,38 @@ function cmdPrepare(pos, flags) {
     }
   }
 
-  // ---------------- quick mode: one judge per indicator + independent skill requests ----------------
+  // ---------------- quick mode: one judge per indicator group (2+ metrics) + independent skill requests ----------------
   if (isQuick(config)) {
-    const pools = quickPools(config);
-    const quick = { criteria: {} };
+    const groups = quickGroupDefs(config);
+    const quick = { indicatorsPerJudge: config.indicatorsPerJudge, groups: {} };
     const choiceTasks = [];
     const scoreTasks = [];
-    for (const c of CRITERIA) {
-      const crit = c.key;
-      const qc = { key: crit, pool: pools[crit] || [], skills: {} };
+    for (const g of groups) {
+      const qc = { id: g.suffix, keys: [...g.keys], labelAr: g.labelAr, labelEn: g.labelEn, pool: g.pool, skills: {} };
       if (config.panel === 'skill' || config.panel === 'dual') {
-        const pkgDir = pj(tokenDir, 'quick', crit, 'choice');
+        const pkgDir = pj(tokenDir, 'quick', g.suffix, 'choice');
         copyBasePackage({ pkgDir, briefText, rubricText, evDst, copied, dir, rd, inventoryExists, kind: 'choice' });
         const taskPath = pj(pkgDir, 'task.md');
-        writeText(taskPath, renderQuickChoiceTask(crit, qc.pool, { pkgDir }));
+        writeText(taskPath, renderQuickChoiceTask(g, { pkgDir }));
         qc.choice = { dir: pkgDir, task: taskPath, output: pj(pkgDir, 'out', 'choice.json') };
-        choiceTasks.push({ criterion: crit, label: c.ar, task: taskPath, output: qc.choice.output, packageDir: pkgDir, model: modelRef(config.judgeModel) });
+        choiceTasks.push({ group: g.suffix, criteria: [...g.keys], label: g.labelAr, task: taskPath, output: qc.choice.output, packageDir: pkgDir, model: modelRef(config.judgeModel) });
       }
       if (config.panel === 'image' || config.panel === 'dual') {
-        const seat = quickImageSeat(crit);
-        const pkgDir = pj(tokenDir, 'quick', crit, 'image');
+        const seat = {
+          id: `q-image-${g.suffix}`, kind: 'image', label: `${g.labelAr} — صور`, model: '', maker: '', connector: 'subagent',
+          skills: [], owns: [...g.keys], compare: false, notes: '',
+        };
+        const pkgDir = pj(tokenDir, 'quick', g.suffix, 'image');
         copyBasePackage({ pkgDir, briefText, rubricText, evDst, copied, dir, rd, inventoryExists, kind: 'image' });
         const taskPath = pj(pkgDir, 'task.md');
         writeText(taskPath, renderScoreTask(seat, { config, seatDir: pkgDir }));
         qc.image = { dir: pkgDir, task: taskPath, output: pj(pkgDir, 'out', 'result.json'), seat };
-        scoreTasks.push({ seat: seat.id, criterion: crit, kind: 'image', task: taskPath, output: qc.image.output, packageDir: pkgDir, model: resolveJudgeModel(config, 'image', null) });
+        scoreTasks.push({ seat: seat.id, group: g.suffix, criteria: [...g.keys], kind: 'image', task: taskPath, output: qc.image.output, packageDir: pkgDir, model: resolveJudgeModel(config, 'image', null) });
       }
-      quick.criteria[crit] = qc;
+      quick.groups[g.suffix] = qc;
     }
     const roundMeta = {
-      schema: 'oumara-ui-rating/round@1', round, role, mode: 'quick', createdAt: nowIso(),
+      schema: 'oumara-ui-rating/round@1', round, role, mode: 'quick', indicatorsPerJudge: config.indicatorsPerJudge, createdAt: nowIso(),
       token, tokenDir, keptRoundAtPrepare: state.keptRound || null,
       evidenceHashes: copied.hashes, fileMap: copied.fileMap,
       packages: {}, seats: quickSeatMeta(config).map((s) => s.id), comparers: [], measured: {},
@@ -1281,10 +1359,11 @@ function cmdPrepare(pos, flags) {
     }
 
     const note = choiceTasks.length
-      ? 'الوضع السريع: فيه حكام اختيار للمؤشرات (choiceTasks) — كل حاكم مؤشر مستقل يجيب مرة واحدة في الجولة: مهارة واحدة ولا أكتر. بعد ما يخلصوا شغّل expand لتوليد طلبات المهارات المستقلة (skillTasks)، وبعدها شغّل طلبات الصور (scoreTasks) إن وُجدت، ثم ingest.'
-      : 'الوضع السريع (لجنة صور): لكل مؤشر حاكم صور مستقل (scoreTasks) — شغّلهم ثم ingest.';
+      ? `الوضع السريع (${config.indicatorsPerJudge} مؤشرات لكل حاكم): فيه حكام اختيار لمجموعات المؤشرات (choiceTasks) — كل حاكم مجموعة مستقل يجيب مرة واحدة في الجولة: مهارة واحدة ولا أكتر. بعد ما يخلصوا شغّل expand لتوليد طلبات المهارات المستقلة (skillTasks: مهارة واحدة لكل مجموعة مؤشرات)، وبعدها شغّل طلبات الصور (scoreTasks) إن وُجدت، ثم ingest.`
+      : `الوضع السريع (لجنة صور، ${config.indicatorsPerJudge} مؤشرات لكل حاكم): لكل مجموعة مؤشرات حاكم صور مستقل (scoreTasks) — شغّلهم ثم ingest.`;
     console.log(JSON.stringify({
-      ok: true, round, role, mode: 'quick', roundDir: rd,
+      ok: true, round, role, mode: 'quick', indicatorsPerJudge: config.indicatorsPerJudge, roundDir: rd,
+      groups: groups.map((g) => ({ id: g.suffix, criteria: g.keys, label: g.labelAr, pool: g.pool })),
       choiceTasks, scoreTasks, compareTasks: [], note,
     }, null, 2));
     return;
@@ -1389,7 +1468,7 @@ function cmdExpand(pos) {
   const metaPath = pj(rd, 'round.json');
   if (!exists(metaPath)) fail(`الجولة ${round} مش متجهزة. شغّل prepare الأول.`);
   const meta = readJsonLoose(metaPath);
-  if (!meta.quick || !meta.quick.criteria) fail('الجولة دي مش متجهزة في الوضع السريع.');
+  if (!meta.quick || !meta.quick.groups) fail('الجولة دي مش متجهزة في الوضع السريع.');
   const tokenDir = meta.tokenDir && exists(meta.tokenDir) ? meta.tokenDir : pj(dir, 'judging', meta.token);
   const evDst = pj(rd, 'evidence');
   const briefText = renderBrief(config);
@@ -1398,21 +1477,21 @@ function cmdExpand(pos) {
   const copied = { manifest: readJsonLoose(pj(evDst, 'manifest.json')) };
   const skillTasks = [], pendingChoices = [];
   let generated = 0;
-  for (const c of CRITERIA) {
-    const qc = meta.quick.criteria[c.key];
+  for (const g of quickGroupDefs(config)) {
+    const qc = meta.quick.groups[g.suffix];
     if (!qc || !qc.choice) continue;
     if (!exists(qc.choice.output)) {
-      pendingChoices.push({ criterion: c.key, label: c.ar, reason: 'اختيار المهارات لسه ما وصلش' });
+      pendingChoices.push({ group: g.suffix, criteria: [...g.keys], label: g.labelAr, reason: 'اختيار المهارات لسه ما وصلش' });
       continue;
     }
     let parsed;
     try { parsed = readJsonLoose(qc.choice.output); } catch (e) {
-      pendingChoices.push({ criterion: c.key, label: c.ar, reason: e.message });
+      pendingChoices.push({ group: g.suffix, criteria: [...g.keys], label: g.labelAr, reason: e.message });
       continue;
     }
-    const v = validateChoiceResult(parsed, c.key, qc.pool || []);
+    const v = validateChoiceResult(parsed, g, qc.pool || []);
     if (!v.ok) {
-      pendingChoices.push({ criterion: c.key, label: c.ar, reason: v.errors.join(' | ') });
+      pendingChoices.push({ group: g.suffix, criteria: [...g.keys], label: g.labelAr, reason: v.errors.join(' | ') });
       continue;
     }
     qc.chosen = v.value.skills;
@@ -1420,10 +1499,10 @@ function cmdExpand(pos) {
     for (const skill of qc.chosen) {
       const safeSkill = skill.replace(/[^a-zA-Z0-9._-]+/g, '_');
       const existing = qc.skills[skill];
-      const pkgDir = existing && existing.dir ? existing.dir : pj(tokenDir, 'quick', c.key, 'skills', safeSkill);
+      const pkgDir = existing && existing.dir ? existing.dir : pj(tokenDir, 'quick', g.suffix, 'skills', safeSkill);
       copyBasePackage({ pkgDir, briefText, rubricText, evDst, copied, dir, rd, inventoryExists, kind: 'skill' });
       const taskPath = pj(pkgDir, 'task.md');
-      writeText(taskPath, renderQuickSkillTask(c.key, skill, { pkgDir, config }));
+      writeText(taskPath, renderQuickSkillTask(g, skill, { pkgDir, config }));
       const pkg = {
         dir: pkgDir, task: taskPath, skill,
         output: existing && existing.output ? existing.output : pj(pkgDir, 'out', 'result.json'),
@@ -1434,55 +1513,73 @@ function cmdExpand(pos) {
     qc.expanded = true;
     for (const skill of qc.chosen) {
       const pkg = qc.skills[skill];
-      skillTasks.push({ criterion: c.key, criterionLabel: c.ar, skill, task: pkg.task, output: pkg.output, packageDir: pkg.dir, model: modelRef(config.judgeModel) });
+      skillTasks.push({
+        group: g.suffix, criteria: [...g.keys], criterionLabel: g.labelAr,
+        skill, task: pkg.task, output: pkg.output, packageDir: pkg.dir, model: modelRef(config.judgeModel),
+      });
     }
   }
   writeJson(metaPath, meta);
   console.log(JSON.stringify({
-    ok: true, round, mode: 'quick', generated, skillTasks, pendingChoices,
+    ok: true, round, mode: 'quick', indicatorsPerJudge: meta.quick.indicatorsPerJudge || config.indicatorsPerJudge, generated, skillTasks, pendingChoices,
     note: pendingChoices.length
-      ? 'فيه اختيارات لسه ناقصة/غير صالحة — كمّلها وشغّل expand تاني. ممنوع تشغّل طلبات مهارات لمؤشر اختياره مش جاهز.'
-      : 'طلبات المهارات المستقلة جاهزة: كل (مؤشر × مهارة) حزمة معزولة — ابعت لكل واحدة طلب/جلسة مستقلة، وبعدها ingest.',
+      ? 'فيه اختيارات لسه ناقصة/غير صالحة — كمّلها وشغّل expand تاني. ممنوع تشغّل طلبات مهارات لمجموعة اختيارها مش جاهز.'
+      : 'طلبات المهارات المستقلة جاهزة: كل (مجموعة مؤشرات × مهارة) حزمة معزولة — ابعت لكل واحدة طلب/جلسة مستقلة، وبعدها ingest.',
   }, null, 2));
 }
 
 // ---------------------------------------------------------------------------
 // ingest
 // ---------------------------------------------------------------------------
-function aggregateSkillUnit(c, chosen, vals) {
-  const bySkill = chosen.map((sk) => {
-    const r = vals[sk];
-    return {
-      skill: sk, score: r.score, note: r.note, suggestion: r.suggestion,
-      evidence: r.evidence, confidence: r.confidence,
-      blockers: r.blockers || [], gaps: r.gaps || [],
+function aggregateSkillUnit(group, chosen, vals) {
+  const criteriaOut = {};
+  const allMerged = [];
+  for (const key of group.keys) {
+    const bySkill = chosen.map((sk) => {
+      const r = vals[sk];
+      return {
+        skill: sk, score: r.scores[key].score, note: r.scores[key].note, suggestion: r.scores[key].suggestion,
+        evidence: r.scores[key].evidence, confidence: r.scores[key].confidence,
+      };
+    });
+    const mean = round2(avg(bySkill.map((x) => x.score)));
+    const merged = mergeSuggestions(bySkill.map((x) => ({ skill: x.skill, text: x.suggestion })));
+    const evidence = [...new Set(bySkill.flatMap((x) => x.evidence))].slice(0, 20);
+    const highCount = bySkill.filter((x) => x.confidence === 'high').length;
+    const confidence = highCount === bySkill.length ? 'high' : highCount >= bySkill.length / 2 ? 'medium' : 'low';
+    criteriaOut[key] = {
+      score: mean,
+      note: `متوسط ${bySkill.length} مهارة مستقلة (${chosen.join('، ')}).`,
+      suggestion: merged.map((m) => m.text).join(' • '),
+      evidence,
+      confidence,
+      bySkill,
+      mergedSuggestions: merged,
     };
-  });
-  const mean = round2(avg(bySkill.map((x) => x.score)));
-  const merged = mergeSuggestions(bySkill.map((x) => ({ skill: x.skill, text: x.suggestion })));
-  const blockers = bySkill.flatMap((x) => x.blockers.map((b) => ({ criterion: c.key, title: b.title, where: b.where || '', why: b.why })));
-  const gaps = bySkill.flatMap((x) => x.gaps.map((g) => `${x.skill}: ${g}`));
-  const evidence = [...new Set(bySkill.flatMap((x) => x.evidence))].slice(0, 20);
-  const highCount = bySkill.filter((x) => x.confidence === 'high').length;
-  const confidence = highCount === bySkill.length ? 'high' : highCount >= bySkill.length / 2 ? 'medium' : 'low';
-  const scoreObj = {
-    score: mean,
-    note: `متوسط ${bySkill.length} مهارة مستقلة (${chosen.join('، ')}).`,
-    suggestion: merged.map((m) => m.text).join(' • '),
-    evidence,
-    confidence,
-    bySkill: bySkill.map(({ blockers: _b, gaps: _g, ...rest }) => rest),
-    mergedSuggestions: merged,
-  };
+    for (const m of merged) allMerged.push({ ...m, criterion: key });
+  }
+  const blockers = [];
+  const gaps = [];
+  for (const sk of chosen) {
+    const r = vals[sk];
+    for (const b of r.blockers || []) if (group.keys.includes(b.criterion)) blockers.push({ criterion: b.criterion, title: b.title, where: b.where || '', why: b.why });
+    for (const g of r.gaps || []) gaps.push(`${sk}: ${g}`);
+  }
+  const seenFix = new Set();
+  const topFixes = [];
+  for (const m of allMerged) {
+    const n = normAr(m.text);
+    if (seenFix.has(n)) continue;
+    seenFix.add(n);
+    topFixes.push(m.text);
+    if (topFixes.length >= 3) break;
+  }
+  const overall = round2(avg(group.keys.map((k) => criteriaOut[k].score)));
   return {
-    scoreObj,
-    unit: {
-      schema: SCORE_SCHEMA, seat: `q-skill-${c.key}`,
-      verdict: `حكم مستقل لمؤشر «${c.ar}» من ${bySkill.length} مهارة: متوسط ${mean.toFixed(2)}.`,
-      scores: { [c.key]: scoreObj },
-      topFixes: merged.slice(0, 3).map((m) => m.text),
-      blockers, gaps, chosenSkills: chosen,
-    },
+    schema: SCORE_SCHEMA, seat: `q-skill-${group.suffix}`,
+    verdict: `حكم مستقل لمؤشرات (${group.labelAr}) من ${chosen.length} مهارة: متوسط ${overall.toFixed(2)}.`,
+    scores: criteriaOut,
+    topFixes, blockers, gaps, chosenSkills: chosen,
   };
 }
 
@@ -1491,17 +1588,17 @@ function ingestQuickRound({ dir, round, config, state, rd, meta }) {
   const unitSeats = [];
   const seatResults = {}, seatErrors = {};
   ensureDir(pj(rd, 'judges'));
-  for (const c of CRITERIA) {
-    const qc = quick.criteria[c.key];
+  for (const g of quickGroupDefs(config)) {
+    const qc = quick.groups && quick.groups[g.suffix];
     if (!qc) continue;
     if (qc.choice) {
-      const seat = { id: `q-skill-${c.key}`, kind: 'skill', label: `${c.ar} — مهارات`, model: '', maker: '', connector: 'subagent', skills: qc.pool || [], owns: [c.key], compare: false };
+      const seat = { id: `q-skill-${g.suffix}`, kind: 'skill', label: `${g.labelAr} — مهارات`, labelEn: `${g.labelEn} — Skills`, model: '', maker: '', connector: 'subagent', skills: qc.pool || g.pool, owns: [...g.keys], compare: false };
       unitSeats.push(seat);
       let choiceErr = null;
       if (!exists(qc.choice.output)) choiceErr = 'اختيار المهارات لسه ما وصلش';
       else {
         try {
-          const v = validateChoiceResult(readJsonLoose(qc.choice.output), c.key, qc.pool || []);
+          const v = validateChoiceResult(readJsonLoose(qc.choice.output), g, qc.pool || []);
           if (!v.ok) choiceErr = v.errors.join(' | ');
           else qc.chosen = v.value.skills;
         } catch (e) { choiceErr = e.message; }
@@ -1515,18 +1612,18 @@ function ingestQuickRound({ dir, round, config, state, rd, meta }) {
         const outPath = qc.skills[sk].output;
         if (!exists(outPath)) { errs.push(`${sk}: لسه ما ردّش`); continue; }
         try {
-          const v = validateQuickSkillResult(readJsonLoose(outPath), c.key, sk);
+          const v = validateQuickSkillResult(readJsonLoose(outPath), g, sk);
           if (!v.ok) errs.push(`${sk}: ${v.errors.join(' | ')}`);
           else vals[sk] = v.value;
         } catch (e) { errs.push(`${sk}: ${e.message}`); }
       }
       if (errs.length) { seatErrors[seat.id] = errs.join(' ؛ '); continue; }
-      const agg = aggregateSkillUnit(c, qc.chosen, vals);
-      seatResults[seat.id] = agg.unit;
-      writeJson(pj(rd, 'judges', `${seat.id}.json`), agg.unit);
+      const unit = aggregateSkillUnit(g, qc.chosen, vals);
+      seatResults[seat.id] = unit;
+      writeJson(pj(rd, 'judges', `${seat.id}.json`), unit);
     }
     if (qc.image) {
-      const seat = qc.image.seat || quickImageSeat(c.key);
+      const seat = qc.image.seat;
       unitSeats.push(seat);
       const outPath = qc.image.output;
       if (!exists(outPath)) { seatErrors[seat.id] = 'لم يصل رد (الملف مش موجود)'; continue; }
@@ -1673,28 +1770,28 @@ function quickRoundProgress(dir, config, round, meta) {
   const skills = { done: 0, total: 0, pending: [] };
   const image = { done: 0, total: 0, pending: [] };
   let needsExpand = false;
-  const chosenByCrit = {};
-  for (const c of CRITERIA) {
-    const qc = quick.criteria[c.key];
+  const chosenByGroup = {};
+  for (const g of quickGroupDefs(config)) {
+    const qc = quick.groups && quick.groups[g.suffix];
     if (!qc || !qc.choice) continue;
     choices.total++;
     let v = null, reason = 'لسه ما ردّش';
     if (exists(qc.choice.output)) {
       try {
-        const p = validateChoiceResult(readJsonLoose(qc.choice.output), c.key, qc.pool || []);
+        const p = validateChoiceResult(readJsonLoose(qc.choice.output), g, qc.pool || []);
         if (p.ok) v = p.value; else reason = p.errors.join(' | ');
       } catch (e) { reason = e.message; }
     }
-    if (!v) { choices.pending.push({ criterion: c.key, label: c.ar, reason }); continue; }
+    if (!v) { choices.pending.push({ group: g.suffix, criteria: [...g.keys], label: g.labelAr, reason }); continue; }
     choices.done++;
-    chosenByCrit[c.key] = v.skills;
+    chosenByGroup[g.suffix] = v.skills;
     const notExp = v.skills.filter((sk) => !qc.skills || !qc.skills[sk]);
     if (notExp.length) needsExpand = true;
   }
-  for (const c of CRITERIA) {
-    const qc = quick.criteria[c.key];
+  for (const g of quickGroupDefs(config)) {
+    const qc = quick.groups && quick.groups[g.suffix];
     if (!qc) continue;
-    const chosen = chosenByCrit[c.key] || qc.chosen || [];
+    const chosen = chosenByGroup[g.suffix] || qc.chosen || [];
     for (const sk of chosen) {
       const pkg = qc.skills && qc.skills[sk];
       if (!pkg) continue;
@@ -1702,15 +1799,15 @@ function quickRoundProgress(dir, config, round, meta) {
       let ok = false, reason = 'لسه ما ردّش';
       if (exists(pkg.output)) {
         try {
-          const v = validateQuickSkillResult(readJsonLoose(pkg.output), c.key, sk);
+          const v = validateQuickSkillResult(readJsonLoose(pkg.output), g, sk);
           if (v.ok) ok = true; else reason = v.errors.join(' | ');
         } catch (e) { reason = e.message; }
       }
-      if (ok) skills.done++; else skills.pending.push({ criterion: c.key, skill: sk, label: `${c.ar} / ${sk}`, reason });
+      if (ok) skills.done++; else skills.pending.push({ group: g.suffix, criteria: [...g.keys], skill: sk, label: `${g.labelAr} / ${sk}`, reason });
     }
     if (qc.image) {
       image.total++;
-      const seat = qc.image.seat || quickImageSeat(c.key);
+      const seat = qc.image.seat;
       let ok = false, reason = 'لسه ما ردّش';
       if (exists(qc.image.output)) {
         try {
@@ -1718,7 +1815,7 @@ function quickRoundProgress(dir, config, round, meta) {
           if (v.ok) ok = true; else reason = v.errors.join(' | ');
         } catch (e) { reason = e.message; }
       }
-      if (ok) image.done++; else image.pending.push({ criterion: c.key, label: `${c.ar} — صور`, reason });
+      if (ok) image.done++; else image.pending.push({ group: g.suffix, criteria: [...g.keys], label: `${g.labelAr} — صور`, reason });
     }
   }
   let phase = 'complete';
@@ -1726,9 +1823,9 @@ function quickRoundProgress(dir, config, round, meta) {
   else if (needsExpand) phase = 'expand';
   else if (skills.pending.length || image.pending.length) phase = 'skills';
   const pendingAll = [
-    ...choices.pending.map((p) => ({ seat: `choice:${p.criterion}`, label: `اختيار ${p.label}`, reason: p.reason })),
-    ...skills.pending.map((p) => ({ seat: `skill:${p.criterion}:${p.skill}`, label: p.label, reason: p.reason })),
-    ...image.pending.map((p) => ({ seat: `image:${p.criterion}`, label: p.label, reason: p.reason })),
+    ...choices.pending.map((p) => ({ seat: `choice:${p.group}`, label: `اختيار ${p.label}`, reason: p.reason })),
+    ...skills.pending.map((p) => ({ seat: `skill:${p.group}:${p.skill}`, label: p.label, reason: p.reason })),
+    ...image.pending.map((p) => ({ seat: `image:${p.group}`, label: p.label, reason: p.reason })),
   ];
   return {
     round, mode: 'quick', phase,
