@@ -1,215 +1,497 @@
-# OUMARA — UI & UX Rating
+![OUMARA: UI & UX Rating](docs/assets/hero.svg)
 
-**An agent skill that rates and improves a product's UI/UX in blind, auditable rounds — then hands you an Arabic RTL, before / middle / after report.**
+# OUMARA: UI & UX Rating
 
-A fresh council of independent judges (vision models, skill-backed expert agents, or both) scores screenshots against **10 fixed indicators out of 10**, with a note, a suggestion and evidence for every score. The main agent fixes what they find. Each round is re-judged by **brand-new judges** and kept only when a strict majority prefers it and nothing regresses beyond measured judge noise — otherwise the changes are reverted.
+[![License: MIT](https://img.shields.io/badge/License-MIT-ff7a1a.svg)](LICENSE)
+[![Node 18+](https://img.shields.io/badge/Node-18%2B-34d399.svg)](https://nodejs.org)
+[![Agent Skill](https://img.shields.io/badge/Agent-Skill-ff7a1a.svg)](#install)
+[![Arabic First](https://img.shields.io/badge/Arabic-RTL-0ea5e9.svg)](#arabic)
 
-> Works as a `SKILL.md` agent skill (Claude Code, OpenCode, Codex-style harnesses). Zero dependencies: just Node 18+ and the agent tools you already have.
+مهارة للـ AI coding agents (زي Claude Code وOpenCode وCodex) بتقيّم واجهة منتجك وتحسّنها **بجولات عمياء موثوقة**: لجنة حكام جداد كل جولة بيقيّموا الصور والكود، والإيجنت بيصلّح اللي لقوه، والتغيير ما يتقبلش غير لو الأغلبية فضّلته ومفيش حاجة رجعت لورا. في الآخر بتاخد **تقرير HTML عربي RTL** فيه قبل / في النص / بعد، والدرجات، وملاحظات كل حاكم.
 
----
+المهارة شغّالة على أي لغة برمجة وواجهة، ومحتاجة **Node 18+ بس**. مفيش `npm install` ولا أي dependencies.
 
-## What it does
+**فهرس الصفحة:** [بتعمل إيه](#what) · [المؤشرات](#indicators) · [إزاي بتشتغل](#loop) · [التقرير](#report) · [التثبيت](#install) · [أول تشغيل](#usage) · [أوامر الـ CLI](#cli) · [الإعدادات](#config) · [المهارات والـ MCPs](#companions) · [العربي والمصري](#arabic) · [مشاكل شائعة](#faq) · [المساهمة](#contribute) · [English](#english)
 
-- **Asks first, in Egyptian Arabic.** It inventories the candidate surfaces (pages, modals, drawers, toasts, empty/loading/error states, time-triggered elements), lets you choose all or some, then asks for the goal — a target score or a number of rounds — and the judge panel. If anything is ambiguous it stops and asks *«تقصد كذا ولا كذا ولا كذا؟»* instead of guessing. It understands Arabic written without diacritics (tashkeel) and normalizes it before matching.
-- **Full evidence capture.** Light/dark themes, mobile/tablet/web viewports, every state, overlays, plus **behavior strips** (before action → during → after) for the behavior indicator. Neutral, round-free filenames and manifests go to judges.
-- **Two kinds of blind judges.**
-  - **Image panel** — fresh vision subagents that only see screenshots, the manifest, the brief and the rubric. Nothing else exists in their package.
-  - **Skill panel** — fresh subagents that load your installed UI/UX skills (`ui-polish`, `design-tokens`, `ux-check`, `ui-ux-active`, `ui-ux-passive`, `motion`, `arabic-ui`, `rtl-ui`, `allyward`, `break-ui`, `mobile-native`, …) and audit the code + live app, with file:line / selector / measured evidence. They also receive optional **measured evidence** (`allyward` a11y checks, `awwwards` hover/motion/flow data, `chrome-devtools` measurements) and a **project inventory**.
-  - **Dual panel** (default recommendation) — both, scored independently; the goal must be met by both.
-- **10 fixed indicators** (each 0–10, half-point steps):
-  1. `hierarchy` — Visual hierarchy & focus
-  2. `layout` — Layout, alignment & spacing
-  3. `typography` — Typography & readability (Arabic-first aware)
-  4. `color_theme` — Color, contrast & themes (light/dark)
-  5. `consistency` — Consistency & design-system adherence
-  6. `behavior` — Interaction behavior, feedback & robustness (focus/press, pending & loading, success/failure recovery, destructive actions & undo, motion & interruption, worst-case data)
-  7. `affordance` — Action clarity, navigation & affordances
-  8. `copy_rtl` — Copy, Arabic quality, RTL & bidi
-  9. `a11y` — Visual accessibility cues & measurements
-  10. `responsive` — Responsive adaptation across viewports
-- **Goal is a compound rule:** panel mean ≥ target **and** every indicator ≥ target − floor **and** no active blockers **and** no evidence gaps **and** (in climbs) a passing Behavior pass.
-- **Noise-aware, blind keep/revert.** A two-pass identical baseline measures judge noise (`noise = max(noiseFloor, biggest score movement)`). Every candidate round gets a fresh score plus a **blind A/B pick** (unlabelled, random order per judge). It is kept only if a strict majority prefers it **and** no indicator drops by more than the noise; otherwise it is reverted — never patched forward. Separable survivors can be re-judged once as `<n>r`.
-- **Behavior pass.** Real interaction checks after each kept round: keyboard, focus return, Escape/dismiss, hover/press, resize/zoom/RTL, floating elements, slow/failure/retry, undo/toasts.
-- **Self-contained HTML report.** Dark + orange, Arabic RTL: score-per-round line with judge-spread band, per-indicator and per-judge first→last charts, target checklist, **before / what changed / after** draggable comparison slider with viewport/theme/state filters, behavior strips, measured-evidence tables, judge notes & evidence, and full JSON.
-- **Auditable state.** Everything lives in `.oumara/ui-rating/<slug>/` — config, briefs, neutral evidence, isolated judge packages, summaries, diffs, decisions, behavior checks and the report. Resume any time with `status`.
-- **Pluggable judges.** Subagents, an external MCP/tool, or a human/manual folder all use the same strict JSON protocol.
+<a id="what"></a>
 
----
+## المهارة دي بتعمل إيه؟
 
-## How a climb works
+بتقول للـ agent: «قيّم الشاشات دي وحسّنها لحد ما توصل للدرجة الفلانية»، وهو يمشي الخطوات دي:
 
+- **يسألك الأول بالمصري** عن الأسطح اللي عايز تتقيّم (كل الشاشات، أو الـ modals والـ drawers والـ toasts وحالات الـ empty/loading/error والعناصر اللي بتظهر في وقت معين)، وعن الهدف: درجة معينة ولا عدد جولات، وعن الحكام المتاحين
+- **يصوّر دليل كامل**: نهاري وليلي، موبايل وتابلت وويب، كل الحالات، وشرائط سلوك (قبل الفعل، أثناءه، بعده)
+- **يشغّل لجنة حكام جدد** كل جولة: موديلات بتفهم صور، و/أو agents بيحمّلوا مهارات UI/UX عندك ويفحصوا الكود والتطبيق الشغال، أو الاتنين مع بعض
+- **ياخد من كل حاكم** لكل مؤشر: درجة من 10، ملاحظة، مقترح، ودليل
+- **يصلّح** اللي الحكام لقوه بـ worker subagents، وبعدها يعيد التصوير والتحكيم بجلسات جديدة
+- **يقبل أو يرجّع** كل جولة بقاعدة واضحة وضوضاء محسوبة، مش بمزاج
+- **يعمل Behavior pass** حقيقي بالفعل (كيبورد، فوكس، Escape، ريسبونزيف، فشل الشبكة، Undo)
+- **يسلّمك تقرير HTML** عربي RTL فيه الصور قبل وبعد والرسومات والملاحظات، ويتحفظ كل حاجة عشان تقدر تكمّل في أي وقت
+
+> [!TIP]
+> المهارة مش بتجيب درجات من عندها ومش بتحكم على شغلها. كل درجة بتيجي من حاكم مستقل، وكل حكم لازم يكون معاه دليل.
+
+### ليه مختلفة؟
+
+- **الحكام دايماً جداد وأعمياء**: كل حاكم بياخد حزمة معزولة فيها صوره وملفاته هو بس، من غير رقم جولة ولا هدف ولا درجات سابقة ولا كلام الإيجنت ولا ردود حكام تانيين
+- **حزم منفصلة تماماً**: حاكم الصور ما يشوفش كود ولا قياسات ولا inventory، وحاكم المهارة ما يشوفش حزمة غيره
+- **الضوضاء محسوبة**: نفس الأدلة بتتقيّم مرتين في البداية، والفرق بينهم هو هامش الضوضاء اللي بيتسامح معاه
+- **قرار Keep / Revert آلي**: الجولة اللي تخسر تترجع بالـ commits، وممنوع «ترقيع» الخسارة
+- **أدلة مش تقديرات**: لو فيه أدوات قياس متاحة (فحص وصول حتمي، hover census، motion DNA، فحص تدفق) بتتحول لأدلة مقاسة توصل لحكام المهارات
+- **عربي أولاً**: الحوار معاك بالمصري، والتقرير عربي RTL، والمهارة بتفهم العربي من غير تشكيل
+
+<a id="indicators"></a>
+
+## المؤشرات العشرة الثابتة
+
+كل مؤشر بيتقيّم من **0 لـ 10** بخطوات نص درجة. القواعد والـ anchors كاملة في [`references/rubric.md`](references/rubric.md).
+
+| # | المفتاح | المؤشر | بيسأل عن إيه |
+|---|---|---|---|
+| 1 | `hierarchy` | التسلسل البصري والتركيز | هل فيه عنصر رئيسي واضح؟ العين تعرف تبدأ منين؟ فيه ازدحام ولا تنافس بين العناصر؟ |
+| 2 | `layout` | التخطيط والمحاذاة والمسافات | grid متماسك، محاذاة، مسافات متسقة، مفيش تراكب ولا قص |
+| 3 | `typography` | الخطوط والقراءة | مقاسات وتسلسل الخطوط، وضوح العربي، النص الصغير، القص والعناوين الطويلة |
+| 4 | `color_theme` | الألوان والتباين والثيمات | تباين النصوص، معاني الألوان، جودة الثيم الليلي، اتساق اللوحة |
+| 5 | `consistency` | الاتساق وهوية النظام | نفس العناصر بنفس الشكل والسلوك، الالتزام بالتوكنز، اللمسة النهائية |
+| 6 | `behavior` | السلوك والاستجابة والمتانة | استجابة فورية، انتظار وتحميل، نجاح وفشل واسترجاع، أفعال خطرة و Undo، حركة وانقطاع، متانة مع البيانات القصوى |
+| 7 | `affordance` | وضوح الإجراءات والتنقل | هل القابل للضغط شكله كده؟ الإجراء الأساسي والثانوي، الرجوع والإغلاق، وضوح الخطوات |
+| 8 | `copy_rtl` | الكتابة والـ RTL والمحتوى | جودة النص واتساق اللهجة، صحة الاتجاه، مشاكل bidi، الجمع والقواعد، رسائل الحالات |
+| 9 | `a11y` | إمكانية الوصول المرئية | تباين، أحجام أهداف اللمس، فوكس واضح، مش معتمد على اللون لوحده |
+| 10 | `responsive` | التجاوب عبر المقاسات | تصرف الشاشة على موبايل وتابلت وويب، مفيش overflow ولا فقدان أولويات |
+
+> [!NOTE]
+> مؤشر السلوك محتاج **شرائط سلوك** (إطارين على الأقل: قبل الفعل، أثناءه، بعده). لو المؤشر مالوش دليل، الحاكم يسجّل `gap` وما يخمّنش، والهدف ما يتحققش وفي gap شغال.
+
+<a id="loop"></a>
+
+## إزاي بتشتغل؟
+
+### الصورة الكبيرة
+
+```mermaid
+flowchart TD
+    A["١. اختيار النطاق والهدف<br/>أسطح، مقاسات، ثيمات، حالات، ميزانية جولات"] --> B["٢. تصوير الأدلة<br/>صور + شرائط سلوك + أدلة مقاسة"]
+    B --> C["٣. تحكيم أعمى<br/>حكام صور و/أو مهارات في جلسات جديدة"]
+    C --> D["٤. قرار الجولة<br/>Keep ولا Revert"]
+    D -- "Keep" --> E["٥. Behavior pass<br/>فحص تفاعلي حقيقي"]
+    D -- "Revert" --> F["رجوع الـ commits الخاسرة"]
+    E --> G{"الهدف اتحقق؟"}
+    G -- "أيوه" --> H["٦. تقرير HTML<br/>قبل / في النص / بعد"]
+    G -- "لسه" --> I["جولة جديدة"]
+    F --> I
+    I --> B
 ```
- Intake (scope, goal, panel, coverage)            ← asks in Egyptian Arabic; ambiguity gate
-        │
-        ▼
- Capture round 00 evidence  +  optional measured evidence (a11y / behavior)
-        │
-        ▼
- prepare 00 → isolated per-seat blind packages → fresh judges → ingest 00
-        │
-        ▼
- prepare 00b (identical images + identical measured evidence) → fresh judges → ingest 00b → noise
-        │
-        ▼
- ┌─────────────── Round n (01, 02, …) ──────────────────────────────┐
- │ analyse feedback → verify → worker subagent(s) fix (worker skills)│
- │ → verify build/tests → capture → prepare → measure → fresh judges │
- │ → ingest → decide:                                               │
- │     keep   = no regression beyond noise + strict majority         │
- │     revert = otherwise (never patch forward; survivors once as nr)│
- │ → if kept: behavior pass → target check                           │
- └───────────────────────────────────────────────────────────────────┘
-        │
-        ▼
- Stop when achieved, budget spent (default 6 rounds), or paused after 2 losing rounds
-        │
-        ▼
- report  →  report/index.html   (before / middle / after + charts + notes)
+
+### جوه الجولة: مين بيعمل إيه؟
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant U as المستخدم
+    participant A as الإيجنت الأساسي
+    participant W as Worker subagent
+    participant J as حكام جدد
+    participant C as council.mjs
+    A->>U: أسئلة البداية (نطاق، هدف، لجنة، تغطية)
+    U-->>A: الاختيارات
+    Note over A,C: Baseline مزدوج: نفس الأدلة تتحاكم مرتين عشان هامش الضوضاء
+    loop لكل جولة مرشحة
+        A->>W: fix brief + مهارات الإصلاح المناسبة
+        W-->>A: commits مستقلة + نتيجة التحقق
+        A->>C: prepare (أدلة محايدة + حزمة معزولة لكل حاكم)
+        A->>J: كل حاكم ياخد حزمته هو بس (جلسة جديدة)
+        J-->>A: JSON: درجة + ملاحظة + مقترح + دليل لكل مؤشر
+        A->>C: ingest ثم decide
+        alt Keep
+            A->>C: behavior ثم target
+        else Revert
+            A->>A: رجوع commits الخاسرة (أو فحص survivors مرة واحدة)
+        end
+    end
+    A->>C: report
+    A-->>U: مسار التقرير + ملخص قصير
 ```
 
----
+### الضوضاء: Baseline مزدوج قبل أي مقارنة
 
-## Installation
+الحكام LLM، ودرجاتهم فيها اهتزاز طبيعي. عشان نفرّق بين «تحسّن حقيقي» و«اختلاف مزاج»، المهارة بتقيّم **نفس الأدلة بالحرف مرتين** (`00` و`00b`) بحكام جداد، وبتحسب:
 
-Copy (or symlink/junction) the `oumara-ui-ux-rating` folder into your agent's skills folder:
+```text
+هامش الضوضاء = أكبر فرق بين التقييمين لكل حاكم ومؤشر، بحد أدنى noiseFloor
+```
 
-| Harness | Folder |
-|---|---|
-| Claude Code | `~/.claude/skills/oumara-ui-ux-rating` |
-| Codex / shared agents | `~/.agents/skills/oumara-ui-ux-rating` |
-| Codex | `~/.codex/skills/oumara-ui-ux-rating` |
-| OpenCode | `~/.opencode/skills/oumara-ui-ux-rating` or `~/.config/opencode/skills/oumara-ui-ux-rating` |
+مثال بأرقام حقيقية:
 
-Windows (junction):
+| الحاكم | المؤشر | جولة `00` | جولة `00b` | الفرق |
+|---|---|---|---|---|
+| Astra | `hierarchy` | 7.0 | 7.5 | 0.5 |
+| Kimi | `hierarchy` | 7.5 | 7.0 | 0.5 |
+| Astra | `layout` | 6.5 | 6.0 | 0.5 |
+
+أكبر فرق = 0.5، والحد الأدنى `noiseFloor` = 1.0، يبقى **هامش الضوضاء = 1.0**. أي مؤشر ينزل في جولة بعد كده بمقدار **أكبر من 1.0** يتحسب تراجع حقيقي، والنزول لحد 1.0 مسموح.
+
+### القرار: Keep ولا Revert؟
+
+```mermaid
+flowchart TD
+    S["جولة مرشحة اتقيّمت"] --> E{"الأدلة مختلفة عن آخر نسخة محفوظة؟"}
+    E -- "لأ" --> X["قرار مرفوض: لازم تصوير جديد بعد التعديل"]
+    E -- "أيوه" --> R{"فيه مؤشر أي حاكم نزل أكتر من الضوضاء؟"}
+    R -- "أيوه" --> RV["Revert"]
+    R -- "لأ" --> I{"أغلبية حكام الصور فضّلت الجديد في المقارنة العمياء؟"}
+    I -- "لأ" --> RV
+    I -- "أيوه أو مفيش لجنة صور" --> K{"أغلبية حكام المهارات متوسطهم تحسّن؟"}
+    K -- "لأ" --> RV
+    K -- "أيوه أو مفيش لجنة مهارات" --> KP["Keep"]
+```
+
+- **المقارنة العمياء**: صور آخر نسخة محفوظة والنسخة الجديدة تتحط قدام كل حاكم صور بترتيب **A/B عشوائي مستقل لكل حاكم** ومن غير تسمية «جديد» أو «قديم»
+- **أغلبية صريحة**: التعادل أو نص اللجنة = رفض
+- **Survivors**: لو الجولة فيها إصلاحات منفصلة وقابلة للعزل، الإيجنت يرجّع الخاسر بس ويعيد فحص الباقي كجولة `<n>r` مرة واحدة مقابل نفس النسخة المحفوظة
+- **مفيش ترقيع فوق الخسارة**: الجولة اللي تترجع، تغييراتها تترجع بالـ commits
+
+### Behavior pass: فحص حقيقي مش صورة
+
+بعد كل جولة تتقبل، الإيجنت يمشي الفلو المتأثر بالفعل بأدوات المتصفح أو الجهاز ويسجّل `checks.json`:
+
+- كيبورد: Tab لكل عنصر، فوكس ظاهر، فوكس يرجع لمكانه، Escape يقفل الحوار
+- hover وpress وdismiss، والأفعال اللي ليها حالات مؤكدة
+- resize و zoom 200% والـ RTL من غير قص ولا سكرول أفقي
+- العناصر العائمة قرب الحواف، وسط التمرير، ومع الكيبورد الافتراضي
+- تحميل بطيء وفشل شبكة وretry، وسلوك Undo والتوستات
+
+### الهدف بيتحقق إمتى؟
+
+> [!IMPORTANT]
+> الوصول للهدف قاعدة مركّبة، مش رقم واحد:
+> 1. **متوسط اللجنة** (أو اللجنتين في الوضع المزدوج مع `targetRule: "both-panels"`) ≥ الهدف
+> 2. **كل مؤشر** ≥ (الهدف − الأرضية) في اللجنة/اللجنتين
+> 3. **مفيش blockers نشطة** (blocker حاكم بيتشال بس بـ `dismiss` وسبب موثق بعد التحقق من الدليل)
+> 4. **مفيش gaps** (أي فجوة دليل لازم تتسد وتتعاد)
+> 5. **Behavior pass = pass** (في الـ climb افتراضياً)
+
+| الإعداد | الافتراضي | معناه |
+|---|---|---|
+| `target` | مطلوب | درجة الهدف من 0 لـ 10 |
+| `floorOffset` | `1.5` | الأرضية = الهدف − الأرضية؛ مفيش مؤشر يقل عنها |
+| `maxRounds` | `6` | سقف جولات المرشحة (الجولات `01`, `01r`, `02` …) |
+| `pauseAfterLosses` | `2` | وقفة إجبارية بعد جولتين خسارة ورا بعض |
+| `noiseFloor` | `1.0` | أقل هامش ضوضاء حتى لو الحكام اتفقوا |
+| `targetRule` | `both-panels` في الوضع المزدوج | الهدف والأرضية في اللجنتين، أو `combined` للمتوسط المجمّع |
+| `requireBehaviorPass` | `true` في الـ climb، `false` في المراجعة | شرط Behavior pass لتحقق الهدف |
+
+<a id="report"></a>
+
+## التقرير: قبل / في النص / بعد
+
+![رسم توضيحي لتقرير HTML](docs/assets/report-wireframe.svg)
+
+التقرير بيتولد في `report/index.html` مع مجلد `report/assets/`، ويفضل شغال لوحده من غير إنترنت. فيه:
+
+- **ملخص النتيجة**: الدرجة الحالية، الهدف، هل اتحقق، وعدد الجولات
+- **الدرجة في كل جولة**: خط برتقالي للمتوسط وشريط شفاف لمدى الحكام، مع tooltip فيه درجة كل حاكم، وفلتر للجنة (الكل / صور / مهارات)
+- **كل مؤشر في أول وآخر جولة**: dumbbell لكل مؤشر من العشرة
+- **كل حاكم في أول وآخر جولة**: كارت لكل حاكم بتغييره
+- **الهدف والشروط**: كل شرط أخد ✓ ولا ✗ بنفس القاعدة اللي اتحسب بيها القرار
+- **قبل / في النص / بعد**: سلايدر بمقبض `< >` تسحبه أو تستخدم الأسهم، فلاتر للسطح والمقاس والثيم والحالة، فريمات لشرائط السلوك، وصور الجولات الوسيطة
+- **في النص**: changelog كل جولة: اتقبلت ولا اترجعت، إيه اللي اتغير، وليه
+- **أدلة مقاسة آلية**: جداول checks وmeasurements بأسماء الأدوات والقياسات، مع JSON خام قابل للفتح
+- **Behavior pass**: جدول فحوصات آخر جولة محفوظة
+- **تفاصيل الحكام**: لكل جولة، كل حاكم بدرجاته وملاحظاته ومقترحاته وأدلته وblockers وgaps، وسبب اختياره في المقارنة العمياء
+
+<a id="install"></a>
+
+## التثبيت
+
+### المطلوب قبل ما تبدأ
+
+- **Node.js 18 أو أحدث** (الـ CLI بدون أي dependencies)
+- **agent** بيقرأ ملفات `SKILL.md` ويقدر يشغّل subagents بجلسات جديدة، زي Claude Code أو OpenCode أو Codex-style agents
+- **git** اختياري: محتاجينه بس لو عايز commit لكل إصلاح وقدرة على الرجوع
+- **مهارات وأدوات إضافية** اختيارية خالص: لجنة المهارات والأدلة المقاسة بيشتغلوا لما تكون متاحة عندك (التفاصيل في [المهارات والـ MCPs](#companions))
+
+### الطريقة الموصى بها: clone جوه مجلد مهارات الـ agent
+
+**Windows (PowerShell):**
 
 ```powershell
-New-Item -ItemType Junction -Path "$env:USERPROFILE\.claude\skills\oumara-ui-ux-rating" -Target "C:\path\to\oumara-ui-ux-rating"
+New-Item -ItemType Directory -Force -Path "$env:USERPROFILE\.claude\skills" | Out-Null
+git clone https://github.com/bloify/oumara-ui-ux-rating.git "$env:USERPROFILE\.claude\skills\oumara-ui-ux-rating"
 ```
 
-Requirements: **Node 18+** (no `npm install`, no dependencies). `git` is needed only for the per-fix commits and reverts. For the skill panel, point `project.root` at your repo; for the image panel alone no repo access is needed.
-
-Check availability:
+**macOS / Linux:**
 
 ```bash
-node scripts/council.mjs doctor     # Node, installed companion skills, bench report
-node scripts/selftest.mjs           # full end-to-end self-test (16 checks, ~10s, temp dir only)
+mkdir -p ~/.claude/skills
+git clone https://github.com/bloify/oumara-ui-ux-rating.git ~/.claude/skills/oumara-ui-ux-rating
 ```
 
----
+### لو بتستخدم harness تاني
 
-## Usage
+| الـ harness | مكان المجلد |
+|---|---|
+| Claude Code | `~/.claude/skills/oumara-ui-ux-rating` |
+| Codex ووكلاء مشتركين | `~/.agents/skills/oumara-ui-ux-rating` |
+| Codex | `~/.codex/skills/oumara-ui-ux-rating` |
+| OpenCode | `~/.opencode/skills/oumara-ui-ux-rating` أو `~/.config/opencode/skills/oumara-ui-ux-rating` |
 
-Talk to your agent:
+عايزها في أكتر من مكان من غير ما تكرر الملفات؟ اعمل junction (Windows) أو symlink (macOS/Linux):
 
-> «قيّم شاشة إتمام الطلب في المشروع ده وحسّنها لحد ما توصل 8.5 — عايز تقييم نهاري وليلي، موبايل وتابلت وويب.»
->
-> *"Rate the checkout screen and climb it to 8.5. Use a dual panel (3 vision judges + skill judges). Check light/dark, mobile/tablet/web, and all popups/drawers."*
+```powershell
+New-Item -ItemType Junction -Path "$env:USERPROFILE\.agents\skills\oumara-ui-ux-rating" -Target "$env:USERPROFILE\.claude\skills\oumara-ui-ux-rating"
+New-Item -ItemType Junction -Path "$env:USERPROFILE\.codex\skills\oumara-ui-ux-rating" -Target "$env:USERPROFILE\.claude\skills\oumara-ui-ux-rating"
+```
 
-The skill will:
-1. Run `inventory.mjs` / explore the project, present a numbered surface list, and ask the intake questions (scope, climb vs one-shot review, target/floor/max rounds, panel & judges from what is actually available, coverage, protected decisions) — in one message.
-2. Capture evidence and run rounds until the goal is achieved, the budget is spent, or it pauses for you.
-3. Build `report/index.html` and give you a short, honest summary.
+```bash
+ln -s ~/.claude/skills/oumara-ui-ux-rating ~/.agents/skills/oumara-ui-ux-rating
+ln -s ~/.claude/skills/oumara-ui-ux-rating ~/.codex/skills/oumara-ui-ux-rating
+```
 
-**Modes**
-- **Climb** (`runType: "climb"`) — iterative improvement with keep/revert.
-- **Review** (`runType: "review"`) — one blind scoring pass, no edits; Behavior pass optional by default.
-- **Panel** — `image`, `skill`, or `dual`.
-- **Connectors per seat** — `subagent` (default), `mcp` (external tool/agent), or `manual` (hand the isolated seat folder to any judge/model/human).
+### تأكد إن التثبيت تمام
 
-### CLI reference
+```bash
+cd ~/.claude/skills/oumara-ui-ux-rating
+node scripts/council.mjs doctor
+node scripts/selftest.mjs
+```
+
+- `doctor` بيقول لك Node شغال ولا لأ وإيه المهارات المساعدة المتاحة عندك
+- `selftest.mjs` اختبار كامل بيعمل كل حاجة في مجلد مؤقت ويسيبه نضيف. لو عدّى هيطبع: `SELFTEST PASSED (16 checks)`
+
+> [!NOTE]
+> المهارة مش محتاجة أي MCP أو skill تاني عشان تشتغل. تقدر تبدأ بلجنة صور بس، وبعدين تضيف المهارات والأدوات المتاحة عندك.
+
+<a id="usage"></a>
+
+## أول تشغيل: من الطلب للتقرير
+
+افتح مشروعك في الـ agent واطلب من المهارة كده مثلاً:
+
+> «قيّم شاشة إتمام الطلب في المشروع اللي في `C:\dev\shop` وحسّنها بجولات لحد ما توصل 8.5. عايز لجنة مزدوجة: 3 حكام صور + كراسي مهارات للمهارات المتاحة عندي. غطّي النهاري والليلي، موبايل وتابلت وويب، وكل الحالات والـ popups والـ drawers.»
+
+أول حاجة المهارة هتعملها إنها تستكشف المشروع وتعرض عليك **جرد مرقّم بالأسطح**، وبعدها تسألك كل أسئلة البداية في رسالة واحدة:
+
+| السؤال | مثال للإجابة |
+|---|---|
+| نطاق الأسطح | «كلهم» أو «1، 3، 5» |
+| نوع التشغيل | `climb` (جولات لحد هدف) ولا `review` (تقييم مرة واحدة بدون تعديل) |
+| الهدف | الهدف 8.5، الأرضية 1.5، سقف 6 جولات، وقفة بعد جولتين خسارة |
+| اللجنة | مزدوجة (صور + مهارات)، 3 حكام صور، و4 كراسي مهارات |
+| التغطية | موبايل 390×844، تابلت 820×1180، ويب 1440×900، نهاري وليلي، كل الحالات |
+| قرارات محمية | «اللوجو واللون البرتقالي ممنوع يتغيروا» |
+
+بعد ما توافق، الإيجنت يكتب `config.json` (نموذج كامل في [`assets/config.example.json`](assets/config.example.json)) ويبدأ الشغل. كل حاجة بتتخزن في مشروعك تحت `.oumara/ui-rating/<slug>/`، والتقرير النهائي في `.oumara/ui-rating/<slug>/report/index.html`.
+
+### أوضاع التشغيل
+
+| الوضع | القيمة في `config.json` | بيحصل إيه |
+|---|---|---|
+| Climb | `"runType": "climb"` | جولات تحسين لحد الهدف أو نفاد السقف، مع keep / revert و Behavior pass |
+| Review | `"runType": "review"` | تقييم أعمى مرة واحدة وتقرير، بدون تعديل كود وبدون قرارات جولات |
+| لجنة صور | `"panel": "image"` | موديلات بتفهم صور بس |
+| لجنة مهارات | `"panel": "skill"` | agents بيحمّلوا مهارات UI/UX ويفحصوا الكود والتطبيق |
+| لجنة مزدوجة | `"panel": "dual"` | الاتنين مستقلين، والهدف مطلوب في الاتنين (أو `combined`) |
+| Connector | `seats[].connector` | `subagent` (افتراضي)، `mcp` لأداة خارجية، أو `manual` لحاكم بشري/موديل يدوي |
+
+<a id="cli"></a>
+
+## أوامر الـ CLI
 
 ```bash
 node scripts/council.mjs <command> [args]
 ```
 
-| Command | Purpose |
+| الأمر | وظيفته |
 |---|---|
-| `doctor` | Check Node + installed companion skills; suggest skill seats |
-| `init <dir> --config <file>` | Validate config, write state, briefs |
-| `inventory <dir> [--root <projectRoot>]` | Scan project (stack, routes, classified components, token files, scripts, suggested surfaces) → `inventory.json` |
-| `prepare <dir> <round> --evidence <dir>` | Neutralize evidence; create one isolated blind package per seat; build per-seat blind A/B compare packages |
-| `measure <dir> <round> --kind a11y\|behavior --file <json>` | Attach measured evidence to skill seats' packages (never to image seats); `00b` inherits `00`'s automatically |
-| `ingest <dir> <round>` | Validate judge JSON, compute summary, resolve blind picks with per-seat keys |
-| `noise <dir>` | Compute judge noise from the two identical baselines (`00` + `00b`) |
-| `diff <dir> <round>` | Score delta vs the last kept round |
-| `decide <dir> <round> --changes "…"` | Apply the keep/revert rule and update state (also supports documented `--override … --reason`) |
-| `behavior <dir> <round> --file <checks.json>` | Record the Behavior pass |
-| `dismiss <dir> --round R --seat S --criterion C --title "…" --reason "…"` | Exclude a verified false blocker (Arabic-tolerant title matching) |
-| `target <dir> [--round R]` | Evaluate target, per-indicator floor, blockers, gaps, behavior pass, budget |
-| `status <dir>` | Current state + next step (resume) |
-| `report <dir>` | Build `report/index.html` with copied assets |
+| `doctor` | فحص Node والمهارات المتثبتة واقتراح كراسي مهارة |
+| `init <dir> --config <file>` | التحقق من الإعدادات، إنشاء الحالة والـ briefs |
+| `inventory <dir> [--root <project_root>]` | فحص المشروع (ستاك، راوتس، مكونات مصنّفة، ملفات توكنز، سكربتات، أسطح مقترحة) ← `inventory.json` |
+| `prepare <dir> <round> --evidence <dir>` | أدلة محايدة + حزمة عمياء معزولة لكل حاكم + حزمة مقارنة A/B مستقلة لكل حاكم صور |
+| `measure <dir> <round> --kind a11y\|behavior --file <json>` | إرفاق دليل مقاس لحزم كراسي المهارات بس |
+| `ingest <dir> <round>` | التحقق من ردود الحكام وحساب الملخص وحل المقارنة العمياء |
+| `noise <dir>` | حساب هامش الضوضاء من `00` و`00b` |
+| `diff <dir> <round>` | فرق الدرجات مقابل آخر نسخة محفوظة |
+| `decide <dir> <round> --changes "…" --note "…"` | تطبيق قاعدة Keep / Revert وتحديث الحالة |
+| `behavior <dir> <round> --file <json>` | تسجيل Behavior pass |
+| `dismiss <dir> --round R --seat S --criterion C --title "…" --reason "…"` | استبعاد blocker غلط بعد التحقق منه |
+| `target <dir> [--round R]` | فحص الهدف والأرضية والـ blockers والـ gaps والـ behavior والسقف |
+| `status <dir>` | فين وقفت والخطوة الجاية |
+| `report <dir>` | بناء `report/index.html` ونسخ الصور |
 
-Standalone helpers: `scripts/inventory.mjs <root> --json` and `scripts/selftest.mjs`.
+مثال تسلسل جولة واحدة (بعد الـ baseline):
 
----
-
-## Companion skills & MCPs (optional)
-
-The skill works with an image panel only, out of the box. When available in the session it automatically uses them (never installs or enables anything without your approval):
-
-- **Capture & states:** Playwright / `playwright-cli` / `webapp-testing`, `chrome-devtools` MCP (dark-mode, device, slow/offline network emulation), `browser` / `browse` / `browsermcp` for logged-in flows, `agent-device` + Android/iOS emulator skills or `eas-simulator` for mobile apps.
-- **Measured evidence:** `allyward` + `allyward-browser-audit` (deterministic WCAG 2.2 AA checks & browser measurements), `awwwards` MCP (`analyze_hover_census`, `get_motion_dna`, `analyze_scroll_map`, `analyze_network_capture`, `verify_flow`), `break-ui` for worst-case data.
-- **Skill judge bench:** `ui-ux-pro-max`, `ui-polish`, `design-tokens`, `impeccable`, `no-ui-slop`, `ux-check`, `ui-ux-active`, `ui-ux-passive`, `motion`, `review-animations`, `arabic-ui`, `rtl-ui`, `dualkit-*`, `ux-writing`, `mobile-native`, `web-design-guidelines`, `allyward`, `break-ui`, `shadcn-ui-mcp-server` and more. See `references/skill-bench.md`.
-- **Worker fix routing:** each defect type maps to the right skills for the fixing subagent (`references/fix-routing.md`).
-
-`doctor` lists which bench skills are installed on your machine.
-
----
-
-## Repository layout
-
-```
-oumara-ui-ux-rating/
-├── SKILL.md                     # the workflow the agent follows
-├── references/
-│   ├── rubric.md                # 10 indicators, anchors, evidence & blocker rules
-│   ├── arabic-egyptian.md       # Egyptian Arabic, no-tashkeel normalization, ambiguity gate, RTL review
-│   ├── capture-matrix.md        # surfaces × viewports × themes × states, behavior strips, manifest
-│   ├── evidence-tools.md        # measured evidence playbooks (a11y / behavior / live flow)
-│   ├── skill-bench.md           # skill seats, surface auto-attach, connectors (subagent/MCP/manual)
-│   ├── fix-routing.md           # worker subagent brief + indicator → skills routing table
-│   ├── council-operations.md    # CLI, storage layout, decision rule, retries, resume
-│   └── reporting.md             # chat summaries + report contents
-├── assets/
-│   ├── judge-score-image.md     # blind vision judge prompt
-│   ├── judge-score-skill.md     # blind skill judge prompt
-│   ├── judge-compare-image.md   # blind A/B compare prompt
-│   ├── brief-template.md / compare-brief-template.md
-│   ├── report-template.html     # dark + orange Arabic RTL interactive report
-│   └── config.example.json      # full config example (dual panel, 4 skill seats + image seats)
-├── scripts/
-│   ├── council.mjs              # zero-dependency CLI
-│   ├── inventory.mjs            # project scanner
-│   └── selftest.mjs             # end-to-end self-test
-├── README.md
-└── LICENSE
+```bash
+node scripts/council.mjs prepare .oumara/ui-rating/checkout 01 --evidence .oumara/ui-rating/checkout/capture/r01
+node scripts/council.mjs measure .oumara/ui-rating/checkout 01 --kind a11y --file a11y.json --source allyward.check
+node scripts/council.mjs ingest .oumara/ui-rating/checkout 01
+node scripts/council.mjs decide .oumara/ui-rating/checkout 01 --changes "تحسين التباين وتوحيد الأزرار"
+node scripts/council.mjs behavior .oumara/ui-rating/checkout 01 --file checks.json
+node scripts/council.mjs target .oumara/ui-rating/checkout
 ```
 
----
+> [!TIP]
+> مش محتاج تكتب الأوامر دي بنفسك. دي اللي الإيجنت بيشغلها في الخلفية، وأنت ترد على الأسئلة وتاخد التقرير.
 
-## Design principles
+<a id="config"></a>
 
-- **The main agent never judges its own work** and never fills a missing judge's seat. Incomplete results stay pending; retry only the missing seat with the same package.
-- **Fresh, isolated, blind judges every time.** Each seat gets its own package folder containing only what it is allowed to see — no other seat's task/output, no target, no round number, no previous scores, no agent reasoning. Image seats never receive code, measured evidence or inventory.
-- **Evidence before scores.** Notes and suggestions are mandatory per indicator, with at least one evidence item; missing evidence is a `gap`, not a guess. Deterministic measurements from tools override visual estimates in skill seats.
-- **Frozen rules.** Rubric, seats and scope are fixed for a climb; changing them requires a fresh double baseline.
-- **Reversible work.** One commit per separable fix; a losing round is reverted, not patched forward.
-- **Owner overrides:** `prefers-reduced-motion` is never penalized (configurable via `overrides`); protected decisions are never reopened.
-- **Arabic-first, tashkeel-tolerant.** Owners write Arabic without diacritics; CLI matching and agent understanding normalize diacritics, tatweel, alef/ya/ta-marbuta forms and digits. UI copy without tashkeel is not penalized by itself.
+## الإعدادات (`config.json`)
 
----
+نموذج كامل جاهز للتعديل في [`assets/config.example.json`](assets/config.example.json). أهم الحقول:
 
-## Limitations
+| الحقل | مثال | معناه |
+|---|---|---|
+| `slug` | `"checkout-screen"` | اسم المجلد تحت `.oumara/ui-rating/` |
+| `runType` | `"climb"` | `climb` أو `review` |
+| `panel` | `"dual"` | `image` أو `skill` أو `dual` |
+| `productBrief` | وصف سطرين للمنتج | سياق محايد بيتحط في الـ brief لكل حكام |
+| `project.root` | `"C:/dev/shop"` | مسار المشروع لحكام المهارات |
+| `scope.surfaces` | `[{ "id": "checkout", "name": "إتمام الطلب" }]` | الأسطح المختارة؛ أي `surface` في الـ manifest لازم يكون موجود هنا |
+| `scope.viewports` | `["mobile", "tablet", "web"]` | المقاسات المغطاة |
+| `scope.themes` | `["light", "dark"]` | الثيمات المتاحة |
+| `scope.states` | `["default", "loading", "empty", "error"]` | الحالات المطلوبة |
+| `protected` | قائمة نصوص | قرارات محسومة ممنوع الحكام يعيدوا فتحها |
+| `overrides` | قائمة نصوص | استثناءات من الخصم (زي ملاحظات الأداء) |
+| `seats` | قائمة حكام | لكل حاكم `id` و`kind` (`image` أو `skill`) و`label` و`connector` و`model`/`maker` و`skills` و`owns` |
 
-- Screenshots cannot prove behavior or accessibility on their own — the Behavior pass and measured evidence exist to close that gap; if tools are unavailable, judges log gaps instead of guessing.
-- Judge panels cost model calls: with 3 image judges a climb baseline costs 6 judge calls and each round costs 6 more (score + blind compare), plus any skill seats. The skill estimates this during intake.
-- The report is in Arabic (RTL) by design; the CLI and skill logic are language-neutral.
-- Works best when the app can be run and captured deterministically; otherwise the user can supply screenshots per surface/state.
+أقل إعداد صالح للجنة مزدوجة (حاكم صور واحد + كرسي مهارة واحد). غيّر `project.root` لمسار موجود عندك، لأن الـ CLI بيتحقق منه:
 
-## Credits
+```json
+{
+  "slug": "checkout-screen",
+  "title": "تقييم شاشة إتمام الطلب",
+  "runType": "climb",
+  "panel": "dual",
+  "productBrief": "متجر إلكتروني مصري؛ شاشة إتمام الطلب فيها العنوان والدفع والملخص.",
+  "project": { "root": "C:/dev/shop", "baseUrl": "http://localhost:3000", "runCommand": "npm run dev" },
+  "scope": {
+    "surfaces": [{ "id": "checkout", "name": "إتمام الطلب" }],
+    "viewports": ["mobile", "tablet", "web"],
+    "themes": ["light", "dark"],
+    "states": ["default", "loading", "empty", "error"],
+    "locales": ["ar"]
+  },
+  "target": 8.5, "floorOffset": 1.5, "maxRounds": 6,
+  "seats": [
+    { "id": "img-astra", "kind": "image", "label": "Astra" },
+    { "id": "skill-craft", "kind": "skill", "label": "Craft & System",
+      "skills": ["ui-polish", "design-tokens"],
+      "owns": ["hierarchy", "layout", "typography", "color_theme", "consistency"] }
+  ]
+}
+```
 
-Inspired in part by [`design-hillclimb`](https://github.com/amElnagdy/design-hillclimb) (MIT) — the ideas of a council of other makers' models, a double baseline to measure noise, blind A/B keep-or-revert rounds, never patching forward, and a real behavior pass after the climb. This skill adapts those ideas to a fixed 10-indicator rubric, isolated per-seat blind packages, a skill-backed expert panel, measured evidence, a compound target, Arabic/Egyptian workflows and a bilingual-friendly report.
+النسخة الكاملة (3 كراسي مهارة + صور) في [`assets/config.example.json`](assets/config.example.json).
 
-## License
+<a id="companions"></a>
 
-[MIT](LICENSE)
+## المهارات والـ MCPs الاختيارية
+
+المهارة بتستخدم بس المتاح فعلاً في الجلسة، وعمرها ما تثبّت حزمة أو تفعّل MCP من غير موافقتك. دي الحاجات اللي بتستفيد منها لما تكون موجودة.
+
+### كراسي حكام المهارات
+
+| الكرسي | مهارات مقترحة | المؤشرات اللي يملكها |
+|---|---|---|
+| Craft & System | `ui-polish`, `design-tokens`, `ui-ux-pro-max`, `impeccable` | hierarchy, layout, typography, color_theme, consistency |
+| Behavior & States | `ux-check`, `ui-ux-active`, `ui-ux-passive`, `motion` | behavior, affordance |
+| Arabic, RTL & Copy | `arabic-ui`, `rtl-ui`, `dualkit-rtl-layout`, `ux-writing` | copy_rtl (وجزء من typography) |
+| Access, Responsive & Robustness | `mobile-native`, `web-design-guidelines`, `allyward`, `break-ui` | a11y, responsive (وجزء من behavior) |
+
+الـ `doctor` بيقول لك أنهي مهارات من دول متثبتة عندك، وتقدر تبدّل المرشحين أو تضيف كراسي حسب الأسطح (جدول، فورم، حوار، شارت…). التفاصيل في [`references/skill-bench.md`](references/skill-bench.md).
+
+### أدوات التصوير والقياس
+
+| المصدر | ممكن تعمل بيها إيه |
+|---|---|
+| Playwright / `playwright-cli` / `webapp-testing` | تصوير متكرر بنفس الـ ids، محاكاة حالات، فحص تدفقات |
+| `chrome-devtools` MCP | محاكاة الثيم الليلي، مقاسات الأجهزة، شبكة بطيئة أو offline، قياسات DOM وCLS |
+| `browser` / `browse` / `browsermcp` | فلوّات ورا تسجيل دخول في متصفحك الحقيقي (من غير ما تلمس باسوردات) |
+| `agent-device` + محاكيات Android/iOS أو `eas-simulator` | تطبيقات الموبايل |
+| `allyward` + `allyward-browser-audit` | فحص وصول حتمي WCAG 2.2 AA وقياسات متصفح ← `--kind a11y` |
+| `awwwards` MCP | hover census، motion DNA، scroll map، verify flow ← `--kind behavior` |
+
+مثال دليل مقاس بيترفق بـ `measure`:
+
+```json
+{
+  "source": "allyward.check",
+  "summary": "تباين النص الثانوي فاشل في حالتين",
+  "checks": [
+    { "area": "contrast", "item": "تباين النص الثانوي", "result": "fail", "severity": "major", "evidence": ".muted 2.9:1" },
+    { "area": "focus", "item": "focus ring واضح", "result": "pass", "evidence": ".btn:focus-visible" }
+  ],
+  "measurements": [
+    { "name": "contrast", "value": 2.9, "unit": "ratio", "selector": ".muted", "pass": false }
+  ]
+}
+```
+
+الأدلة المقاسة بتوصل لحزم حكام المهارات بس، وبتغلب التقدير البصري في مؤشرها. حكام الصور ما بيشوفوهاش أصلاً. التفاصيل في [`references/evidence-tools.md`](references/evidence-tools.md).
+
+<a id="arabic"></a>
+
+## العربي والمصري في المهارة
+
+- **الحوار كله بالمصري**: الأسئلة، الملخصات، والتقرير عربي RTL بلغة واضحة
+- **بوابة الغموض**: لو أي حاجة مش واضحة 100%، المهارة تقف وتسأل: «تقصد كذا ولا كذا ولا كذا؟» قبل أي تصوير أو تعديل
+- **من غير تشكيل**: المهارة متعودة إنك بتكتب عربي من غير تشكيل، وبتطبّع النص تلقائياً قبل أي مطابقة (تشكيل، تطويل، أ/إ/آ ← ا، ى ← ي، ة ↔ ه، أرقام عربية ← غربية)
+- **مفيش خصم على غياب التشكيل**: نصوص الواجهة من غير تشكيل عادية؛ الخصم بس لو غيابه يخلق لبس حقيقي في المعنى
+- **مراجعة عربي حقيقية**: اقتباس النص حرفياً، فحص bidi والأرقام والتليفونات والأكواد، الجمع والقواعد، اللهجة، القص
+- **تجاوز المالك**: ممنوع الخصم بسبب `prefers-reduced-motion` أو غياب نسخة «تقليل الحركة»
+
+<a id="faq"></a>
+
+## مشاكل شائعة وحلولها
+
+| المشكلة | السبب | الحل |
+|---|---|---|
+| `summary … ناقصة` أو `complete: false` | حاكم لسه ما ردّش أو ردّه فيه أخطاء | شغّل الحاكم الناقص بس بنفس مهمته (نفس حزمته) وأعد `ingest` |
+| `decide` بيرفض برسالة فيها «مطابقة» | صور الجولة الجديدة مطابقة بالحرف لآخر نسخة محفوظة | صوّر من جديد بعد التعديلات |
+| `ingest` بيرفض رد حاكم (`score بخطوات 0.5 فقط`، `note مطلوبة`، `blocker محتاج why`) | الرد مش مطابق للـ schema | ابعت الأخطاء لنفس الحاكم يصححها؛ ممنوع تعدّل الدرجات بنفسك |
+| `measure` على `00b` مرفوض | `00b` لازم يكون نفس أدلة `00` بالحرف | اعمل `measure 00` قبل `prepare 00b`؛ `00b` بيورث الأدلة تلقائياً |
+| `prepare` بيقول surfaces مش موجودة في `scope.surfaces` | فيه `surface` في الـ manifest مش في الإعدادات | ضيفه في `scope.surfaces` أو صحّح الـ id في الـ manifest |
+| أدوات القياس مش متاحة | مفيش allyward ولا متصفح قياس في الجلسة | كمّل بشرائط السلوك وBehavior pass اليدوي، والحكام هيسجّلوا `gaps` بدل التخمين |
+| التقرير فتح من مكان تاني والصور اختفت | الصور في `report/assets/` جنب `index.html` | انقل مجلد `report/` كله مع بعضه |
+| المهارة وقفت بعد جولتين خسارة | وقفة إجبارية بعد جولتين بدون قبول | اقرأ سبب الخسارة والخطة المقترحة، وقرر تكمل بخطة مختلفة ولا توقف |
+| السقف خلص والهدف لسه مش متحقق | عدد الجولات وصل `maxRounds` | التقرير بيوضح الناقص؛ لو عايز تكمل زوّد `maxRounds` وكمّل من `status` |
+
+<a id="contribute"></a>
+
+## المساهمة والتطوير
+
+عايز تعدّل حاجة أو تضيف كرسي مهارة جديد؟
+
+1. اعمل fork واستنسخ الريبو
+2. عدّل `SKILL.md` أو الملفات في `references/` أو `assets/` أو `scripts/`
+3. شغّل الاختبار الكامل قبل أي PR:
+
+```bash
+node scripts/selftest.mjs
+```
+
+4. لو غيّرت سلوك الـ CLI، ضيف check في `scripts/selftest.mjs` يغطيه
+5. ابعت PR واشرح فيه إيه اللي اتغير وليه
+
+```text
+SKILL.md                 الخطوات اللي الإيجنت بيمشي عليها
+references/              rubric، العربي والمصري، التصوير، الأدلة المقاسة، المهارات، توجيه الإصلاح، التشغيل، التقارير
+assets/                  قوالب briefs وprompts الحكام وقالب التقرير ونموذج config
+scripts/council.mjs      الـ CLI الأساسي (بدون dependencies)
+scripts/inventory.mjs    فاحص المشروع
+scripts/selftest.mjs     اختبار end-to-end
+docs/assets/             رسومات الـ README
+```
+
+<a id="english"></a>
+
+## In English (quick overview)
+
+OUMARA UI & UX Rating is a zero-dependency agent skill (Node 18+, any `SKILL.md`-capable coding agent) that rates and improves a product's UI/UX in blind, auditable rounds. It asks for scope and a target (or a round budget), captures full evidence (light/dark, mobile/tablet/web, all states, overlays and behavior strips), and sends it to a fresh council of independent judges: vision models, skill-backed expert subagents that load your installed UI/UX skills and inspect code + live app, or both. Judges score 10 fixed indicators out of 10 with a note, suggestion and evidence each. A double baseline measures judge noise; every candidate round is scored and blind-compared, then kept only when a strict majority prefers it and nothing regresses beyond noise, otherwise reverted. A real behavior pass and a compound target (panel mean + per-indicator floor + no blockers + no gaps + behavior pass) decide when the climb ends. The result is a self-contained Arabic RTL HTML report with before/action/after sliders, score charts, measured evidence and every judge's notes. Read the Arabic sections above for the full guide, or start with [install](#install) and [usage](#usage).
+
+## شكر وتقدير
+
+الفكرة اتبنت بإلهام من [`design-hillclimb`](https://github.com/amElnagdy/design-hillclimb) (MIT): لجنة من موديلات شركات مختلفة، baseline مزدوج لقياس الضوضاء، مقارنة عمياء Keep أو Revert، ممنوع الترقيع فوق الخسارة، وBehavior pass حقيقي بعد الجولات. المهارة دي طوّعت الأفكار دي لـ 10 مؤشرات ثابتة، حزم معزولة لكل حاكم، لجنة مهارات، أدلة مقاسة، هدف مركّب، شغل عربي ومصري، وتقرير تفاعلي.
+
+## الترخيص
+
+[MIT](LICENSE) © 2026 bloify
