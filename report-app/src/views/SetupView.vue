@@ -34,11 +34,14 @@ function prettyDate(v?: string): string {
 const prettyGenerated = computed(() => prettyDate(data.generatedAt))
 const prettyCreated = computed(() => prettyDate(data.meta.createdAt))
 
+const qualityEngineVersion = computed(() => data.rounds.map((r) => r.gate?.impeccableVersion).find(Boolean) || data.meta.impeccableMinVersion || "")
+
 const metaRows = computed(() => [
   { label: t("metaSlug"), value: data.meta.slug, ltr: true },
   { label: t("metaRunType"), value: data.meta.runType === "climb" ? t("climbLabel") : t("reviewLabel") },
   { label: t("metaPanel"), value: panelName(data.meta.panel) },
   { label: t("modeLabel"), value: data.meta.mode === "quick" ? t("modeQuickChip") : t("modeDeepChip") },
+  ...(qualityEngineVersion.value ? [{ label: t("qualityEngineLabel"), value: `Impeccable ${qualityEngineVersion.value}`, ltr: true }] : []),
   { label: t("targetRuleTitle"), value: targetRuleLabel(data) },
   { label: t("statLastKept"), value: roundName(data.lastRound, data.rounds.find((r) => r.round === data.lastRound)?.role) },
   ...(data.project?.root ? [{ label: t("projectRootLabel"), value: data.project.root, ltr: true }] : []),

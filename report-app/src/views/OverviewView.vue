@@ -25,6 +25,7 @@ import {
   targetRuleLabel,
   latestRoundWith,
   roundsForChart,
+  activeGateBlockers,
 } from "@/lib/report"
 
 const { t, locale, dir } = useI18n()
@@ -161,6 +162,15 @@ const quickSkillStats = computed(() => {
   return [...map.values()]
     .map((x) => ({ skill: x.skill, avg: x.sum / x.count, count: x.count }))
     .sort((a, b) => b.avg - a.avg || a.skill.localeCompare(b.skill))
+})
+
+// Neutral quality-review summary from the shared gate of the latest kept/latest gated round.
+const qualitySummary = computed(() => {
+  const gated = data.rounds.filter((r) => r.gate)
+  if (!gated.length) return null
+  const r = gated.find((x) => x.round === data.lastRound) ?? gated[gated.length - 1]
+  const open = activeGateBlockers(data, r.round, r.gate)
+  return { round: r, gate: r.gate!, open: open.length }
 })
 
 const summaryFacts = computed(() => {
@@ -347,6 +357,32 @@ const prettyGenerated = computed(() => {
         </CardContent>
       </Card>
     </div>
+
+    <!-- Neutral quality review summary -->
+    <Card v-if="qualitySummary" class="surface mt-4 rounded-2xl border-0 ring-0">
+      <CardHeader class="pb-3">
+        <CardTitle class="text-base font-extrabold">{{ t("overviewQualityTitle") }}</CardTitle>
+        <CardDescription class="text-xs">{{ roundName(qualitySummary.round.round, qualitySummary.round.role) }}</CardDescription>
+      </CardHeader>
+      <CardContent class="grid gap-3 sm:grid-cols-3">
+        <div class="rounded-xl border border-border/70 bg-muted/20 p-4">
+          <p class="text-xs font-semibold text-muted-foreground">{{ t("overviewQualityCritique") }}</p>
+          <p class="num mt-1 text-2xl font-extrabold text-foreground" dir="ltr">{{ qualitySummary.gate.critique.score }}<span class="text-sm font-bold text-muted-foreground"> / {{ qualitySummary.gate.critique.maxScore }}</span></p>
+        </div>
+        <div class="rounded-xl border border-border/70 bg-muted/20 p-4">
+          <p class="text-xs font-semibold text-muted-foreground">{{ t("overviewQualityAudit") }}</p>
+          <p class="num mt-1 text-2xl font-extrabold text-foreground" dir="ltr">{{ qualitySummary.gate.audit.score }}<span class="text-sm font-bold text-muted-foreground"> / {{ qualitySummary.gate.audit.maxScore }}</span></p>
+        </div>
+        <div class="rounded-xl border border-border/70 bg-muted/20 p-4">
+          <p class="text-xs font-semibold text-muted-foreground">{{ t("overviewQualityGate") }}</p>
+          <p class="mt-2">
+            <span class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-bold" :class="qualitySummary.open ? 'tone-bad' : 'tone-good'">
+              {{ qualitySummary.open ? t("qualityGateOpen", { n: qualitySummary.open }) : t("overviewQualityClear") }}
+            </span>
+          </p>
+        </div>
+      </CardContent>
+    </Card>
 
     <!-- UISet heatmap -->
     <Card class="surface mt-4 rounded-2xl border-0 ring-0">

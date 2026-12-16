@@ -35,7 +35,52 @@ function runScript(script, args, expectFail = false) {
   try { return JSON.parse(r.stdout); }
   catch { throw new Error('non-JSON stdout from ' + path.basename(script) + ' ' + args.join(' ') + ':\n' + r.stdout); }
 }
-const cli = (args, expectFail = false) => runScript(CLI, args, expectFail);
+function gateFixture(round, findings = []) {
+  return {
+    schema: 'oumara-ui-rating/gate@1',
+    commands: ['context', 'detect', 'audit', 'critique'],
+    contextUsed: true,
+    overridesApplied: ['مفيش خصم على prefers-reduced-motion', 'الأداء خارج النطاق إلا لو أثّر على الاستخدام'],
+    detect: { summary: { errors: 0, warnings: 0, advisories: 0, total: 0 }, findings: [], raw: { tool: 'selftest', round } },
+    audit: {
+      score: 18, maxScore: 20,
+      dimensions: [
+        { key: 'accessibility', name: 'Accessibility', score: 4, keyFinding: 'ok' },
+        { key: 'performance', name: 'Performance', score: 4, keyFinding: 'n/a per override' },
+        { key: 'theming', name: 'Theming', score: 4, keyFinding: 'ok' },
+        { key: 'responsive', name: 'Responsive Design', score: 3, keyFinding: 'ok' },
+        { key: 'implementation_integrity', name: 'Implementation Integrity', score: 3, keyFinding: 'ok' },
+      ],
+      implementationIntegrity: { verdict: 'pass', summary: 'coherent' },
+      findings: findings.filter((f) => f.source === 'audit').map(({ source, ...f }) => f),
+    },
+    critique: {
+      assessmentA: true, assessmentB: true, score: 34, maxScore: 40,
+      heuristics: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => ({ n, name: `H${n}`, score: 3, keyIssue: '' })),
+      findings: findings.filter((f) => f.source === 'critique').map(({ source, ...f }) => f),
+      summary: 'critique ok',
+    },
+  };
+}
+let gateSeq = 0;
+function attachGate(dir, round, findings = []) {
+  const gp = pj(tmp, 'gates', `gate-${round}-${++gateSeq}.json`);
+  write(gp, gateFixture(round, findings));
+  return runScript(CLI, ['gate', dir, round, '--file', gp]);
+}
+const QUICK_IMPECCABLE = {
+  skill: 'impeccable', version: '4.13.16',
+  commands: ['layout', 'distill', 'critique', 'polish', 'adapt', 'audit', 'typeset', 'harden', 'extract', 'document', 'colorize', 'detect', 'animate', 'onboard', 'optimize', 'clarify'],
+  findings: [], gateReviewed: true,
+};
+const cli = (args, expectFail = false) => {
+  const res = runScript(CLI, args, expectFail);
+  if (!expectFail && args[0] === 'prepare' && res && res.ok) {
+    const round = args[2] || res.round;
+    if (round !== '00b') attachGate(args[1], round, []);
+  }
+  return res;
+};
 
 // ---------- PNG generator (zlib + CRC32) ----------
 const crcTable = (() => {
@@ -130,6 +175,7 @@ function scoreFor(seat, base, adj = {}, blockers = []) {
   return {
     schema: 'oumara-ui-rating/judge-score@1', seat: seat.id, scores,
     verdict: `حكم ${seat.label}`, topFixes: ['إصلاح أول', 'إصلاح تاني'], blockers, gaps: [],
+    ...(seat.kind === 'skill' ? { impeccable: { ...QUICK_IMPECCABLE, findings: [] } } : {}),
   };
 }
 function fillScores(prep, seats, fn) {
@@ -604,7 +650,7 @@ function writeQuickSkillResults(tasks, { high = 8.5, low = 8, singleScore = 7.5,
       }
       write(t.output, {
         schema: 'oumara-ui-rating/skill-score@1', criteria: t.criteria, skill: t.skill, scores,
-        blockers: [], gaps: [],
+        blockers: [], gaps: [], impeccable: { ...QUICK_IMPECCABLE, findings: [] },
       });
     });
   }
@@ -630,6 +676,7 @@ function scenarioQuickMode() {
   assert(prep00.choiceTasks.every((t) => Array.isArray(t.criteria) && t.criteria.length === 2), 'each choice task must carry its 2 criteria');
   assert(prep00.choiceTasks.every((t) => t.model === 'opencode-go/deepseek-v4.1-flash'), 'quick choice tasks must carry config.judgeModel as provider/model');
   assert(prep00.scoreTasks.length === 0, 'skill-only quick prepare has no image score tasks');
+  assert(fs.existsSync(pj(prep00.choiceTasks[0].packageDir, 'impeccable', 'gate.json')), 'shared quality gate must be copied into every quick choice package');
   assert(cli(['status', dir]).inProgress.phase === 'choice', 'status should show choice phase');
   const beforeChoices = cli(['ingest', dir, '00']);
   assert(beforeChoices.complete === false && beforeChoices.pending.length === 5, 'ingest before choices should be pending for all 5 groups');
@@ -671,6 +718,13 @@ function scenarioQuickMode() {
   });
   const partial = cli(['ingest', dir, '00']);
   assert(partial.complete === false && partial.pending.length === 1, 'quick ingest should wait for the missing group skill result');
+  // a complete-looking result missing the mandatory impeccable block must be rejected
+  writeQuickSkillResults([exp00.skillTasks[0]], { high: 8, low: 8, singleScore: 8, suggestionFor: (crit, skill) => `اقتراح ${skill} لـ ${crit}` });
+  const noImp = read(exp00.skillTasks[0].output);
+  delete noImp.impeccable;
+  write(exp00.skillTasks[0].output, noImp);
+  const rejected = cli(['ingest', dir, '00']);
+  assert(rejected.complete === false && rejected.pending.length === 1 && /impeccable/.test(rejected.pending[0].reason), 'ingest must reject a skill result missing the mandatory impeccable block: ' + JSON.stringify(rejected.pending));
   // finish all skill results with tailored scores/suggestions:
   // groups with 2 skills: each criterion = (8.5 + 8.0) / 2 = 8.25; the single-skill group (a11y+responsive) = 7.5
   // hierarchy: both skills give the SAME suggestion (merge to 1 with 2 sources); layout: distinct suggestions stay 2
@@ -712,8 +766,10 @@ function scenarioQuickMode() {
   assert(nz.noise === 1 && nz.maxDelta === 0 && read(pj(dir, 'state.json')).keptRound === '00', 'quick noise should use floor 1.0 with identical scores');
   ok('quick 00b recheck + noise (decimal precision, kept round 00)');
 
-  // --- candidate 01: all 5 groups use 2 skills → every indicator 8.75 → keep → target achieved
+  // --- candidate 01: all 5 groups use 2 skills → every indicator 8.75 → keep → gate P1 blocks target until dismissed
   const prep01 = cli(['prepare', dir, '01', '--evidence', ev01]);
+  attachGate(dir, '01', [{ id: 'A1', severity: 'P1', source: 'audit', where: 'src/App.vue:1', what: 'مشكلة تجربة P1 اختبارية', fix: 'إصلاحها' }]);
+  assert(fs.existsSync(pj(exp00.skillTasks[0].packageDir, 'impeccable', 'gate.json')), 'gate must be copied into already-expanded skill packages');
   writeQuickChoices(prep01, init.quickPools, { singleGroups: [] });
   const exp01 = cli(['expand', dir, '01']);
   assert(exp01.skillTasks.length === 10, 'candidate quick round should create 10 independent skill tasks (5 groups × 2 skills)');
@@ -727,9 +783,14 @@ function scenarioQuickMode() {
   const qb = pj(tmp, 'quick-bp.json');
   write(qb, behaviorChecks());
   cli(['behavior', dir, '01', '--file', qb]);
+  const targetBlocked = cli(['target', dir, '01']);
+  assert(targetBlocked.achieved === false && targetBlocked.gateBlockers.length === 1 && targetBlocked.gateBlockers[0].id === 'A1', 'P1 gate finding must block target until dismissed');
+  assert(targetBlocked.failures.some((f) => /فحص الجودة|P0\/P1/.test(f)), 'target failures should explain the open gate finding');
+  const dismissedGate = cli(['dismiss', dir, '--round', '01', '--gate', 'A1', '--reason', 'مقبولة تجريبيًا بسبب موثّق']);
+  assert(dismissedGate.ok && dismissedGate.dismissedGate.id === 'A1', 'dismiss --gate must record the documented dismissal');
   const target = cli(['target', dir, '01']);
-  assert(target.achieved === true && target.headline === 8.75, 'quick target should be achieved with decimal mean 8.75');
-  ok('quick candidate round: diff/decide/behavior/target (decimal 8.75 achieved)');
+  assert(target.achieved === true && target.headline === 8.75 && target.gateBlockers.length === 0, 'quick target should be achieved after resolving/dismissing gate P1 finding');
+  ok('quick candidate round: diff/decide/behavior/target + P0/P1 gate blocker + dismiss --gate (decimal 8.75 achieved)');
 
   // --- quick report: meta.mode, 5 grouped judge units, per-skill detail + merged suggestions + auto-open tracking
   const rep = cli(['report', dir]);
@@ -739,6 +800,8 @@ function scenarioQuickMode() {
   const rH = rdata.rounds.find((r) => r.round === '00').details['q-skill-hierarchy-layout'].scores.hierarchy;
   assert(rH.bySkill.length === 2 && rH.mergedSuggestions.length === 1 && rH.mergedSuggestions[0].sources.length === 2, 'quick report detail must include all skill results + merged advice');
   assert(rdata.meta.achieved === true && fs.existsSync(pj(dir, 'report', 'index.html')), 'quick report should be achieved and static-output ready');
+  assert(rdata.meta.rubricVersion === '2.0' && rdata.rounds.every((r) => r.gate && r.gate.audit.score === 18 && r.gate.critique.score === 34), 'quick report must embed the shared quality gate per round');
+  assert(rdata.rounds.find((r) => r.round === '01').gate.critique.findings.length === 0 && rdata.rounds.find((r) => r.round === '00').gate.critique.findings.length === 0, 'gate structure must be present on all rounds');
   assert(rep.autoOpen === false && rep.shouldReopen === false, 'plain report should not auto-open when it was never opened');
   const repOpen = cli(['report', dir, '--open']);
   assert(repOpen.autoOpen === true && repOpen.shouldReopen === true && read(pj(dir, 'state.json')).report.autoOpen === true, 'report --open must mark report.autoOpen');
@@ -821,11 +884,33 @@ function scenarioQuickMode() {
   const bad = cli(['init', badDir, '--config', badCfg], true);
   assert(/indicatorsPerJudge/.test(bad.err) && !fs.existsSync(badDir), 'indicatorsPerJudge=6 must be refused');
   ok('quick grouping count: configurable 2–5, balanced 3 per judge keeps natural pairs, invalid value refused');
+
+  // --- Impeccable hard requirement: doctor reports it; init refuses skill panel if missing/old; image-only still allowed
+  const doc = cli(['doctor']);
+  assert(doc.requiredSkills && doc.requiredSkills.impeccable.ok === true && doc.requiredSkills.impeccable.minVersion === '4.13.16', 'doctor must expose requiredSkills.impeccable (ok + minVersion)');
+  const savedImp = process.env.OUMARA_IMPECCABLE_ROOT;
+  const oldImp = pj(tmp, 'old-impeccable');
+  fs.mkdirSync(pj(oldImp, 'scripts'), { recursive: true });
+  fs.writeFileSync(pj(oldImp, 'SKILL.md'), '---\nname: impeccable\nmetadata:\n  version: 4.13.8\n---\n', 'utf8');
+  fs.writeFileSync(pj(oldImp, 'scripts', 'VERSION'), '0.1.42\n', 'utf8');
+  process.env.OUMARA_IMPECCABLE_ROOT = oldImp;
+  const oldDir2 = pj(tmp, 'councils', 'quick-old-imp');
+  const oldErr = cli(['init', oldDir2, '--config', cfgPath], true);
+  assert(/impeccable/.test(oldErr.err) && /4\.13\.16/.test(oldErr.err) && !fs.existsSync(oldDir2), 'init must refuse skill panel when impeccable is older than min version');
+  assert(cli(['doctor']).requiredSkills.impeccable.ok === false, 'doctor must report requiredSkills.impeccable.ok=false for old impeccable');
+  process.env.OUMARA_IMPECCABLE_ROOT = savedImp;
+  ok('mandatory impeccable: doctor requiredSkills + init refuses skill panel when missing/old (image-only stays allowed)');
 }
 
 // ---------- driver ----------
 try {
   tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'oumara-rating-selftest-'));
+  // Fake installed Impeccable >= min version so skill/dual panels pass the hard requirement deterministically.
+  const fakeImp = pj(tmp, 'fake-impeccable');
+  fs.mkdirSync(pj(fakeImp, 'scripts'), { recursive: true });
+  fs.writeFileSync(pj(fakeImp, 'SKILL.md'), '---\nname: impeccable\nmetadata:\n  version: 4.13.16\n---\n# fake impeccable for selftest\n', 'utf8');
+  fs.writeFileSync(pj(fakeImp, 'scripts', 'VERSION'), '0.1.51\n', 'utf8');
+  process.env.OUMARA_IMPECCABLE_ROOT = fakeImp;
   scenarioDualClimb();
   scenarioReviewAndEdge();
   scenarioResumeAndExisting();

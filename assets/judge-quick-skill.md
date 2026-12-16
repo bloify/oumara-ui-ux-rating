@@ -4,6 +4,13 @@
 
 {{CRITERIA_LIST}}
 
+## طبقة impeccable الإلزامية (أولوية حاكمة فوق أي مهارة تانية)
+`impeccable` (إصدار {{IMPECCABLE_MIN_VERSION}} أو أحدث) **إجبارية** لكل حاكم/طلب مهارة، ومش بديل عنها. حمّلها/اقرأ `SKILL.md` بتاعتها الأول واتبع أوامرها ومراجعها المناسبة لمؤشرات المجموعة **فوق** المهارة التخصصية `{{SKILL}}` (إلا لو تعارضت مع brief/المحمي/تجاوزات المالك — الـ brief أعلى).
+- **الأوامر/المراجع المرتبطة بمؤشرات المجموعة (لازم تستخدم واحدًا على الأقل لكل مؤشر وتذكره في `impeccable.commands`):**
+{{IMPECCABLE_GUIDE}}
+- **بوابة الفحص المشتركة للجولة:** اقرأ `{{GATE_PATH}}` و`{{CRITIQUE_PATH}}` (نتيجة `detect` + `audit` /20 + `critique` /40 بتقييمين مستقلين). استخدم findings ذات الصلة؛ متخصمش على finding متعارضة مع تجاوزات المالك (`prefers-reduced-motion` أو أداء غير مؤثر).
+- سجّل في `impeccable` في نهاية الـ JSON: `skill: "impeccable"`، `version`، `commands` (لازم تشمل أمرًا مسموحًا لكل مؤشر في المجموعة)، `findings` (نصوص أو `[]`)، و`gateReviewed: true`. **الـ ingest هيرفض الرد لو `impeccable` ناقص أو مش مالّي الشروط.**
+
 ## مهمتك
 - قيّم **كل مؤشر في المجموعة دي لوحده** من خلال عدسة المهارة `{{SKILL}}` واتبع تعليماتها.
 - إنت في **طلب مستقل ومعزول**: متعرفش مين المهارات التانية اللي اختارها الحاكم ولا ردودها، وممنوع تحاول تعرفها أو تقرأ حزم تانية أو state أو rounds أو git history.
@@ -12,7 +19,7 @@
 
 ## الأدلة المتاحة
 - `{{BRIEF_PATH}}` — المرجع (المنتج، النطاق، القرارات المحمية، تجاوزات المالك).
-- `{{RUBRIC_PATH}}` — تعريف المؤشرات ودرجاتها (anchors).
+- `{{RUBRIC_PATH}}` — تعريف المؤشرات ودرجاتها (anchors) — إصدار {{RUBRIC_VERSION}}. لو تعارضت `impeccable` مع brief/المحمي/التجاوزات، **الـ brief أعلى**.
 - `{{SHOTS_DIR}}` و`{{MANIFEST_PATH}}` — الصور والـ manifest.
 - `{{PROJECT_ROOT}}` — كود المشروع (read-only). التطبيق الشغال (لو متاح): `{{BASE_URL}}` — {{RUN_COMMAND}}
 - `{{INVENTORY_PATH}}` إن وُجد، و`{{MEASURED_DIR}}` إن كان فيها ملفات JSON (أدلة مقاسة آلية).
@@ -45,9 +52,17 @@
   "blockers": [
     { "criterion": "<criterion_key>", "title": "…", "where": "…", "why": "أثر المشكلة على المستخدم" }
   ],
-  "gaps": []
+  "gaps": [],
+  "impeccable": {
+    "skill": "impeccable",
+    "version": "{{IMPECCABLE_MIN_VERSION}}",
+    "commands": ["layout", "distill", "critique"],
+    "findings": ["F1 (P1, critique): ..."],
+    "gateReviewed": true
+  }
 }
 ```
 
 - مفاتيح `scores` لازم تكون بالظبط: {{CRITERIA_KEYS_JSON}} — لا أكتر ولا أقل.
+- `impeccable` إلزامي: `skill` = `"impeccable"`، `version` نص، `commands` فيها أمر مسموح واحد على الأقل لكل مؤشر في المجموعة، `findings` array نصوص (`[]` لو مفيش)، `gateReviewed: true`.
 - سيبة `blockers` و`gaps` فاضيين `[]` لو مفيش.

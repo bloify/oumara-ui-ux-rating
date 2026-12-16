@@ -2,6 +2,8 @@
 
 في وضع "المهارات" (أو اللجنة المزدوجة)، الحاكم مش موديل بيتفرج على صورة: هو **subagent مستقل** بيحمّل مهارة/أكتر، ويقيّم المنتج بقواعدها — من الكود، التطبيق الشغال، القياسات، والصور كدليل لما المستخدم شايفه. كل الكراسي بتطلع **نفس JSON** ونفس الـ 10 مؤشرات، عشان الحسبة والضوضاء والـ keep/revert والتقرير يشتغلوا بنفس الكود.
 
+> **إلزامي — impeccable أولًا:** أي مجلس فيه لجنة مهارات لازم تكون `impeccable` (>= 4.13.16، تثبيت عالمي) مثبتة ومفعّلة؛ `doctor` بيفحصها و`init` بيرفض بدونها (ما عدا لجنة صور فقط). كل حاكم مهارة (وكمان كل worker) يحمّل `impeccable` ويطبّق الأوامر المرتبطة بمؤشراته فوق مهاراته التخصصية، وكل جولة لازم يكون فيها بوابة `detect + audit + critique` مسجلة بـ `gate` وموجودة في حزم الحكام (`impeccable/gate.json` + `impeccable/critique.md`). التفاصيل الكاملة والتوزيع والـ JSON schema في `references/impeccable-gate.md`.
+
 ## 1) اكتشاف المتاح عند المستخدم
 
 قبل ما تقترح أي كرسي:
@@ -21,7 +23,7 @@
 
 | الكرسي (id مقترح) | المهارات (المتاح منها) | المؤشرات اللي يملكها |
 |---|---|---|
-| **Craft & System** (`skill-craft`) | `ui-polish`, `design-tokens`, `ui-ux-pro-max`, `impeccable`, `no-ui-slop` | `hierarchy`, `layout`, `typography`, `color_theme`, `consistency` |
+| **Craft & System** (`skill-craft`) | `ui-polish`, `design-tokens`, `ui-ux-pro-max`, `no-ui-slop` (+ `impeccable` الإلزامية لكل الكراسي) | `hierarchy`, `layout`, `typography`, `color_theme`, `consistency` |
 | **Behavior & States** (`skill-behavior`) | `ux-check`, `ui-ux-active`, `ui-ux-passive`, `motion`, `review-animations` | `behavior`, `affordance` |
 | **Arabic, RTL & Copy** (`skill-arabic`) | `arabic-ui`, `rtl-ui`, `dualkit-rtl-layout`, `dualkit-type-pairing`, `dualkit-bilingual-copy`, `ux-writing` | `copy_rtl` + جزء الخطوط العربية (يتسجل ضمن `typography` مع كرسي Craft) |
 | **Access, Responsive & Robustness** (`skill-access`) | `mobile-native`, `web-design-guidelines`, `allyward`, `break-ui` | `a11y`, `responsive` + جزء المتانة (ضمن `behavior`) |
@@ -65,7 +67,7 @@
 
 ## 3) إزاي يشتغل كرسي المهارة (إلزامي في prompt)
 
-- الحاكم يحمّل مهاراته الأول (أداة المهارات عند الـ harness أو قراءة `SKILL.md` بتاعتها).
+- الحاكم يحمّل مهاراته الأول (أداة المهارات عند الـ harness أو قراءة `SKILL.md` بتاعتها)، **ويبدأ بـ `impeccable` الإلزامية** ويطبّق الأوامر المرتبطة بمؤشراته (من `references/impeccable-gate.md` §2) فوق مهاراته التخصصية. لازم يقرأ `impeccable/gate.json` + `impeccable/critique.md` جوه حزمته، ويكتب كائن `impeccable` (`skill`, `version`, `commands`, `findings`, `gateReviewed: true`) في ردّه — الـ ingest يرفض من غيرها.
 - يقرأ `brief.md` و`rubric.md` والـ manifest والصور (اللي في حزمته المعزولة `judging/<token>/seats/<seat>/`).
 - يفحص **الكود** (read-only) و/أو **التطبيق الشغال** (`baseUrl` + `runCommand` من الـ config) بأدوات read-only (متصفح/Playwright/MCP/أوامر قراءة) عشان يجيب دليل: `ملف:سطر`، `selector`، قياس، أو اسم صورة.
 - **ممنوع** يعدّل كود، يثبت حزم، يعمل commit، يقرأ `state.json`/الجولات/الحكام التانيين/`git log|diff|show`. هو أعمى عن الهدف ورقم الجولة.
@@ -84,7 +86,8 @@
 ## 3ب) الوضع السريع (quick) — كراسي المهارات
 
 - الـ `seats` في الـ config بتفضل نفس البنية (skills + owns) لكن دورها في الوضع السريع إنها **مصادر المهارات**: كل مؤشر لازم يكون له مهارة واحدة على الأقل ضمن skill seats النشطة (`quickPools`). المجموعات بتتكوّن حسب `indicatorsPerJudge` (2–5، الافتراضي 2 — الأفضل للدقة): (hierarchy+layout)، (typography+copy_rtl)، (color_theme+consistency)، (behavior+affordance)، (a11y+responsive)؛ والـ pool بتاع المجموعة = اتحاد مهارات مؤشراتها (`init` بيرجّع `quickGroups`).
-- **حاكم المجموعة** (جلسة مستقلة لكل مجموعة مؤشرات): يقرأ `judge-quick-choice.md` ويختار مهارة واحدة أو أكتر من `pool` المجموعة مرة واحدة في الجولة (`out/choice.json` فيه `criteria` = مؤشرات المجموعة + `skills`). الاختيار ده مش درجة.
+- **حاكم المجموعة** (جلسة مستقلة لكل مجموعة مؤشرات): يقرأ `judge-quick-choice.md` ويختار مهارة واحدة أو أكتر من `pool` المجموعة مرة واحدة في الجولة (`out/choice.json` فيه `criteria` = مؤشرات المجموعة + `skills`). الاختيار ده مش درجة (ومش مطلوب منه `impeccable` block؛ لكنه يقدر يقرأ `impeccable/gate.json` المساعدة في الاختيار).
+- **`impeccable` في السريع:** إلزامية فوق كل طلب مهارة (`judge-quick-skill.md`) بغض النظر عن المهارات المختارة؛ كل task لازم يرجّع كائن `impeccable` بالنفس.
 - **`expand`** بيولّد لكل (مجموعة × مهارة مختارة) حزمة معزولة (`judge-quick-skill.md`): مهارة واحدة، مجموعة مؤشرات (2 افتراضيًا)، نفس `brief.md`/`rubric.md`/`shots`/`measured`/`project-inventory.json`. كل حزمة تتشغّل في **طلب/جلسة مستقلة** ومتعرفش أي مهارة تانية اتسألت ولا ردّت إيه، وترجّع `scores` لكل مؤشر في المجموعة.
 - الـ `ingest` بيجمع لكل مؤشر في المجموعة: درجة المؤشر = **المتوسط العشري** لدرجات المهارات (0.5 خطوات لكل مهارة، المتوسط منزلتين)، و`bySkill` بكل نتيجة، و`mergedSuggestions` للنصائح بعد إزالة المتكرر ودمج المتشابه مع `sources`. حاكم المجموعة = وحدة حكم واحدة في الملخص والتقرير.
 - **حكام الصور في الوضع السريع:** حاكم مستقل لكل مجموعة مؤشرات (`q-image-<group>`) بياخد نفس حزمة الصور الكاملة ومهمته تقييم كل مؤشرات مجموعته؛ مفيش مقارنة عمياء.

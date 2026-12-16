@@ -30,6 +30,20 @@
 
 **خطوات الوضع السريع في كل تقييم:** `prepare` (حزم اختيار لكل مجموعة مؤشرات + حزم صور لكل مجموعة) → حكام الاختيار (`choiceTasks`) → `expand` (توليد حزم معزولة لكل مجموعة × مهارة مختارة) → طلبات المهارات المستقلة (`skillTasks`) → `ingest` (المتوسط العشري + `bySkill` + `mergedSuggestions`). التفاصيل الكاملة في [`references/council-operations.md`](references/council-operations.md).
 
+<a id="impeccable"></a>
+
+## طبقة الجودة الإلزامية: impeccable (الإصدار 2.0)
+
+`impeccable` (الحد الأدنى **4.13.16**، ترخيص Apache-2.0، تثبيت عالمي) هي **الطبقة الحاكمة الإلزامية** لأي مجلس فيه لجنة مهارات (`panel: skill` أو `dual`). `doctor` بيفحصها (`requiredSkills.impeccable`) و`init` بيرفض بدونها/لو قديمة — **لجنة صور فقط** هي اللي مسموحة من غيرها.
+
+- **كل حاكم مهارة وكل worker** يحمّل `impeccable` ويطبّق الأوامر المرتبطة بمؤشراته فوق مهاراته التخصصية. الترتيب: `brief + protected + overrides` > `impeccable` > باقي المهارات.
+- **بوابة مشتركة لكل جولة مُقيّمة** (00 وكل جولة مرشحة؛ و00b بينسخ أدلة 00): `detect --json` + `audit` (5 أبعاد /20) + `critique` (تقييمين مستقلين A/B + 10 Nielsen heuristics /40) — تتسجل بـ `gate` وتتنسخ في حزم الحكام (`impeccable/gate.json` + `critique.md`).
+- **كل رد حاكم مهارة** لازم يحتوي كائن `impeccable` (`skill`, `version`, `commands`, `findings`, `gateReviewed: true`)؛ الـ `ingest` يرفض الناقص.
+- **findings P0/P1** من البوابة (بعد تطبيق تجاوزات المالك — زي عدم الخصم على `prefers-reduced-motion` والأداء غير المؤثر) بتمنع `target` لحد الحل أو `dismiss --gate <id> --reason "…"`.
+- **التقرير:** جوه صفحة الأدلة والفحوصات قسم محايد «فحص الجودة الشامل» + كارت صغير «فحص الجودة» في Overview + «أدوات الفحص» لكل حاكم، من غير بروز اسم المحرك في العناوين.
+- **التوزيع الكامل للأوامر على الـ10 مؤشرات + schema البوابة + واجبات الـ workers:** [`references/impeccable-gate.md`](references/impeccable-gate.md).
+- **تغيير الـ rubric/الـ schema لإصدار 2.0:** أي مجلس نشط لازم يعمل baseline مزدوج جديد (00 + 00b) على النسخة الجديدة.
+
 <a id="what"></a>
 
 ## المهارة دي بتعمل إيه؟
@@ -222,6 +236,7 @@ flowchart TD
 - **مصفوفة الحكام × المؤشرات**: heatmap تفاعلي بـ `uiset-heatmap` بألوان البراند، مع تبديل عرض **مخطط / جدول** (والأعمدة بتتعكس تلقائيًا في RTL)
 - **الهدف والشروط**: كل شرط أخد ✓ ولا ✗ بنفس القاعدة اللي اتحسب بيها القرار
 - **قبل / في النص / بعد**: سلايدر بمقبض `< >` تسحبه أو تستخدم الأسهم، فلاتر (Select) للعنصر/الحالة، فريمات لشرائط السلوك، وصور الجولات الوسيطة، مع تايملاين changelog لكل جولة: اتقبلت ولا اترجعت، إيه اللي اتغير، وليه
+- **فحص الجودة الشامل** (جوه صفحة الأدلة والفحوصات): مراجعة تجربة المستخدم /40 بمعايير Nielsen العشرة، تدقيق تقني /20 بأبعاد خمسة، نتائج الفحص الآلي، والملاحظات P0–P3 مع حالة كل ملاحظة (مفتوحة/مستبعدة بالتجاوزات/مستبعدة بموافقة) — من غير بروز اسم المحرك في العناوين + كارت صغير «فحص الجودة» في Overview
 - **أدلة مقاسة آلية**: جداول checks وmeasurements بأسماء الأدوات والقياسات، مع JSON خام قابل للفتح
 - **Behavior pass**: جدول فحوصات آخر جولة محفوظة
 - **تفاصيل الحكام**: تابات للجولات وفلتر للجنة؛ لكل حاكم درجاته وملاحظاته ومقترحاته وأدلته وblockers وgaps، وسبب اختياره في المقارنة العمياء
@@ -377,6 +392,7 @@ node scripts/council.mjs <command> [args]
 | `prepare <dir> <round> --evidence <dir>` | أدلة محايدة + حزمة عمياء معزولة لكل حاكم + حزمة مقارنة A/B مستقلة لكل حاكم صور. **الوضع السريع:** حزم اختيار لكل مؤشر (`choiceTasks`) + حزم حكام الصور (`scoreTasks`) |
 | `expand <dir> <round>` | **الوضع السريع فقط:** تحويل اختيار كل مجموعة مؤشرات (مهارة واحدة أو أكتر) إلى `skillTasks` — حزم معزولة لكل (مجموعة × مهارة) + `pendingChoices` |
 | `measure <dir> <round> --kind a11y\|behavior --file <json>` | إرفاق دليل مقاس لحزم كراسي/طلبات المهارات بس |
+| `gate <dir> <round> --file <gate.json> [--critique-md <md>]` | **إلزامي لوضع المهارات:** تسجيل بوابة الجودة المشتركة (detect + audit /20 + critique /40) ونسخها لحزم حكام المهارات؛ 00b ينسخها من 00 |
 | `progress <dir> <round>` | قراءة فقط: مين خلص ومين لسه من الحكام (للتحديث اللحظي المختصر) |
 | `ingest <dir> <round>` | التحقق من ردود الحكام وحساب الملخص وحل المقارنة العمياء |
 | `noise <dir>` | حساب هامش الضوضاء من `00` و`00b` |
@@ -384,6 +400,7 @@ node scripts/council.mjs <command> [args]
 | `decide <dir> <round> --changes "…" --note "…"` | تطبيق قاعدة Keep / Revert وتحديث الحالة |
 | `behavior <dir> <round> --file <json>` | تسجيل Behavior pass |
 | `dismiss <dir> --round R --seat S --criterion C --title "…" --reason "…"` | استبعاد blocker غلط بعد التحقق منه |
+| `dismiss <dir> --round R --gate <findingId> --reason "…"` | استبعاد finding P0/P1 من بوابة الجودة بسبب موثّق |
 | `target <dir> [--round R]` | فحص الهدف والأرضية والـ blockers والـ gaps والـ behavior والسقف |
 | `status <dir>` | فين وقفت بالظبط (`stage` + `inProgress`) والخطوة الجاية (`next`) للاستكمال من غير إعادة |
 | `report <dir> [--open \| --no-auto-open]` | بناء/تحديث تقرير Vue تفاعلي ثنائي اللغة (عربي RTL / إنجليزي LTR، داكن/فاتح) من `report-app/dist` ونسخ الصور. `--open` يسجّل إن التقرير مفتوح عشان بعد كل جولة يتحدّث ويتفتح/يتعمل reload تلقائيًا؛ `--no-auto-open` يلغي الفتح التلقائي |
@@ -599,7 +616,7 @@ docs/assets/             بانر الـ README، لقطة التقرير الح
 
 ## In English (quick overview)
 
-OUMARA UI & UX Rating is a zero-dependency agent skill (Node 18+, any `SKILL.md`-capable coding agent) that rates and improves a product's UI/UX in blind, auditable rounds. It offers two judging modes explained at intake: Deep Mode (3–5 expert judges per panel) and Quick Mode (each judge handles a group of 2–5 related indicators, default 2 — the user is asked how many after choosing Quick Mode, with a recommendation based on their goal; each group judge asks once per round whether to answer with one skill or more; each chosen skill answers in its own isolated request and scores every indicator in its group; indicator score = decimal mean of skill scores; the report shows every skill's result plus deduplicated merged advice, and the image panel uses one independent image judge per indicator group; same 10 indicators for both panels). It asks for scope and a target (or a round budget), captures full evidence (light/dark, mobile/tablet/web, all states, overlays and behavior strips), and sends it to a fresh council of independent judges: vision models, skill-backed expert subagents that load your installed UI/UX skills and inspect code + live app, or both. Judges score 10 fixed indicators out of 10 with a note, suggestion and evidence each. A double baseline measures judge noise; every candidate round is scored and blind-compared, then kept only when a strict majority prefers it and nothing regresses beyond noise, otherwise reverted. A real behavior pass and a compound target (panel mean + per-indicator floor + no blockers + no gaps + behavior pass) decide when the climb ends. If the project already has council work, the skill resumes from the exact step where it stopped (`status` reports the stage and next command) — and before touching anything it asks the user whether to continue on the old council, delete it and start over (`reset --yes` / `init --force`, explicit confirmation only), or keep it and start a separate new copy (`init --new-copy` → `<dir>-2`). The result is a bilingual interactive report app (Arabic RTL by default, full English LTR switch, dark/light themes) built with Vue 3, shadcn-vue, UISet Web Components, UI SDK, Lucide Vue and Vue Router 4 — shipped prebuilt in `report-app/dist` and copied into `report/` with `council.mjs report`, so it opens offline with before/action/after sliders, score charts, a judge × indicator heatmap, measured evidence and every judge's notes. Read the Arabic sections above for the full guide, or start with [install](#install) and [usage](#usage).
+OUMARA UI & UX Rating is a zero-dependency agent skill (Node 18+, any `SKILL.md`-capable coding agent) that rates and improves a product's UI/UX in blind, auditable rounds. Impeccable (>= 4.13.16) is a hard mandatory governing layer for any skill/dual panel: every skill judge and fix worker loads it, each evaluated round carries a shared gate (`detect` + `audit` /20 + `critique` /40 with two independent assessments), judge JSON must include an `impeccable` usage block, and open P0/P1 gate findings block the target until fixed or dismissed with a documented reason. It offers two judging modes explained at intake: Deep Mode (3–5 expert judges per panel) and Quick Mode (each judge handles a group of 2–5 related indicators, default 2 — the user is asked how many after choosing Quick Mode, with a recommendation based on their goal; each group judge asks once per round whether to answer with one skill or more; each chosen skill answers in its own isolated request and scores every indicator in its group; indicator score = decimal mean of skill scores; the report shows every skill's result plus deduplicated merged advice, and the image panel uses one independent image judge per indicator group; same 10 indicators for both panels). It asks for scope and a target (or a round budget), captures full evidence (light/dark, mobile/tablet/web, all states, overlays and behavior strips), and sends it to a fresh council of independent judges: vision models, skill-backed expert subagents that load your installed UI/UX skills and inspect code + live app, or both. Judges score 10 fixed indicators out of 10 with a note, suggestion and evidence each. A double baseline measures judge noise; every candidate round is scored and blind-compared, then kept only when a strict majority prefers it and nothing regresses beyond noise, otherwise reverted. A real behavior pass and a compound target (panel mean + per-indicator floor + no blockers + no gaps + behavior pass) decide when the climb ends. If the project already has council work, the skill resumes from the exact step where it stopped (`status` reports the stage and next command) — and before touching anything it asks the user whether to continue on the old council, delete it and start over (`reset --yes` / `init --force`, explicit confirmation only), or keep it and start a separate new copy (`init --new-copy` → `<dir>-2`). The result is a bilingual interactive report app (Arabic RTL by default, full English LTR switch, dark/light themes) built with Vue 3, shadcn-vue, UISet Web Components, UI SDK, Lucide Vue and Vue Router 4 — shipped prebuilt in `report-app/dist` and copied into `report/` with `council.mjs report`, so it opens offline with before/action/after sliders, score charts, a judge × indicator heatmap, measured evidence and every judge's notes. Read the Arabic sections above for the full guide, or start with [install](#install) and [usage](#usage).
 
 ## شكر وتقدير
 

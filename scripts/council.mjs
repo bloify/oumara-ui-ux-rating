@@ -46,6 +46,106 @@ const BENCH_SKILLS = [
 const VIEWPORT_AR = { mobile: 'موبايل', tablet: 'تابلت', web: 'ويب', desktop: 'ديسكتوب' };
 const THEME_AR = { light: 'نهاري', dark: 'ليلي', auto: 'تلقائي' };
 
+// Impeccable is the mandatory governing quality layer for every skill panel (deep and quick).
+const IMPECCABLE_MIN_VERSION = '4.13.16';
+const RUBRIC_VERSION = '2.0';
+const GATE_SCHEMA = 'oumara-ui-rating/gate@1';
+const IMPECCABLE_MAP = {
+  hierarchy: { primary: ['layout', 'distill', 'critique'], support: ['polish'] },
+  layout: { primary: ['layout', 'adapt', 'audit', 'polish'], support: [] },
+  typography: { primary: ['typeset', 'harden', 'audit', 'extract', 'document'], support: [] },
+  color_theme: { primary: ['audit', 'colorize', 'extract', 'document'], support: [] },
+  consistency: { primary: ['detect', 'audit', 'extract', 'document', 'polish'], support: [] },
+  behavior: { primary: ['harden', 'animate', 'onboard', 'critique', 'optimize'], support: [] },
+  affordance: { primary: ['polish', 'clarify', 'critique', 'onboard'], support: [] },
+  copy_rtl: { primary: ['clarify', 'harden', 'audit', 'typeset'], support: [] },
+  a11y: { primary: ['audit', 'detect', 'polish'], support: [] },
+  responsive: { primary: ['adapt', 'audit', 'harden'], support: [] },
+};
+function impeccableAllowedCommands(key) {
+  const m = IMPECCABLE_MAP[key];
+  return m ? [...new Set([...m.primary, ...m.support])] : [];
+}
+function impeccableGuideForKeys(keys) {
+  return keys.map((k) => {
+    const m = IMPECCABLE_MAP[k];
+    if (!m) return `- **${k}**`;
+    const sup = m.support.length ? `؛ مساعد: ${m.support.map((x) => `\`${x}\``).join(', ')}` : '';
+    return `- **${k}** — الأساسي: ${m.primary.map((x) => `\`${x}\``).join(', ')}${sup}`;
+  }).join('\n');
+}
+function semverGte(a, b) {
+  const pa = String(a || '').split('.').map((n) => parseInt(n, 10) || 0);
+  const pb = String(b || '').split('.').map((n) => parseInt(n, 10) || 0);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const x = pa[i] || 0, y = pb[i] || 0;
+    if (x > y) return true;
+    if (x < y) return false;
+  }
+  return true;
+}
+function defaultSkillRoots() {
+  const home = process.env.USERPROFILE || process.env.HOME || '';
+  return [
+    pj(home, '.claude', 'skills'), pj(home, '.agents', 'skills'), pj(home, '.codex', 'skills'),
+    pj(home, '.opencode', 'skills'), pj(home, '.config', 'opencode', 'skills'),
+  ];
+}
+function findImpeccable() {
+  const base = { required: true, minVersion: IMPECCABLE_MIN_VERSION, installed: false, version: null, engine: null, path: null, ok: false };
+  const override = process.env.OUMARA_IMPECCABLE_ROOT ? String(process.env.OUMARA_IMPECCABLE_ROOT) : '';
+  const candidates = override ? [override] : defaultSkillRoots().map((r) => pj(r, 'impeccable'));
+  const seen = new Set();
+  const found = [];
+  for (const p of candidates) {
+    const key = path.resolve(p).toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const sm = pj(p, 'SKILL.md');
+    if (!exists(sm)) continue;
+    let text = '';
+    try { text = readText(sm); } catch { continue; }
+    const vm = text.match(/^\s*version:\s*["']?([0-9][0-9.]*)["']?/m);
+    const version = vm ? vm[1] : null;
+    let engine = null;
+    try { if (exists(pj(p, 'scripts', 'VERSION'))) engine = readText(pj(p, 'scripts', 'VERSION')).trim() || null; } catch { /* ignore */ }
+    if (!version) continue;
+    found.push({ ...base, installed: true, version, engine, path: p, ok: semverGte(version, IMPECCABLE_MIN_VERSION) });
+  }
+  found.sort((a, b) => (semverGte(a.version, b.version) ? -1 : 1) * (a.version === b.version ? 0 : 1));
+  const pick = found.find((f) => f.ok) || found[0];
+  if (pick) return pick;
+  return { ...base, error: `مش لاقي مهارة impeccable مثبتة (الحد الأدنى ${IMPECCABLE_MIN_VERSION}).` };
+}
+function ensureImpeccableForSkillPanel(config) {
+  if (!['skill', 'dual'].includes(config.panel)) return null;
+  const imp = findImpeccable();
+  if (!imp.ok) {
+    const why = imp.installed
+      ? `المثبت ${imp.version} أقدم من ${IMPECCABLE_MIN_VERSION} — شغّل npx impeccable update (بعد موافقة المستخدم).`
+      : `مش مثبتة — ثبّتها بالأمر الرسمي npx impeccable install (بعد موافقة المستخدم).`;
+    fail(`مهارة impeccable إجبارية لأي مجلس فيه لجنة مهارات (panel: ${config.panel}). ${why}`);
+  }
+  return imp;
+}
+function impeccableBlockErrors(block, keys) {
+  const errs = [];
+  if (!block || typeof block !== 'object' || Array.isArray(block)) return ['impeccable: مطلوب object فيه skill/version/commands/findings/gateReviewed.'];
+  if (block.skill !== 'impeccable') errs.push('impeccable.skill لازم "impeccable".');
+  if (typeof block.version !== 'string' || !block.version.trim()) errs.push('impeccable.version مطلوب.');
+  if (!Array.isArray(block.commands) || !block.commands.length || block.commands.some((x) => typeof x !== 'string' || !x.trim())) errs.push('impeccable.commands لازم فيها أمر/أوامر impeccable استخدمتها.');
+  else {
+    const cmds = new Set(block.commands.map((x) => x.trim()));
+    for (const k of keys) {
+      const allowed = impeccableAllowedCommands(k);
+      if (!allowed.some((cmd) => cmds.has(cmd))) errs.push(`impeccable.commands لازم تشمل أمرًا واحدًا على الأقل من أوامر مؤشر ${k}: ${allowed.join(', ')}.`);
+    }
+  }
+  if (!Array.isArray(block.findings) || block.findings.some((x) => typeof x !== 'string')) errs.push('impeccable.findings لازم array نصوص (تقدر تكون فاضية).');
+  if (block.gateReviewed !== true) errs.push('impeccable.gateReviewed لازم true (راجع بوابة الفحص المشتركة).');
+  return errs;
+}
+
 // ---------------------------------------------------------------------------
 // Small utilities
 // ---------------------------------------------------------------------------
@@ -648,7 +748,19 @@ function validateScoreResult(obj, seat) {
     }
   }
   if (!Array.isArray(obj.gaps) || obj.gaps.some((x) => typeof x !== 'string')) errs.push('gaps لازم array نصوص.');
+  if (seat.kind === 'skill') {
+    const impErrs = impeccableBlockErrors(obj.impeccable, seat.owns);
+    errs.push(...impErrs);
+  }
   if (errs.length) return { ok: false, errors: errs, value: null };
+  const impeccable = obj.impeccable && typeof obj.impeccable === 'object' && !Array.isArray(obj.impeccable)
+    ? {
+        skill: 'impeccable', version: String(obj.impeccable.version || '').trim(),
+        commands: Array.isArray(obj.impeccable.commands) ? obj.impeccable.commands.map((x) => String(x).trim()).filter(Boolean) : [],
+        findings: Array.isArray(obj.impeccable.findings) ? obj.impeccable.findings.map((x) => String(x).trim()).filter(Boolean) : [],
+        gateReviewed: obj.impeccable.gateReviewed === true,
+      }
+    : undefined;
   return {
     ok: true, errors: [],
     value: {
@@ -664,6 +776,7 @@ function validateScoreResult(obj, seat) {
       topFixes: obj.topFixes.map((x) => x.trim()).slice(0, 6),
       blockers: (obj.blockers || []).map((b) => ({ criterion: b.criterion, title: b.title.trim(), where: (b.where || '').trim(), why: b.why.trim() })),
       gaps: obj.gaps.map((g) => g.trim()),
+      ...(impeccable ? { impeccable } : {}),
     },
   };
 }
@@ -728,6 +841,7 @@ function validateQuickSkillResult(obj, group, skill) {
     }
   }
   if (obj.gaps !== undefined && (!Array.isArray(obj.gaps) || obj.gaps.some((g) => typeof g !== 'string'))) errs.push('gaps لازم array نصوص.');
+  errs.push(...impeccableBlockErrors(obj.impeccable, keys));
   if (errs.length) return { ok: false, errors: errs, value: null };
   return {
     ok: true, errors: [],
@@ -739,8 +853,120 @@ function validateQuickSkillResult(obj, group, skill) {
       }])),
       blockers: (obj.blockers || []).map((b) => ({ criterion: b.criterion, title: b.title.trim(), where: (b.where || '').trim(), why: b.why.trim() })),
       gaps: (obj.gaps || []).map((g) => g.trim()),
+      impeccable: {
+        skill: 'impeccable', version: String(obj.impeccable.version || '').trim(),
+        commands: obj.impeccable.commands.map((x) => String(x).trim()).filter(Boolean),
+        findings: Array.isArray(obj.impeccable.findings) ? obj.impeccable.findings.map((x) => String(x).trim()).filter(Boolean) : [],
+        gateReviewed: true,
+      },
     },
   };
+}
+
+function validateGate(obj) {
+  const errs = [];
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return { ok: false, errors: ['ملف البوابة مش JSON object.'], value: null };
+  if (obj.schema !== GATE_SCHEMA) errs.push(`schema لازم "${GATE_SCHEMA}".`);
+  if (!Array.isArray(obj.commands) || obj.commands.some((x) => typeof x !== 'string' || !x.trim())) errs.push('commands لازم array نصوص.');
+  else for (const c of ['detect', 'audit', 'critique']) if (!obj.commands.includes(c)) errs.push(`commands لازم تشمل "${c}" (البوابة الكاملة detect + audit + critique).`);
+  if (obj.contextUsed !== true) errs.push('contextUsed لازم true (شغّل impeccable context/اقرأ context المرة الأولى).');
+  if (obj.overridesApplied !== undefined && (!Array.isArray(obj.overridesApplied) || obj.overridesApplied.some((x) => typeof x !== 'string'))) errs.push('overridesApplied لازم array نصوص.');
+  const normFinding = (f, source, i) => {
+    const where = `findings[${source}][${i}]`;
+    if (!f || typeof f !== 'object' || Array.isArray(f)) { errs.push(`${where} لازم object.`); return null; }
+    if (typeof f.id !== 'string' || !f.id.trim()) errs.push(`${where}: id مطلوب.`);
+    if (!['P0', 'P1', 'P2', 'P3'].includes(f.severity)) errs.push(`${where}: severity لازم P0|P1|P2|P3.`);
+    if (typeof f.what !== 'string' || !f.what.trim()) errs.push(`${where}: what مطلوب.`);
+    if (f.where !== undefined && typeof f.where !== 'string') errs.push(`${where}: where لازم نص.`);
+    if (f.fix !== undefined && typeof f.fix !== 'string') errs.push(`${where}: fix لازم نص.`);
+    if (f.overridden !== undefined && typeof f.overridden !== 'boolean') errs.push(`${where}: overridden لازم boolean.`);
+    return {
+      id: String(f.id || '').trim(), severity: f.severity, source,
+      ...(f.heuristic !== undefined ? { heuristic: f.heuristic } : {}),
+      ...(f.dimension !== undefined ? { dimension: String(f.dimension) } : {}),
+      where: String(f.where || '').trim(), what: String(f.what || '').trim(), fix: String(f.fix || '').trim(),
+      overridden: f.overridden === true,
+    };
+  };
+  const audit = obj.audit;
+  let normAudit = null;
+  if (!audit || typeof audit !== 'object' || Array.isArray(audit)) errs.push('audit مطلوب object.');
+  else {
+    if (typeof audit.score !== 'number' || audit.score < 0 || audit.score > 20) errs.push('audit.score لازم رقم 0–20.');
+    if (!Array.isArray(audit.dimensions) || audit.dimensions.length !== 5) errs.push('audit.dimensions لازم 5 أبعاد (Accessibility/Performance/Theming/Responsive/Implementation Integrity).');
+    else for (const [i, d] of audit.dimensions.entries()) {
+      if (!d || typeof d !== 'object') { errs.push(`audit.dimensions[${i}] لازم object.`); continue; }
+      if (typeof d.key !== 'string' || !d.key.trim()) errs.push(`audit.dimensions[${i}]: key مطلوب.`);
+      if (typeof d.name !== 'string' || !d.name.trim()) errs.push(`audit.dimensions[${i}]: name مطلوب.`);
+      if (typeof d.score !== 'number' || d.score < 0 || d.score > 4) errs.push(`audit.dimensions[${i}]: score لازم 0–4.`);
+    }
+    if (audit.findings !== undefined && !Array.isArray(audit.findings)) errs.push('audit.findings لازم array.');
+    if (Array.isArray(audit.findings)) {
+      const nf = audit.findings.map((f, i) => normFinding(f, 'audit', i)).filter(Boolean);
+      if (nf.length === audit.findings.length) normAudit = { ...audit, findings: nf };
+    }
+  }
+  const critique = obj.critique;
+  let normCritique = null;
+  if (!critique || typeof critique !== 'object' || Array.isArray(critique)) errs.push('critique مطلوب object.');
+  else {
+    if (critique.assessmentA !== true || critique.assessmentB !== true) errs.push('critique.assessmentA و assessmentB لازم يكونوا true (تقييمين مستقلين).');
+    if (typeof critique.score !== 'number' || critique.score < 0 || critique.score > 40) errs.push('critique.score لازم رقم 0–40.');
+    if (!Array.isArray(critique.heuristics) || critique.heuristics.length !== 10) errs.push('critique.heuristics لازم 10 heuristics (Nielsen) كل واحدة score 0–4.');
+    else for (const [i, h] of critique.heuristics.entries()) {
+      if (!h || typeof h !== 'object') { errs.push(`critique.heuristics[${i}] لازم object.`); continue; }
+      if (typeof h.name !== 'string' || !h.name.trim()) errs.push(`critique.heuristics[${i}]: name مطلوب.`);
+      if (typeof h.score !== 'number' || h.score < 0 || h.score > 4) errs.push(`critique.heuristics[${i}]: score لازم 0–4.`);
+    }
+    if (!Array.isArray(critique.findings)) errs.push('critique.findings لازم array.');
+    else {
+      const nf = critique.findings.map((f, i) => normFinding(f, 'critique', i)).filter(Boolean);
+      if (nf.length === critique.findings.length) normCritique = { ...critique, findings: nf };
+    }
+  }
+  if (!obj.detect || typeof obj.detect !== 'object' || Array.isArray(obj.detect)) errs.push('detect مطلوب object (نتيجة detect --json أو ملخصها).');
+  if (errs.length) return { ok: false, errors: errs, value: null };
+  const ids = [...normAudit.findings, ...normCritique.findings].map((f) => f.id);
+  const dup = ids.find((id, i) => ids.indexOf(id) !== i);
+  if (dup) return { ok: false, errors: [`finding id مكرر بين audit/critique: ${dup} — خلي الـ IDs فريدة.`], value: null };
+  return {
+    ok: true, errors: [],
+    value: {
+      schema: GATE_SCHEMA,
+      impeccableVersion: obj.impeccableVersion ? String(obj.impeccableVersion) : '',
+      engineVersion: obj.engineVersion ? String(obj.engineVersion) : '',
+      commands: obj.commands.map((x) => x.trim()),
+      contextUsed: true,
+      overridesApplied: Array.isArray(obj.overridesApplied) ? obj.overridesApplied.map((x) => x.trim()) : [],
+      detect: obj.detect,
+      audit: {
+        score: normAudit.score, maxScore: 20,
+        dimensions: normAudit.dimensions.map((d) => ({ key: String(d.key).trim(), name: String(d.name).trim(), score: d.score, keyFinding: String(d.keyFinding || '').trim() })),
+        implementationIntegrity: normAudit.implementationIntegrity || null,
+        findings: normAudit.findings,
+      },
+      critique: {
+        assessmentA: true, assessmentB: true,
+        score: normCritique.score, maxScore: 40,
+        heuristics: normCritique.heuristics.map((h, i) => ({ n: h.n || i + 1, name: String(h.name).trim(), score: h.score, keyIssue: String(h.keyIssue || '').trim() })),
+        summary: String(normCritique.summary || '').trim(),
+        findings: normCritique.findings,
+      },
+    },
+  };
+}
+function readGate(rd) {
+  const p = pj(rd, 'gate', 'gate.json');
+  if (!exists(p)) return null;
+  try { return readJsonLoose(p); } catch { return null; }
+}
+function gateAllFindings(gate) {
+  if (!gate) return [];
+  return [...((gate.audit && gate.audit.findings) || []), ...((gate.critique && gate.critique.findings) || [])];
+}
+function activeGateBlockers(gate, dismissedGateFindings, round) {
+  const dismissed = (dismissedGateFindings || []).filter((d) => String(d.round) === String(round));
+  return gateAllFindings(gate).filter((f) => ['P0', 'P1'].includes(f.severity) && f.overridden !== true && !dismissed.some((d) => norm(d.id) === norm(f.id)));
 }
 
 function validateCompareResult(obj, seat) {
@@ -876,6 +1102,7 @@ function evaluateTarget({ config, state, dir, round }) {
     achieved: false, complete: summary.complete, target: config.target, floor,
     targetRule: config.panel === 'dual' ? config.targetRule : 'combined',
     headline: summary.headline, panels: null, belowFloor: [], activeBlockers: [], gaps: summary.gaps || [],
+    gate: null, gateBlockers: [],
     behaviorPass: 'missing', failures: [], roundsUsed: 0, maxRounds: config.maxRounds, budgetExhausted: false, paused: false,
   };
   res.roundsUsed = (state.rounds || []).filter((r) => r.role === 'candidate' && r.decided).length;
@@ -921,13 +1148,25 @@ function evaluateTarget({ config, state, dir, round }) {
   if (activeBlockers.length) res.failures.push(`فيه ${activeBlockers.length} blocker لسه شغال.`);
   if ((summary.gaps || []).length) res.failures.push(`فيه ${summary.gaps.length} فجوة دليل (gaps).`);
 
+  // Shared mandatory quality gate (Impeccable): P0/P1 findings (not overridden/dismissed) block the target.
+  const gate = readGate(roundDir(dir, round));
+  const gateBlockers = activeGateBlockers(gate, state.dismissedGateFindings || [], round);
+  res.gate = gate ? {
+    present: true, auditScore: gate.audit.score, critiqueScore: gate.critique.score,
+    findingsTotal: gateAllFindings(gate).length, p0p1Open: gateBlockers.length,
+    impeccableVersion: gate.impeccableVersion || '',
+  } : { present: false, auditScore: null, critiqueScore: null, findingsTotal: 0, p0p1Open: 0, impeccableVersion: '' };
+  res.gateBlockers = gateBlockers;
+  if (['skill', 'dual'].includes(config.panel) && !gate) res.failures.push('البوابة المشتركة لفحص الجودة (gate) مش متسجلة للجولة دي.');
+  if (gateBlockers.length) res.failures.push(`فيه ${gateBlockers.length} finding من فحص الجودة (P0/P1) لسه مفتوحة: ${gateBlockers.map((f) => `${f.id} ${f.severity}`).join('، ')}.`);
+
   const bpPath = pj(roundDir(dir, round), 'behavior-pass.json');
   const behavior = exists(bpPath) ? readJsonLoose(bpPath) : null;
   res.behaviorPass = behavior ? behavior.status : 'missing';
   const behaviorOk = config.requireBehaviorPass === false || res.behaviorPass === 'pass';
   if (!behaviorOk) res.failures.push(res.behaviorPass === 'missing' ? 'Behavior pass لسه مش متسجل للجولة دي.' : 'Behavior pass نتيجته fail.');
 
-  res.achieved = !!(rulePass && activeBlockers.length === 0 && (summary.gaps || []).length === 0 && behaviorOk);
+  res.achieved = !!(rulePass && activeBlockers.length === 0 && gateBlockers.length === 0 && (!['skill', 'dual'].includes(config.panel) || gate) && (summary.gaps || []).length === 0 && behaviorOk);
   return res;
 }
 
@@ -952,6 +1191,7 @@ function cmdInit(pos, flags) {
   let config = normalizeConfig(raw);
   let errs = validateConfig(config);
   if (errs.length) fail('config فيه أخطاء:\n- ' + errs.join('\n- '));
+  const imp = ensureImpeccableForSkillPanel(config);
 
   let dir = requestedDir;
   let requestedDirKept = null, newCopy = false, copySuffix = null, reset = null;
@@ -991,9 +1231,9 @@ function cmdInit(pos, flags) {
   ensureDir(dir);
   writeJson(pj(dir, 'config.json'), config);
   const state = {
-    schema: 'oumara-ui-rating/state@1', slug: config.slug, createdAt: nowIso(), updatedAt: nowIso(),
-    runType: config.runType, panel: config.panel, noise: null, keptRound: null,
-    rounds: [], consecutiveLosses: 0, dismissedBlockers: [], status: 'active',
+    schema: 'oumara-ui-rating/state@1', slug: config.slug, rubricVersion: RUBRIC_VERSION, createdAt: nowIso(), updatedAt: nowIso(),
+    runType: config.runType, panel: config.panel, mode: config.mode || 'deep', noise: null, keptRound: null,
+    rounds: [], consecutiveLosses: 0, dismissedBlockers: [], dismissedGateFindings: [], status: 'active',
   };
   writeJson(pj(dir, 'state.json'), state);
   writeText(pj(dir, 'brief.md'), renderBrief(config));
@@ -1004,6 +1244,8 @@ function cmdInit(pos, flags) {
     ...(reset ? { reset } : {}),
     slug: config.slug, runType: config.runType, panel: config.panel, mode: config.mode || 'deep',
     judgeModel: config.judgeModel || null, imageJudgeModel: config.imageJudgeModel || null,
+    rubricVersion: RUBRIC_VERSION,
+    impeccable: imp ? { version: imp.version, engine: imp.engine, minVersion: IMPECCABLE_MIN_VERSION } : null,
     gitExclude: gitExclude || 'مش جوه git repo — مفيش exclude محتاج يتضاف',
     activeSeats: activeSeats(config).map((s) => ({ id: s.id, kind: s.kind, label: s.label, owns: s.owns, skills: s.skills, connector: s.connector })),
     ...(config.mode === 'quick' ? {
@@ -1107,6 +1349,7 @@ function copyBasePackage({ pkgDir, briefText, rubricText, evDst, copied, dir, rd
       for (const f of fs.readdirSync(mDir).filter((x) => x.endsWith('.json'))) copyFile(pj(mDir, f), pj(pkgDir, 'measured', f));
     }
   }
+  if (kind === 'skill' || kind === 'choice') copyGateIntoDir(rd, pkgDir);
 }
 
 function criteriaListText(keys) {
@@ -1127,6 +1370,10 @@ function renderQuickChoiceTask(group, ctx) {
     BRIEF_PATH: pj(pkgDir, 'brief.md'),
     RUBRIC_PATH: pj(pkgDir, 'rubric.md'),
     OUTPUT_PATH: pj(pkgDir, 'out', 'choice.json'),
+    GATE_PATH: pj(pkgDir, 'impeccable', 'gate.json'),
+    CRITIQUE_PATH: pj(pkgDir, 'impeccable', 'critique.md'),
+    IMPECCABLE_MIN_VERSION,
+    RUBRIC_VERSION,
   });
 }
 
@@ -1149,6 +1396,11 @@ function renderQuickSkillTask(group, skill, ctx) {
     RUN_COMMAND: ctx.config.project.runCommand || '',
     INVENTORY_PATH: pj(pkgDir, 'project-inventory.json'),
     MEASURED_DIR: pj(pkgDir, 'measured'),
+    IMPECCABLE_GUIDE: impeccableGuideForKeys(group.keys),
+    GATE_PATH: pj(pkgDir, 'impeccable', 'gate.json'),
+    CRITIQUE_PATH: pj(pkgDir, 'impeccable', 'critique.md'),
+    IMPECCABLE_MIN_VERSION,
+    RUBRIC_VERSION,
   });
 }
 
@@ -1175,6 +1427,11 @@ function renderScoreTask(seat, ctx) {
     MEASURED_DIR: pj(ctx.seatDir, 'measured'),
     SEAT_NOTES: seat.notes || '',
     CONNECTOR: seat.connector || 'subagent',
+    IMPECCABLE_GUIDE: seat.kind === 'skill' ? impeccableGuideForKeys(seat.owns || []) : '',
+    GATE_PATH: pj(ctx.seatDir, 'impeccable', 'gate.json'),
+    CRITIQUE_PATH: pj(ctx.seatDir, 'impeccable', 'critique.md'),
+    IMPECCABLE_MIN_VERSION,
+    RUBRIC_VERSION,
   });
 }
 
@@ -1264,12 +1521,62 @@ function syncQuickMeasured(rd, meta, config) {
   return copied;
 }
 
+function copyGateIntoDir(rd, pkgDir) {
+  const gDir = pj(rd, 'gate');
+  if (!exists(pj(gDir, 'gate.json'))) return false;
+  const dst = pj(pkgDir, 'impeccable');
+  ensureDir(dst);
+  copyFile(pj(gDir, 'gate.json'), pj(dst, 'gate.json'));
+  if (exists(pj(gDir, 'critique.md'))) copyFile(pj(gDir, 'critique.md'), pj(dst, 'critique.md'));
+  return true;
+}
+function gateMetaFrom(rd) {
+  const gDir = pj(rd, 'gate');
+  const gp = pj(gDir, 'gate.json');
+  if (!exists(gp)) return null;
+  const meta = { file: 'gate/gate.json', sha256: sha256File(gp) };
+  if (exists(pj(gDir, 'critique.md'))) { meta.critiqueFile = 'gate/critique.md'; meta.critiqueSha256 = sha256File(pj(gDir, 'critique.md')); }
+  try {
+    const g = readJsonLoose(gp);
+    meta.auditScore = g.audit ? g.audit.score : null;
+    meta.critiqueScore = g.critique ? g.critique.score : null;
+    meta.impeccableVersion = g.impeccableVersion || '';
+  } catch { /* ignore */ }
+  return meta;
+}
+function syncGateToSkillSeats(rd, meta, config) {
+  meta.gate = gateMetaFrom(rd);
+  if (!meta.gate) return [];
+  const copied = [];
+  for (const s of activeSeats(config).filter((x) => x.kind === 'skill')) {
+    const pkg = meta.packages && meta.packages[s.id];
+    if (!pkg || !exists(pkg.dir)) continue;
+    if (copyGateIntoDir(rd, pkg.dir)) copied.push({ seat: s.id, dir: pkg.dir });
+  }
+  return copied;
+}
+function syncGateToQuickPackages(rd, meta, config) {
+  meta.gate = gateMetaFrom(rd);
+  if (!meta.gate || !meta.quick || !meta.quick.groups) return [];
+  const copied = [];
+  for (const g of quickGroupDefs(config)) {
+    const qc = meta.quick.groups[g.suffix];
+    if (!qc) continue;
+    if (qc.choice && qc.choice.dir && exists(qc.choice.dir) && copyGateIntoDir(rd, qc.choice.dir)) copied.push({ seat: `choice:${g.suffix}`, dir: qc.choice.dir });
+    for (const [skill, pkg] of Object.entries(qc.skills || {})) {
+      if (pkg && pkg.dir && exists(pkg.dir) && copyGateIntoDir(rd, pkg.dir)) copied.push({ seat: `skill:${g.suffix}:${skill}`, dir: pkg.dir });
+    }
+  }
+  return copied;
+}
+
 function cmdPrepare(pos, flags) {
   const dir = path.resolve(pos[1] || '');
   const round = pos[2];
   if (!pos[1] || !validRoundId(round)) fail('استخدم: council.mjs prepare <councilDir> <round> --evidence <dir>  (round مثل 00 أو 00b أو 01 أو 01r)');
   const { config, state } = loadCouncil(dir);
   requireState(state);
+  ensureImpeccableForSkillPanel(config);
   const rd = roundDir(dir, round);
   if (exists(pj(rd, 'round.json')) && !flags.force) fail(`الجولة ${round} متجهزة بالفعل. استخدم --force لو عايز تعيد التحضير.`);
 
@@ -1302,12 +1609,17 @@ function cmdPrepare(pos, flags) {
   const rubricText = readRef('rubric.md');
   const inventoryExists = exists(pj(dir, 'inventory.json'));
 
-  // 00b must be judged on identical evidence to 00 — including measured evidence.
+  // 00b must be judged on identical evidence to 00 — including measured evidence and the shared quality gate.
   if (round === '00b') {
     const m00 = pj(roundDir(dir, '00'), 'measured');
     if (exists(m00)) {
       ensureDir(pj(rd, 'measured'));
       for (const f of fs.readdirSync(m00).filter((x) => x.endsWith('.json'))) copyFile(pj(m00, f), pj(rd, 'measured', f));
+    }
+    const g00 = pj(roundDir(dir, '00'), 'gate');
+    if (exists(pj(g00, 'gate.json'))) {
+      ensureDir(pj(rd, 'gate'));
+      for (const f of fs.readdirSync(g00)) if (fs.statSync(pj(g00, f)).isFile()) copyFile(pj(g00, f), pj(rd, 'gate', f));
     }
   }
 
@@ -1346,6 +1658,7 @@ function cmdPrepare(pos, flags) {
       token, tokenDir, keptRoundAtPrepare: state.keptRound || null,
       evidenceHashes: copied.hashes, fileMap: copied.fileMap,
       packages: {}, seats: quickSeatMeta(config).map((s) => s.id), comparers: [], measured: {},
+      gate: gateMetaFrom(rd),
       quick,
     };
     syncQuickMeasuredMeta(rd, roundMeta);
@@ -1432,10 +1745,12 @@ function cmdPrepare(pos, flags) {
     seats: seats.map((s) => s.id),
     comparers: compareTasks.map((t) => t.seat),
     measured: {},
+    gate: gateMetaFrom(rd),
   };
   writeJson(pj(rd, 'round.json'), roundMeta);
   if (round === '00b') {
     syncMeasuredToSkillSeats(rd, roundMeta, config);
+    syncGateToSkillSeats(rd, roundMeta, config);
     writeJson(pj(rd, 'round.json'), roundMeta);
   }
 
@@ -1575,11 +1890,19 @@ function aggregateSkillUnit(group, chosen, vals) {
     if (topFixes.length >= 3) break;
   }
   const overall = round2(avg(group.keys.map((k) => criteriaOut[k].score)));
+  const impCommands = [...new Set(chosen.flatMap((sk) => (vals[sk].impeccable && vals[sk].impeccable.commands) || []))];
+  const impFindings = [...new Set(chosen.flatMap((sk) => (vals[sk].impeccable && vals[sk].impeccable.findings) || []))];
+  const impVersions = [...new Set(chosen.map((sk) => vals[sk].impeccable && vals[sk].impeccable.version).filter(Boolean))];
   return {
     schema: SCORE_SCHEMA, seat: `q-skill-${group.suffix}`,
     verdict: `حكم مستقل لمؤشرات (${group.labelAr}) من ${chosen.length} مهارة: متوسط ${overall.toFixed(2)}.`,
     scores: criteriaOut,
     topFixes, blockers, gaps, chosenSkills: chosen,
+    impeccable: {
+      skill: 'impeccable', version: impVersions.join(', ') || '',
+      commands: impCommands, findings: impFindings,
+      gateReviewed: chosen.every((sk) => vals[sk].impeccable && vals[sk].impeccable.gateReviewed === true),
+    },
   };
 }
 
@@ -1677,6 +2000,9 @@ function cmdIngest(pos) {
   const metaPath = pj(rd, 'round.json');
   if (!exists(metaPath)) fail(`الجولة ${round} مش متجهزة. شغّل prepare الأول.`);
   const meta = readJsonLoose(metaPath);
+  if (['skill', 'dual'].includes(config.panel) && !exists(pj(rd, 'gate', 'gate.json'))) {
+    fail(`البوابة المشتركة الإلزامية (impeccable gate) مش متسجلة للجولة ${round}. جهّز detect + audit + critique وسجّلهم بـ: council.mjs gate <dir> ${round} --file <gate.json> قبل ingest.`);
+  }
   if (isQuick(config) && meta.quick) { ingestQuickRound({ dir, round, config, state, rd, meta }); return; }
   const tokenDir = meta.tokenDir && exists(pj(meta.tokenDir, 'out')) ? meta.tokenDir : pj(dir, 'judging', meta.token);
   const seats = activeSeats(config);
@@ -2172,6 +2498,59 @@ function cmdMeasure(pos, flags) {
   }, null, 2));
 }
 
+function cmdGate(pos, flags) {
+  const dir = path.resolve(pos[1] || '');
+  const round = pos[2];
+  if (!pos[1] || !validRoundId(round)) fail('استخدم: council.mjs gate <councilDir> <round> --file <gate.json> [--critique-md <file.md>]');
+  if (!flags.file) fail('محتاج --file <gate.json> (نتيجة البوابة الكاملة: detect + audit + critique).');
+  const { config, state } = loadCouncil(dir);
+  requireState(state);
+  ensureImpeccableForSkillPanel(config);
+  const rd = roundDir(dir, round);
+  const metaPath = pj(rd, 'round.json');
+  if (!exists(metaPath)) fail(`الجولة ${round} مش متجهزة. شغّل prepare الأول.`);
+  const src = path.resolve(String(flags.file));
+  if (!exists(src)) fail(`ملف البوابة مش موجود: ${src}`);
+  const raw = readJsonLoose(src);
+  const v = validateGate(raw);
+  if (!v.ok) fail('ملف البوابة فيه أخطاء:\n- ' + v.errors.join('\n- '));
+  const imp = findImpeccable();
+  const gate = {
+    ...v.value,
+    impeccableVersion: v.value.impeccableVersion || imp.version || '',
+    engineVersion: v.value.engineVersion || imp.engine || '',
+  };
+  const gDir = pj(rd, 'gate');
+  ensureDir(gDir);
+  writeJson(pj(gDir, 'gate.json'), gate);
+  if (flags['critique-md']) {
+    const md = path.resolve(String(flags['critique-md']));
+    if (!exists(md)) fail(`ملف critique-md مش موجود: ${md}`);
+    copyFile(md, pj(gDir, 'critique.md'));
+  } else if (typeof raw.critiqueMarkdown === 'string' && raw.critiqueMarkdown.trim()) {
+    writeText(pj(gDir, 'critique.md'), raw.critiqueMarkdown);
+  }
+  if (flags['detect-raw']) {
+    const dr = path.resolve(String(flags['detect-raw']));
+    if (exists(dr)) copyFile(dr, pj(gDir, 'detect.raw.json'));
+  }
+  const meta = readJsonLoose(metaPath);
+  const copied = isQuick(config) ? syncGateToQuickPackages(rd, meta, config) : syncGateToSkillSeats(rd, meta, config);
+  writeJson(metaPath, meta);
+  const findings = gateAllFindings(gate);
+  const cnt = (sev) => findings.filter((f) => f.severity === sev && f.overridden !== true).length;
+  const blockers = activeGateBlockers(gate, state.dismissedGateFindings || [], round);
+  console.log(JSON.stringify({
+    ok: true, round, gateFile: pj(gDir, 'gate.json'),
+    critiqueFile: exists(pj(gDir, 'critique.md')) ? pj(gDir, 'critique.md') : null,
+    auditScore: `${gate.audit.score}/20`, critiqueScore: `${gate.critique.score}/40`,
+    counts: { P0: cnt('P0'), P1: cnt('P1'), P2: cnt('P2'), P3: cnt('P3') },
+    gateBlockers: blockers.map((f) => ({ id: f.id, severity: f.severity, source: f.source, what: f.what })),
+    copiedTo: copied,
+    note: 'البوابة المشتركة اتسجلت واتنسخت لحزم حكام المهارات. أي P0/P1 (غير المستبعدة بالتجاوزات) بتمنع تحقيق الهدف لحد الحل أو dismiss --gate.',
+  }, null, 2));
+}
+
 function cmdInventory(pos, flags) {
   const dir = path.resolve(pos[1] || '');
   if (!pos[1]) fail('استخدم: council.mjs inventory <councilDir> [--root <projectRoot>]');
@@ -2200,11 +2579,25 @@ function cmdInventory(pos, flags) {
 
 function cmdDismiss(pos, flags) {
   const dir = path.resolve(pos[1] || '');
-  if (!pos[1]) fail('استخدم: council.mjs dismiss <councilDir> --round 02 --seat img-a --criterion copy_rtl --title "…" --reason "…"');
+  if (!pos[1]) fail('استخدم: council.mjs dismiss <councilDir> --round 02 --seat img-a --criterion copy_rtl --title "…" --reason "…"  |  dismiss <dir> --round 02 --gate A1 --reason "…"');
   const { config, state } = loadCouncil(dir);
   requireState(state);
   const round = flags.round || state.keptRound;
   if (!round) fail('حدد --round.');
+  if (flags.gate) {
+    if (!flags.reason) fail('dismiss --gate محتاج --reason موثّق.');
+    const gate = readGate(roundDir(dir, round));
+    if (!gate) fail(`مفيش بوابة مسجلة للجولة ${round}.`);
+    const finding = gateAllFindings(gate).find((f) => norm(f.id) === norm(flags.gate));
+    if (!finding) fail(`finding "${flags.gate}" مش موجود في بوابة الجولة ${round}.`);
+    state.dismissedGateFindings = state.dismissedGateFindings || [];
+    const entry = { round: String(round), id: finding.id, severity: finding.severity, source: finding.source, what: finding.what, reason: String(flags.reason), at: nowIso() };
+    state.dismissedGateFindings.push(entry);
+    state.updatedAt = nowIso();
+    writeJson(pj(dir, 'state.json'), state);
+    console.log(JSON.stringify({ ok: true, dismissedGate: entry }, null, 2));
+    return;
+  }
   if (!flags.seat || !flags.criterion || !flags.title || !flags.reason) fail('محتاج --seat --criterion --title --reason.');
   if (!CRITERIA_KEYS.includes(flags.criterion)) fail('criterion غير معروف.');
   state.dismissedBlockers = state.dismissedBlockers || [];
@@ -2472,14 +2865,23 @@ function cmdDoctor(pos, flags) {
     suggestedMissing[seat] = list.filter((s) => !installed[s]);
   }
   const referenceSkills = ['oumara-visual-references', 'find-skills', 'icons8', 'ouch', 'asset-check'].filter((s) => installed[s]);
+  const imp = findImpeccable();
   const out = {
     node: process.version, nodeOk: Number(process.versions.node.split('.')[0]) >= 18,
     skillDir: SKILL_DIR, templatesMissing: templateMissing, reportDistOk,
+    requiredSkills: {
+      impeccable: {
+        required: true, minVersion: IMPECCABLE_MIN_VERSION, installed: imp.installed, version: imp.version,
+        engine: imp.engine, path: imp.path, ok: imp.ok,
+        ...(imp.ok ? {} : { hint: imp.installed ? 'شغّل npx impeccable update للوصول للحد الأدنى (بعد موافقة المستخدم).' : 'ثبّت impeccable بالأمر الرسمي npx impeccable install (بعد موافقة المستخدم).' }),
+      },
+    },
+    impeccableOk: imp.ok,
     benchAvailable: available, benchMissing: missing,
     suggestedSeats: suggested,
     suggestedSeatsMissing: suggestedMissing,
     referenceSkills,
-    installHint: 'ممنوع تثبيت أي حاجة من غير موافقة صريحة. لو المستخدم وافق: استخدم find-skills (npx skills find "<query>" ثم npx skills add <package>) أو المصدر اللي المستخدم يحدده، وبعد التثبيت أعد doctor. أو كمّل بالمتاح من غير تثبيت.',
+    installHint: 'ممنوع تثبيت أي حاجة من غير موافقة صريحة. impeccable إجبارية لأي مجلس فيه لجنة مهارات (الحد الأدنى ' + IMPECCABLE_MIN_VERSION + '). لو المستخدم وافق: استخدم find-skills أو الأمر الرسمي npx impeccable install/update، وبعدها أعد doctor. لو رفض، كمّل بلجنة صور فقط أو استخدم مهارة متاحة بديلة.',
   };
   console.log(JSON.stringify(out, null, 2));
 }
@@ -2489,6 +2891,7 @@ function cmdDoctor(pos, flags) {
 // ---------------------------------------------------------------------------
 function cleanDetail(raw) {
   const o = { schema: raw.schema, seat: raw.seat, verdict: raw.verdict, scores: {}, topFixes: raw.topFixes || [], blockers: raw.blockers || [], gaps: raw.gaps || [] };
+  if (raw.impeccable && typeof raw.impeccable === 'object') o.impeccable = raw.impeccable;
   for (const [k, v] of Object.entries(raw.scores || {})) {
     o.scores[k] = { score: v.score, note: v.note, suggestion: v.suggestion, evidence: v.evidence || [], confidence: v.confidence || 'medium' };
     if (Array.isArray(v.bySkill)) {
@@ -2547,11 +2950,15 @@ function buildReport(dir) {
       }
     }
     const st = (state.rounds || []).find((x) => x.round === r);
+    const gate = readGate(rd);
+    let gateMarkdown = null;
+    if (exists(pj(rd, 'gate', 'critique.md'))) { try { gateMarkdown = readText(pj(rd, 'gate', 'critique.md')).slice(0, 60000); } catch { /* ignore */ } }
     roundsData.push({
       round: r, label: roundLabel(r), role: st ? st.role : roundRole(r), kept: r === '00' || !!(st && st.kept),
       decided: r === '00' ? true : !!(st && st.decided), headline: summary.headline,
       complete: summary.complete, summary, details, compareDetails, decision, behavior,
       measured: Object.keys(measured).length ? measured : null,
+      gate, gateMarkdown,
       changes: st && st.changes ? st.changes : (decision ? decision.changes : ''),
       note: st && st.note ? st.note : (decision ? decision.note : ''),
     });
@@ -2606,6 +3013,7 @@ function buildReport(dir) {
     meta: {
       title: config.title, slug: config.slug, productBrief: config.productBrief,
       panel: config.panel, runType: config.runType, mode: config.mode || 'deep', language: config.language,
+      rubricVersion: RUBRIC_VERSION, impeccableMinVersion: IMPECCABLE_MIN_VERSION,
       target: config.target, floor: round1(config.target - config.floorOffset), floorOffset: config.floorOffset,
       targetRule: config.panel === 'dual' ? config.targetRule : 'combined', maxRounds: config.maxRounds,
       noise: state.noise, keptRound: lastRound, firstRound: '00',
@@ -2619,6 +3027,7 @@ function buildReport(dir) {
     targetInfo, rounds: roundsData, firstRound: '00', lastRound, gallery: { slots }, changelog,
     noise: exists(pj(dir, 'noise.json')) ? readJsonLoose(pj(dir, 'noise.json')) : null,
     dismissedBlockers: state.dismissedBlockers || [],
+    dismissedGateFindings: state.dismissedGateFindings || [],
   };
   return { data, reportDir, copiedFiles };
 }
@@ -2722,7 +3131,7 @@ function cmdReport(pos, flags) {
 // main
 // ---------------------------------------------------------------------------
 const COMMANDS = {
-  init: cmdInit, inventory: cmdInventory, prepare: cmdPrepare, expand: cmdExpand, measure: cmdMeasure, progress: cmdProgress, ingest: cmdIngest, noise: cmdNoise, diff: cmdDiff, decide: cmdDecide,
+  init: cmdInit, inventory: cmdInventory, prepare: cmdPrepare, expand: cmdExpand, measure: cmdMeasure, gate: cmdGate, progress: cmdProgress, ingest: cmdIngest, noise: cmdNoise, diff: cmdDiff, decide: cmdDecide,
   behavior: cmdBehavior, dismiss: cmdDismiss, target: cmdTarget, status: cmdStatus, councils: cmdCouncils, reset: cmdReset, doctor: cmdDoctor, report: cmdReport,
   'cleanup-info': cmdCleanupInfo, cleanup: cmdCleanup,
 };
@@ -2742,6 +3151,8 @@ function main() {
   expand <dir> <round>                               الوضع السريع فقط: تحويل اختيار كل مؤشر (مهارة/أكتر) لطلبات مهارات مستقلة معزولة
   measure <dir> <round> --kind a11y|behavior --file <json> [--source "…"] [--summary "…"]
                                                       إرفاق أدلة مقاسة آلية بحزمة الحكام (لحكام المهارات)
+  gate <dir> <round> --file <gate.json> [--critique-md <md>] [--detect-raw <json>]
+                                                      تسجيل البوابة المشتركة الإلزامية (detect + audit + critique) ونسخها لحزم حكام المهارات
   progress <dir> <round>                             قراءة فقط: مين خلص ومين لسه (لتحديث لحظي مختصر للمستخدم)
   ingest <dir> <round>                               تجميع ردود الحكام والتحقق منها
   noise <dir>                                        حساب هامش الضوضاء من 00 و 00b

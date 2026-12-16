@@ -50,6 +50,9 @@ function critName(key: string): string {
 function seatLabel(seat: Seat): string {
   return locale.value === "en" && seat.labelEn ? seat.labelEn : seat.label
 }
+function judgeCommands(seatId: string): string[] {
+  return round.value?.details?.[seatId]?.impeccable?.commands ?? []
+}
 function skillsFor(seat: Seat): string[] {
   if (!quick || seat.kind !== "skill") return seat.skills || []
   const det = round.value?.details?.[seat.id]
@@ -123,6 +126,11 @@ function onRoundChange(v: unknown) {
               <div class="mt-1 text-xs text-muted-foreground">{{ t("judgeAverage") }}</div>
             </div>
           </header>
+
+          <div v-if="round.details[seat.id].impeccable?.commands?.length" class="mt-2.5 flex flex-wrap items-center gap-1.5">
+            <span class="text-xs font-semibold text-muted-foreground">{{ t("judgeToolsLabel") }}</span>
+            <span v-for="cmd in judgeCommands(seat.id)" :key="cmd" class="ev-chip" dir="ltr">{{ cmd }}</span>
+          </div>
 
           <div class="mt-4 flex items-start gap-2.5 rounded-xl border-s-[3px] border-[var(--primary)] bg-muted/25 px-3.5 py-3 text-sm leading-relaxed">
             <Quote class="mt-1 size-3.5 shrink-0 text-primary/70" />

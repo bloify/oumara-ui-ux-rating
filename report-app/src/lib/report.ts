@@ -126,6 +126,7 @@ export interface JudgeDetail {
   topFixes: string[]
   blockers: Blocker[]
   gaps: string[]
+  impeccable?: { skill?: string; version?: string; commands?: string[]; findings?: string[]; gateReviewed?: boolean }
 }
 
 export interface Decision {
@@ -190,6 +191,42 @@ export interface MeasuredEnvelope {
   }
 }
 
+export interface GateFinding {
+  id: string
+  severity: "P0" | "P1" | "P2" | "P3" | string
+  source: "audit" | "critique" | string
+  heuristic?: number | string
+  dimension?: string
+  where?: string
+  what: string
+  fix?: string
+  overridden?: boolean
+}
+
+export interface GateData {
+  schema?: string
+  impeccableVersion?: string
+  engineVersion?: string
+  commands: string[]
+  contextUsed: boolean
+  overridesApplied?: string[]
+  detect: { summary?: Record<string, number>; findings?: unknown[]; [key: string]: unknown }
+  audit: {
+    score: number
+    maxScore: number
+    dimensions: { key: string; name: string; score: number; keyFinding?: string }[]
+    implementationIntegrity?: { verdict?: string; summary?: string } | null
+    findings: GateFinding[]
+  }
+  critique: {
+    score: number
+    maxScore: number
+    heuristics: { n?: number; name: string; score: number; keyIssue?: string }[]
+    summary?: string
+    findings: GateFinding[]
+  }
+}
+
 export interface RoundData {
   round: string
   label: string
@@ -204,8 +241,22 @@ export interface RoundData {
   decision: Decision | null
   behavior: BehaviorPass | null
   measured: Record<string, MeasuredEnvelope> | null
+  gate?: GateData | null
+  gateMarkdown?: string | null
   changes: string
   note: string
+}
+
+export function gateAllFindings(gate: GateData | null | undefined): GateFinding[] {
+  if (!gate) return []
+  return [...(gate.audit?.findings ?? []), ...(gate.critique?.findings ?? [])]
+}
+
+export function activeGateBlockers(data: ReportData, round: string, gate: GateData | null | undefined): GateFinding[] {
+  const dismissed = (data.dismissedGateFindings ?? []).filter((d) => String(d.round) === String(round))
+  return gateAllFindings(gate).filter(
+    (f) => (f.severity === "P0" || f.severity === "P1") && f.overridden !== true && !dismissed.some((d) => String(d.id) === String(f.id)),
+  )
 }
 
 export interface TargetInfo {
@@ -221,6 +272,8 @@ export interface TargetInfo {
   activeBlockers?: Blocker[]
   gaps?: Gap[]
   behaviorPass?: string
+  gate?: { present: boolean; auditScore?: number | null; critiqueScore?: number | null; findingsTotal?: number; p0p1Open?: number; impeccableVersion?: string } | null
+  gateBlockers?: GateFinding[]
   failures?: string[]
   roundsUsed?: number
   maxRounds?: number
@@ -279,6 +332,8 @@ export interface ReportData {
     panel: "image" | "skill" | "dual" | string
     runType: "climb" | "review" | string
     mode?: "deep" | "quick" | string
+    rubricVersion?: string
+    impeccableMinVersion?: string
     language?: string
     target: number
     floor: number
@@ -316,6 +371,7 @@ export interface ReportData {
   changelog: ChangelogItem[]
   noise: NoiseInfo | null
   dismissedBlockers: { round?: string; seat?: string; criterion?: string; title?: string; reason?: string; at?: string }[]
+  dismissedGateFindings?: { round?: string; id?: string; severity?: string; reason?: string; at?: string }[]
 }
 
 declare global {
