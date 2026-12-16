@@ -1364,16 +1364,26 @@ function cmdDoctor(pos, flags) {
   const missing = BENCH_SKILLS.filter((s) => !installed[s]);
   const templateMissing = ['brief-template.md', 'compare-brief-template.md', 'judge-score-image.md', 'judge-score-skill.md', 'judge-compare-image.md', 'report-template.html']
     .filter((f) => !exists(pj(ASSETS_DIR, f)));
+  const seatRecommended = {
+    craft: ['ui-polish', 'design-tokens', 'ui-ux-pro-max', 'impeccable'],
+    behavior: ['ux-check', 'ui-ux-active', 'ui-ux-passive', 'motion', 'review-animations'],
+    arabic: ['arabic-ui', 'rtl-ui', 'dualkit-rtl-layout', 'dualkit-type-pairing', 'ux-writing', 'dualkit-bilingual-copy'],
+    access: ['mobile-native', 'web-design-guidelines', 'allyward', 'break-ui', 'ui-ux-pro-max'],
+  };
+  const suggested = {}, suggestedMissing = {};
+  for (const [seat, list] of Object.entries(seatRecommended)) {
+    suggested[seat] = list.filter((s) => installed[s]);
+    suggestedMissing[seat] = list.filter((s) => !installed[s]);
+  }
+  const referenceSkills = ['oumara-visual-references', 'find-skills', 'icons8', 'ouch', 'asset-check'].filter((s) => installed[s]);
   const out = {
     node: process.version, nodeOk: Number(process.versions.node.split('.')[0]) >= 18,
     skillDir: SKILL_DIR, templatesMissing: templateMissing,
     benchAvailable: available, benchMissing: missing,
-    suggestedSeats: {
-      craft: ['ui-polish', 'design-tokens', 'ui-ux-pro-max', 'impeccable'].filter((s) => installed[s]),
-      behavior: ['ux-check', 'ui-ux-active', 'ui-ux-passive', 'motion', 'review-animations'].filter((s) => installed[s]),
-      arabic: ['arabic-ui', 'rtl-ui', 'dualkit-rtl-layout', 'dualkit-type-pairing', 'ux-writing', 'dualkit-bilingual-copy'].filter((s) => installed[s]),
-      access: ['mobile-native', 'web-design-guidelines', 'allyward', 'break-ui', 'ui-ux-pro-max'].filter((s) => installed[s]),
-    },
+    suggestedSeats: suggested,
+    suggestedSeatsMissing: suggestedMissing,
+    referenceSkills,
+    installHint: 'ممنوع تثبيت أي حاجة من غير موافقة صريحة. لو المستخدم وافق: استخدم find-skills (npx skills find "<query>" ثم npx skills add <package>) أو المصدر اللي المستخدم يحدده، وبعد التثبيت أعد doctor. أو كمّل بالمتاح من غير تثبيت.',
   };
   console.log(JSON.stringify(out, null, 2));
 }

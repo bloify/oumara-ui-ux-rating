@@ -9,8 +9,13 @@
 1. شغّل: `node "<skill-dir>/scripts/council.mjs" doctor` — بيدور على المهارات المثبتة في `~/.claude/skills`, `~/.agents/skills`, `~/.codex/skills`, `~/.opencode/skills`, `~/.config/opencode/skills` وبيرجّع المتاح + الاقتراحات.
 2. بص في قائمة المهارات/الأدوات الحية في الجلسة: Playwright/browser MCPs؟ أدوات قياس؟ أدوات emulator؟ أي MCP لموديلات/حكام؟
 3. **اعرض على المستخدم الكراسي المقترحة بالمهارات المتاحة عنده فعلاً**، واقترح 3–5 كراسي. لو مهارة أساسية مش موجودة، قول كده واستخدم بديل متاح أو أكمل بالـ rubric + مهارة عامة. **ممنوع تثبيت مهارة/MCP من غير موافقة.**
+4. **لو فيه مهارات مقترحة ناقصة (`suggestedSeatsMissing`):** اعرض على المستخدم في سطرين: المتاح، والناقص، واخيّره:
+   - **يثبّت الناقص:** بموافقة صريحة، وبأداة `find-skills` (`npx skills find "<query>"` للبحث، `npx skills add <package>` للتثبيت من مصدر موثوق) أو من المصدر اللي المستخدم يحدده (GitHub repo/مجلد). بعد التثبيت أعد `doctor` وشوف المهارة ظهرت في `benchAvailable` وبعدين كمّل الـ config.
+   - **يكمّل بالمتاح:** ابنِ الكراسي من المهارات المثبتة فقط (ممكن كرسيين بدل 4، أو كراسي أقل تغطية)، والباقي يكون حكام صور. لو مفيش أي مهارة مناسبة متاحة → لجنة صور فقط (أو connector يدوي لحاكم مهارة).
+   - **لجنة صور فقط.**
+   - **ممنوع** تأليف أمر تثبيت لمهارة مش عارف مصدرها، أو تشغيل `npx skills add` من غير موافقة، أو تفعيل MCP/حساب/مفتاح بنفسك. التثبيت لازم يحصل **قبل `init`** (الكراسي والمهارات مجمّدة بعد كده؛ أي تغيير بعد البدء = baseline مزدوج جديد).
 
-> `doctor` بيجمع المهارات المثبتة من المسارات الخمسة دي (`~/.claude/skills`, `~/.agents/skills`, `~/.codex/skills`, `~/.opencode/skills`, `~/.config/opencode/skills`) ويطبع في الـ JSON: `benchAvailable` (الموجود من بنك الكراسي)، `benchMissing`، و`suggestedSeats`. استخدم الناتج زي ما هو قبل ما تعرض الكراسي على المستخدم — متخمّنش وجود مهارة مش في القائمة.
+> `doctor` بيجمع المهارات المثبتة من المسارات الخمسة دي (`~/.claude/skills`, `~/.agents/skills`, `~/.codex/skills`, `~/.opencode/skills`, `~/.config/opencode/skills`) ويطبع في الـ JSON: `benchAvailable` (الموجود من بنك الكراسي)، `benchMissing`، `suggestedSeats` (المتاح لكل كرسي)، `suggestedSeatsMissing` (الناقص لكل كرسي)، `referenceSkills` (مهارات المراجع المتاحة زي `oumara-visual-references`)، و`installHint`. استخدم الناتج زي ما هو قبل ما تعرض الكراسي على المستخدم — متخمّنش وجود مهارة مش في القائمة.
 
 ## 2) الكراسي الافتراضية (4 كراسي)
 
@@ -84,7 +89,7 @@
 - **موبايل (Expo/RN/Android/iOS):** `agent-device` مع `android-emulator` أو `ios-simulator`، أو `eas-simulator` للسحابة.
 - **فحص وصول/قياسات:** `allyward` + `allyward-browser-audit` (Check/browser audit لو متاح)، axe عبر المتصفح، DOM measurements.
 - **أصول/أيقونات:** `icons8` / `ouch` / `asset-check` لو متاح — للاقتراحات مش للتقييم.
-- **مراجع ذوق (اختياري وبإذن):** `design-inspiration`, `awwwards`, `Mobbin` MCP لو المستخدم عايز مقارنة خارجية — مش جزء من التقييم الأساسي.
+- **مراجع ذوق (اختياري وبإذن):** `design-inspiration`, `awwwards`, `Mobbin` MCP، و`oumara-visual-references` — للإلهام في **مرحلة الإصلاح** و«نظرة السوق» الاختيارية في التقرير فقط. **ممنوع** تدخل حزم الحكام أو الدرجات. التفاصيل والحدود القانونية في `references/reference-sources.md`.
 
 **ممنوع** تفعّل/تضيف MCP جديد أو تثبت حزم من غير موافقة صريحة من المستخدم.
 

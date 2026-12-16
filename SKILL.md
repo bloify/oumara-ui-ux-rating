@@ -14,6 +14,7 @@ description: "Rates and improves UI/UX in blind, auditable rounds. Asks which su
 > - `references/evidence-tools.md` — الأدلة المقاسة الآلية (a11y بـ allyward، السلوك/الحركة بـ awwwards/chrome-devtools/Playwright، الفلوّات المسجلة بـ browse)
 > - `references/skill-bench.md` — كراسي المهارات + connectors (subagent / MCP / manual) + إرفاق المهارات حسب السطح
 > - `references/fix-routing.md` — تحويل الملاحظات لإصلاحات + جدول توجيه worker subagents للمهارات المناسبة
+> - `references/reference-sources.md` — المراجع البصرية الاختيارية (Mobbin MCP، `oumara-visual-references`، Awwwards…) وفين تنفع (الإصلاحات فقط، مش الحكام)
 > - `references/council-operations.md` — الـ CLI، القرارات، retry، resume، behavior pass
 > - `references/reporting.md` — صيغة الردود والتقرير
 > - `<skill-dir>` = مجلد المهارة ده. الـ CLI: `node "<skill-dir>/scripts/council.mjs"`.
@@ -34,7 +35,8 @@ description: "Rates and improves UI/UX in blind, auditable rounds. Asks which su
 ## الخطوة 0 — جهّز نفسك
 
 1. اقرأ المرجع اللي هتحتاجه في الخطوة الحالية (مش لازم كله مرة واحدة).
-2. شغّل `node "<skill-dir>/scripts/council.mjs" doctor` — يشوف Node والمهارات المتثبتة ويقترح كراسي مهارة. بص كمان على الأدوات/الـ MCPs الحية في الجلسة (Playwright / chrome-devtools / awwwards / allyward / emulators…).
+2. شغّل `node "<skill-dir>/scripts/council.mjs" doctor` — يشوف Node والمهارات المتثبتة ويقترح كراسي مهارة (`suggestedSeats`) والمهارات الناقصة لكل كرسي (`suggestedSeatsMissing`) والمهارات المرجعية المتاحة (`referenceSkills`). بص كمان على الأدوات/الـ MCPs الحية في الجلسة (Playwright / chrome-devtools / awwwards / allyward / Mobbin / emulators…).
+   - **بوابة المهارات الناقصة (في الـ intake):** اعرض على المستخدم سطر مختصر: «المهارات المساعدة المتاحة عندك: …؛ الناقصة اللي هتقوّي لجنة المهارات: …». وسيب له الاختيار: **(أ) ثبّت الناقص** (بموافقة صريحة خطوة بخطوة: استخدم `find-skills` — `npx skills find "<query>"` ثم `npx skills add <package>` — أو المصدر اللي المستخدم يحدده، وبعد التثبيت أعد `doctor`)، **(ب) كمّل بالمتاح** (كراسي من المهارات المثبتة فقط + باقي الكراسي من الصور)، أو **(ج) لجنة صور فقط**. **ممنوع** تثبيت أي مهارة/حزمة/MCP من غير موافقة صريحة، وممنوع تأليف أوامر تثبيت لمهارة مش عارف مصدرها.
 3. **اعمل جرد مبدئي للمشروع** (لو عندك مسار الكود): `node "<skill-dir>/scripts/inventory.mjs" <projectRoot> --json` → ستاك، راوتس، مكونات (modals/drawers/toasts…)، ملفات التوكنز، أوامر التشغيل/التست، وأسطح مقترحة. (أو بعد `init`: `council.mjs inventory <dir>`.) ده يساعدك تبني جرد الأسطح في الخطوة الجاية — **والجرد النهائي يتأكد مع المستخدم**.
 4. نطاق التقييم: `.oumara/ui-rating/<slug>/` جوه مشروع المستخدم. لو `slug` مش واضح اسأل.
 
@@ -54,6 +56,7 @@ description: "Rates and improves UI/UX in blind, auditable rounds. Asks which su
 5. **التغطية:** المقاسات (موبايل/تابلت/ويب)، الثيمات المتاحة (نهاري/ليلي)، الحالات المطلوبة، اللغة.
 6. **إزاي نشغّل التطبيق/نصوّر** (لو مش واضح من المشروع): رابط، أمر تشغيل، أو لو مش قابل للتشغيل: المستخدم يبعت صور؟
 7. **قرارات محسومة (protected)** وتجاوزات إضافية؟ (الافتراضي: مفيش خصم على `prefers-reduced-motion`.)
+8. **المهارات الناقصة + مراجع بصرية (اختياري):** لو `doctor` لقى مهارات مقترحة ناقصة، اعرض عليه الاختيار (يثبّتها بموافقته / نكمّل بالمتاح / صور فقط) زي ما فوق. واسأل سطر واحد: «تحب نجيب 3–6 مراجع بصرية لنوع الشاشة (Mobbin / Awwwards / `oumara-visual-references`) تستلهم منها الإصلاحات؟» — الافتراضي لأ؛ التفاصيل في `references/reference-sources.md`. المراجع للـ worker بس، **ممنوع** تدخل حزم الحكام أو الدرجات.
 
 قدّر التكلفة بصراحة (مثلاً 3 حكام صور = 6 نداءات baseline + 6 لكل جولة؛ 4 كراسي مهارات = 8 نداءات baseline + 4 لكل جولة + مقارنة عمياء للصور). لو المستخدم رد مختصر/غامض → **بوابة الغموض**: اسأل قبل أي خطوة.
 
@@ -92,7 +95,7 @@ description: "Rates and improves UI/UX in blind, auditable rounds. Asks which su
 لكل جولة `n = 01, 02, …` (السقف `maxRounds`):
 
 1. **حلّل** نتايج آخر نسخة محفوظة: اجمع اللي اتكرر عند الحكام، رتّب (blockers → أضعف المؤشرات → gaps/behavior). **تحقق** من الملاحظات على الصور/الكود — لو ملاحظة غلط ومسجّلة blocker: `dismiss` بسبب موثّق. لو فيه لبس أو قرار تصميم مش واضح → **اسأل المستخدم**.
-2. **نفّذ:** اتّبع `references/fix-routing.md` — جهّز brief إصلاح واضح، وشغّل **worker subagent** (أو أكتر للسطح/المؤشرات) ينفّذ **كل الاقتراحات** في نطاق الأسطح المختارة، يحترم `protected`، وميلمسش برّه النطاق، ويحمّل **المهارات المناسبة لكل نوع إصلاح** من جدول التوجيه (rtl-ui/arabic-ui للعربي، motion للحركة، ui-polish/design-tokens للبصري، allyward للوصول، break-ui للمتانة…). **commit مستقل لكل إصلاح** قابل للعزل (ممنوع git init/commit من غير إذن). متعدّلش على شغل المستخدم غير المتعلق.
+2. **نفّذ:** اتّبع `references/fix-routing.md` — جهّز brief إصلاح واضح، وشغّل **worker subagent** (أو أكتر للسطح/المؤشرات) ينفّذ **كل الاقتراحات** في نطاق الأسطح المختارة، يحترم `protected`، وميلمسش برّه النطاق، ويحمّل **المهارات المناسبة لكل نوع إصلاح** من جدول التوجيه (rtl-ui/arabic-ui للعربي، motion للحركة، ui-polish/design-tokens للبصري، allyward للوصول، break-ui للمتانة…). **commit مستقل لكل إصلاح** قابل للعزل (ممنوع git init/commit من غير إذن). متعدّلش على شغل المستخدم غير المتعلق. **لو المستخدم طلب مراجع بصرية:** اجمع 3–6 مراجع لنوع الشاشة (Mobbin MCP / `oumara-visual-references` / Awwwards…) واكتب `references/reference-brief.md` + `sources.json` جوه مجلد المجلس، وابعتها للـ worker مع الـ fix brief كإلهام للأنماط فقط (شوف `references/reference-sources.md`) — مش للحكام ومش للنسخ.
 3. **تحقق:** build/tests/typecheck/لينت المتاح + شوف بعينك. لو فيه كسر → صلّحه قبل التصوير.
 4. **صوّر** نفس المصفوفة (نفس `id`s، أسماء محايدة) في `capture/r<nn>/` → `prepare <dir> <nn> --evidence capture/r<nn>`.
 5. **أرفق الأدلة المقاسة** لنفس النسخة (a11y + behavior — `measure <dir> <nn> …`) زي ما عملت في الـ baseline.
@@ -144,7 +147,7 @@ description: "Rates and improves UI/UX in blind, auditable rounds. Asks which su
 oumara-ui-ux-rating/
   SKILL.md
   references/  rubric.md · arabic-egyptian.md · capture-matrix.md · evidence-tools.md · skill-bench.md ·
-               fix-routing.md · council-operations.md · reporting.md
+               fix-routing.md · reference-sources.md · council-operations.md · reporting.md
   assets/      brief-template.md · compare-brief-template.md · judge-score-image.md · judge-score-skill.md ·
                judge-compare-image.md · report-template.html · config.example.json
   scripts/     council.mjs · inventory.mjs · selftest.mjs

@@ -70,14 +70,14 @@
 
 ```mermaid
 flowchart TD
-    A["١. اختيار النطاق والهدف<br/>أسطح، مقاسات، ثيمات، حالات، ميزانية جولات"] --> B["٢. تصوير الأدلة<br/>صور + شرائط سلوك + أدلة مقاسة"]
-    B --> C["٣. تحكيم أعمى<br/>حكام صور و/أو مهارات في جلسات جديدة"]
-    C --> D["٤. قرار الجولة<br/>Keep ولا Revert"]
-    D -- "Keep" --> E["٥. Behavior pass<br/>فحص تفاعلي حقيقي"]
-    D -- "Revert" --> F["رجوع الـ commits الخاسرة"]
+    A["١. النطاق والهدف"] --> B["٢. تصوير الأدلة"]
+    B --> C["٣. تحكيم أعمى"]
+    C --> D["٤. قرار الجولة"]
+    D -- Keep --> E["٥. Behavior pass"]
+    D -- Revert --> F["رجوع الـ commits"]
     E --> G{"الهدف اتحقق؟"}
-    G -- "أيوه" --> H["٦. تقرير HTML<br/>قبل / في النص / بعد"]
-    G -- "لسه" --> I["جولة جديدة"]
+    G -- أيوه --> H["٦. تقرير HTML"]
+    G -- لسه --> I["جولة جديدة"]
     F --> I
     I --> B
 ```
@@ -88,28 +88,28 @@ flowchart TD
 sequenceDiagram
     autonumber
     participant U as المستخدم
-    participant A as الإيجنت الأساسي
-    participant W as Worker subagent
-    participant J as حكام جدد
+    participant A as الإيجنت
+    participant W as Worker
+    participant J as الحكام
     participant C as council.mjs
-    A->>U: أسئلة البداية (نطاق، هدف، لجنة، تغطية)
+    A->>U: أسئلة البداية
     U-->>A: الاختيارات
-    Note over A,C: Baseline مزدوج: نفس الأدلة تتحاكم مرتين عشان هامش الضوضاء
-    loop لكل جولة مرشحة
-        A->>W: fix brief + مهارات الإصلاح المناسبة
-        W-->>A: commits مستقلة + نتيجة التحقق
-        A->>C: prepare (أدلة محايدة + حزمة معزولة لكل حاكم)
-        A->>J: كل حاكم ياخد حزمته هو بس (جلسة جديدة)
-        J-->>A: JSON: درجة + ملاحظة + مقترح + دليل لكل مؤشر
+    Note over A,C: Baseline مزدوج لقياس الضوضاء
+    loop كل جولة مرشحة
+        A->>W: fix brief + مهارات الإصلاح
+        W-->>A: commits + نتيجة التحقق
+        A->>C: prepare (حزمة معزولة لكل حاكم)
+        A->>J: كل حاكم ياخد حزمته (جلسة جديدة)
+        J-->>A: JSON: درجات + ملاحظات + أدلة
         A->>C: ingest ثم decide
         alt Keep
             A->>C: behavior ثم target
         else Revert
-            A->>A: رجوع commits الخاسرة (أو فحص survivors مرة واحدة)
+            A->>A: رجوع commits الخاسرة
         end
     end
     A->>C: report
-    A-->>U: مسار التقرير + ملخص قصير
+    A-->>U: التقرير + ملخص قصير
 ```
 
 ### الضوضاء: Baseline مزدوج قبل أي مقارنة
@@ -134,16 +134,18 @@ sequenceDiagram
 
 ```mermaid
 flowchart TD
-    S["جولة مرشحة اتقيّمت"] --> E{"الأدلة مختلفة عن آخر نسخة محفوظة؟"}
-    E -- "لأ" --> X["قرار مرفوض: لازم تصوير جديد بعد التعديل"]
-    E -- "أيوه" --> R{"فيه مؤشر أي حاكم نزل أكتر من الضوضاء؟"}
-    R -- "أيوه" --> RV["Revert"]
-    R -- "لأ" --> I{"أغلبية حكام الصور فضّلت الجديد في المقارنة العمياء؟"}
-    I -- "لأ" --> RV
-    I -- "أيوه أو مفيش لجنة صور" --> K{"أغلبية حكام المهارات متوسطهم تحسّن؟"}
-    K -- "لأ" --> RV
-    K -- "أيوه أو مفيش لجنة مهارات" --> KP["Keep"]
+    S["جولة مرشحة"] --> E{"أدلة جديدة؟"}
+    E -- لأ --> X["مرفوضة"]
+    E -- أيوه --> R{"تراجع أكبر من الضوضاء؟"}
+    R -- أيوه --> RV["Revert"]
+    R -- لأ --> I{"أغلبية الصور فضّلت الجديد؟"}
+    I -- لأ --> RV
+    I -- أيوه --> K{"أغلبية المهارات تحسّنت؟"}
+    K -- لأ --> RV
+    K -- أيوه --> KP["Keep"]
 ```
+
+لو لجنة مش موجودة في التشغيل (صور بس أو مهارات بس)، الشرط بتاعها بيتخطّى تلقائيًا.
 
 - **المقارنة العمياء**: صور آخر نسخة محفوظة والنسخة الجديدة تتحط قدام كل حاكم صور بترتيب **A/B عشوائي مستقل لكل حاكم** ومن غير تسمية «جديد» أو «قديم»
 - **أغلبية صريحة**: التعادل أو نص اللجنة = رفض
@@ -184,9 +186,9 @@ flowchart TD
 
 ## التقرير: قبل / في النص / بعد
 
-![لقطة من تقرير HTML الحقيقي](docs/assets/report-preview.png)
+[![لقطة من تقرير HTML الحقيقي](docs/assets/report-preview.png)](docs/assets/report-preview.png)
 
-*لقطة حقيقية من التقرير اللي بتولده المهارة: تقييم تجريبي لشاشة إتمام الطلب في متجر «لمّة» — 3 جولات مرشحة (اتقبلت، اترجعت، اتقبلت) والنتيجة 8.7 من 10.*
+*لقطة حقيقية من التقرير اللي بتولده المهارة: تقييم تجريبي لشاشة إتمام الطلب في متجر «لمّة»، 3 جولات مرشحة (اتقبلت، اترجعت، اتقبلت) والنتيجة 8.7 من 10. اضغط على الصورة تفتح بالحجم الكامل.*
 
 التقرير بيتولد في `report/index.html` مع مجلد `report/assets/`، ويفضل شغال لوحده من غير إنترنت. فيه:
 
@@ -203,7 +205,7 @@ flowchart TD
 
 والسلايدر شغال فعليًا: اسحب الخط البرتقالي أو استخدم أسهم الكيبورد، وبدّل بين `قبل` و`بعد`:
 
-![تجربة سحب السلايدر بين قبل وبعد](docs/assets/slider-demo.gif)
+[![تجربة سحب السلايدر بين قبل وبعد](docs/assets/slider-demo.gif)](docs/assets/slider-demo.gif)
 
 <details>
 <summary>رسم توضيحي مبسّط لمكونات التقرير</summary>
@@ -228,36 +230,49 @@ flowchart TD
 **Windows (PowerShell):**
 
 ```powershell
-New-Item -ItemType Directory -Force -Path "$env:USERPROFILE\.claude\skills" | Out-Null
-git clone https://github.com/bloify/oumara-ui-ux-rating.git "$env:USERPROFILE\.claude\skills\oumara-ui-ux-rating"
+$skills = "$env:USERPROFILE\.claude\skills"
+$name = "oumara-ui-ux-rating"
+$url = "https://github.com/bloify/" +
+  "oumara-ui-ux-rating.git"
+mkdir $skills -Force | Out-Null
+git clone $url "$skills\$name"
 ```
 
 **macOS / Linux:**
 
 ```bash
-mkdir -p ~/.claude/skills
-git clone https://github.com/bloify/oumara-ui-ux-rating.git ~/.claude/skills/oumara-ui-ux-rating
+skills="$HOME/.claude/skills"
+name="oumara-ui-ux-rating"
+url="https://github.com/bloify"
+url="$url/$name.git"
+mkdir -p "$skills"
+git clone "$url" "$skills/$name"
 ```
 
 ### لو بتستخدم harness تاني
 
-| الـ harness | مكان المجلد |
-|---|---|
-| Claude Code | `~/.claude/skills/oumara-ui-ux-rating` |
-| Codex ووكلاء مشتركين | `~/.agents/skills/oumara-ui-ux-rating` |
-| Codex | `~/.codex/skills/oumara-ui-ux-rating` |
-| OpenCode | `~/.opencode/skills/oumara-ui-ux-rating` أو `~/.config/opencode/skills/oumara-ui-ux-rating` |
+- **Claude Code:** `~/.claude/skills/oumara-ui-ux-rating`
+- **Codex والوكلاء المشتركين:** `~/.agents/skills/oumara-ui-ux-rating`
+- **Codex:** `~/.codex/skills/oumara-ui-ux-rating`
+- **OpenCode:** `~/.opencode/skills/oumara-ui-ux-rating` أو `~/.config/opencode/skills/oumara-ui-ux-rating`
 
 عايزها في أكتر من مكان من غير ما تكرر الملفات؟ اعمل junction (Windows) أو symlink (macOS/Linux):
 
 ```powershell
-New-Item -ItemType Junction -Path "$env:USERPROFILE\.agents\skills\oumara-ui-ux-rating" -Target "$env:USERPROFILE\.claude\skills\oumara-ui-ux-rating"
-New-Item -ItemType Junction -Path "$env:USERPROFILE\.codex\skills\oumara-ui-ux-rating" -Target "$env:USERPROFILE\.claude\skills\oumara-ui-ux-rating"
+$r = "$env:USERPROFILE"
+$n = "oumara-ui-ux-rating"
+$s = "$r\.claude\skills\$n"
+$l = "$r\.agents\skills\$n"
+New-Item -ItemType Junction -Path $l -Target $s
+$l = "$r\.codex\skills\$n"
+New-Item -ItemType Junction -Path $l -Target $s
 ```
 
 ```bash
-ln -s ~/.claude/skills/oumara-ui-ux-rating ~/.agents/skills/oumara-ui-ux-rating
-ln -s ~/.claude/skills/oumara-ui-ux-rating ~/.codex/skills/oumara-ui-ux-rating
+n=oumara-ui-ux-rating
+s=~/.claude/skills/$n
+ln -s "$s" ~/.agents/skills/$n
+ln -s "$s" ~/.codex/skills/$n
 ```
 
 ### تأكد إن التثبيت تمام
@@ -291,6 +306,7 @@ node scripts/selftest.mjs
 | الهدف | الهدف 8.5، الأرضية 1.5، سقف 6 جولات، وقفة بعد جولتين خسارة |
 | اللجنة | مزدوجة (صور + مهارات)، 3 حكام صور، و4 كراسي مهارات |
 | التغطية | موبايل 390×844، تابلت 820×1180، ويب 1440×900، نهاري وليلي، كل الحالات |
+| مهارات ناقصة ومراجع | «ثبّت الناقص» أو «كمّل بالمتاح»، و«عايز مراجع Mobbin تستلهم منها الإصلاحات» |
 | قرارات محمية | «اللوجو واللون البرتقالي ممنوع يتغيروا» |
 
 بعد ما توافق، الإيجنت يكتب `config.json` (نموذج كامل في [`assets/config.example.json`](assets/config.example.json)) ويبدأ الشغل. كل حاجة بتتخزن في مشروعك تحت `.oumara/ui-rating/<slug>/`، والتقرير النهائي في `.oumara/ui-rating/<slug>/report/index.html`.
@@ -412,6 +428,16 @@ node scripts/council.mjs target .oumara/ui-rating/checkout
 
 الـ `doctor` بيقول لك أنهي مهارات من دول متثبتة عندك، وتقدر تبدّل المرشحين أو تضيف كراسي حسب الأسطح (جدول، فورم، حوار، شارت…). التفاصيل في [`references/skill-bench.md`](references/skill-bench.md).
 
+### عندك مهارة ناقصة؟ تثبّتها ولا تكمّل بالمتاح؟
+
+قبل ما تبدأ، `doctor` بيقول إيه المهارات الموجودة وإيه الناقص لكل كرسي. لو فيه ناقص، المهارة تسألك تختار:
+
+1. **تثبّت الناقص بموافقتك:** المهارة تدور وتثبّت بأداة `find-skills` (`npx skills find` للبحث و`npx skills add` للتثبيت من مصدر موثوق) أو من المصدر اللي إنت تحدده، وبعدين تعيد `doctor`.
+2. **تكمّل بالمتاح:** الكراسي تتبني من المهارات المثبتة عندك بس، والباقي يكون حكام صور.
+3. **لجنة صور فقط.**
+
+مفيش أي تثبيت تلقائي لمهارة أو حزمة أو MCP: لازم موافقتك الصريحة، والتثبيت بيحصل قبل بدء الجلسات عشان الكراسي تفضل ثابتة.
+
 ### أدوات التصوير والقياس
 
 | المصدر | ممكن تعمل بيها إيه |
@@ -440,6 +466,10 @@ node scripts/council.mjs target .oumara/ui-rating/checkout
 ```
 
 الأدلة المقاسة بتوصل لحزم حكام المهارات بس، وبتغلب التقدير البصري في مؤشرها. حكام الصور ما بيشوفوهاش أصلاً. التفاصيل في [`references/evidence-tools.md`](references/evidence-tools.md).
+
+### مراجع بصرية اختيارية (Mobbin وغيره)
+
+المراجع البصرية **مش حكام ومش جزء من الدرجات**. لو طلبتها في الـ intake، المهارة تجيب 3–6 مراجع لنوع الشاشة (Mobbin MCP لو متاح عندك، أو `oumara-visual-references`، Awwwards، لقطات من التطبيقات) وتستخدمها **إلهام للـ worker في مرحلة الإصلاح بس** (أنماط وهيكل، مش نسخ أصول ولا نصوص ولا هوية). ممنوع تدخل حزم الحكام أو تؤثر في قرارات keep / revert. لو Mobbin مش متاح، كمّل بالبدائل أو من غير مراجع. التفاصيل والحدود في [`references/reference-sources.md`](references/reference-sources.md).
 
 <a id="arabic"></a>
 
@@ -487,7 +517,8 @@ node scripts/selftest.mjs
 
 ```text
 SKILL.md                 الخطوات اللي الإيجنت بيمشي عليها
-references/              rubric، العربي والمصري، التصوير، الأدلة المقاسة، المهارات، توجيه الإصلاح، التشغيل، التقارير
+references/              rubric، العربي والمصري، التصوير، الأدلة المقاسة، المهارات، توجيه الإصلاح،
+                         مصادر المراجع البصرية (reference-sources.md)، التشغيل، التقارير
 assets/                  قوالب briefs وprompts الحكام وقالب التقرير ونموذج config
 scripts/council.mjs      الـ CLI الأساسي (بدون dependencies)
 scripts/inventory.mjs    فاحص المشروع
