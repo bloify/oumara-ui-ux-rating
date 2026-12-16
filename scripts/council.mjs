@@ -367,6 +367,20 @@ function normalizeConfig(raw) {
   c.imageJudgeModel = normalizeModelSpec(rawImageJudgeModel);
   if (rawJudgeModel !== undefined && rawJudgeModel !== null && rawJudgeModel !== '' && !c.judgeModel) c._badJudgeModel = true;
   if (rawImageJudgeModel !== undefined && rawImageJudgeModel !== null && rawImageJudgeModel !== '' && !c.imageJudgeModel) c._badImageJudgeModel = true;
+  // Execution/fix workers can be pinned to one model (workerModel) or a list (workerModels).
+  const rawWorkerModel = c.workerModel;
+  const rawWorkerModels = c.workerModels;
+  c.workerModel = normalizeModelSpec(rawWorkerModel);
+  if (rawWorkerModel !== undefined && rawWorkerModel !== null && rawWorkerModel !== '' && !c.workerModel) c._badWorkerModel = true;
+  c.workerModels = [];
+  if (rawWorkerModels !== undefined && rawWorkerModels !== null) {
+    const list = Array.isArray(rawWorkerModels) ? rawWorkerModels : [rawWorkerModels];
+    for (const item of list) {
+      const spec = normalizeModelSpec(item);
+      if (!spec) { c._badWorkerModels = true; continue; }
+      c.workerModels.push(spec);
+    }
+  }
   c.language = c.language || 'ar-EG';
   c.scope = c.scope || {};
   c.scope.viewports = c.scope.viewports || ['mobile', 'tablet', 'web'];
@@ -418,6 +432,8 @@ function validateConfig(c) {
   if (c.mode === 'quick' && (!Number.isInteger(c.indicatorsPerJudge) || c.indicatorsPerJudge < 2 || c.indicatorsPerJudge > 5)) errs.push('indicatorsPerJudge في الوضع السريع لازم رقم صحيح من 2 لـ 5 (الأفضل 2 للدقة).');
   if (c._badJudgeModel) errs.push('judgeModel لازم يكون نص "provider/model" أو object فيه model (مثلاً "opencode-go/deepseek-v4.1-flash" أو { "provider": "opencode-go", "model": "deepseek-v4.1-flash", "label": "DeepSeek V4.1 Flash 1214 (paid)" }).');
   if (c._badImageJudgeModel) errs.push('imageJudgeModel لازم يكون نص "provider/model" أو object فيه model.');
+  if (c._badWorkerModel) errs.push('workerModel لازم يكون نص "provider/model" أو object فيه model.');
+  if (c._badWorkerModels) errs.push('workerModels لازم تكون array من "provider/model" (أو objects فيها model)، وكل عنصر صالح.');
   if (typeof c.target !== 'number' || c.target < 0 || c.target > 10) errs.push('target لازم رقم من 0 لـ 10.');
   if (c.floorOffset < 0 || c.floorOffset > 10) errs.push('floorOffset لازم بين 0 و10.');
   if (!Number.isInteger(c.maxRounds) || c.maxRounds < 1) errs.push('maxRounds لازم رقم صحيح >= 1.');
@@ -516,9 +532,9 @@ function normalizeModelSpec(v) {
       const provider = main.slice(0, slash).trim();
       const model = main.slice(slash + 1).trim();
       if (!provider || !model) return null;
-      return { provider, model, ...(variant ? { variant } : {}), label: s };
+      return { provider, model, ...(variant ? { variant } : {}), label: s, ref: s };
     }
-    return main ? { model: main, ...(variant ? { variant } : {}), label: s } : null;
+    return main ? { model: main, ...(variant ? { variant } : {}), label: s, ref: `${main}${variant ? '#' + variant : ''}` } : null;
   }
   if (typeof v === 'object' && !Array.isArray(v)) {
     const provider = String(v.provider || v.providerID || '').trim();
@@ -1244,6 +1260,7 @@ function cmdInit(pos, flags) {
     ...(reset ? { reset } : {}),
     slug: config.slug, runType: config.runType, panel: config.panel, mode: config.mode || 'deep',
     judgeModel: config.judgeModel || null, imageJudgeModel: config.imageJudgeModel || null,
+    workerModel: config.workerModel || null, workerModels: config.workerModels || [],
     rubricVersion: RUBRIC_VERSION,
     impeccable: imp ? { version: imp.version, engine: imp.engine, minVersion: IMPECCABLE_MIN_VERSION } : null,
     gitExclude: gitExclude || 'مش جوه git repo — مفيش exclude محتاج يتضاف',
@@ -2643,6 +2660,7 @@ function buildStatus(dir) {
   const out = {
     slug: config.slug, title: config.title, runType: config.runType, panel: config.panel, mode: config.mode || 'deep',
     target: config.target, floor: round1(config.target - config.floorOffset), noise: state.noise,
+    workerModel: config.workerModel || null, workerModels: config.workerModels || [],
     keptRound: state.keptRound, consecutiveLosses: state.consecutiveLosses, status: state.status,
     maxRounds: config.maxRounds, roundsUsed: (state.rounds || []).filter((r) => r.role === 'candidate' && r.decided).length,
     rounds: (state.rounds || []).map((r) => ({ round: r.round, role: r.role, complete: !!r.complete, decided: !!r.decided, kept: !!r.kept, outcome: r.outcome || null, headline: r.headline ?? null, delta: r.delta ?? null, behaviorPass: r.behaviorPass || null })),
