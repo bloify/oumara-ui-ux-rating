@@ -91,6 +91,35 @@ function defaultSkillRoots() {
     pj(home, '.opencode', 'skills'), pj(home, '.config', 'opencode', 'skills'),
   ];
 }
+// Installed copies of a specialist skill (SKILL.md present). Skill judges ARE allowed to read
+// these files (and impeccable's) even though they live outside the judge's isolated package:
+// that is the one isolation exception, so a judge never records a gap just because the skill
+// file sits outside its package.
+function findSkillDirs(name) {
+  const roots = [process.env.OUMARA_SKILLS_ROOT, ...defaultSkillRoots()].filter(Boolean);
+  const dirs = [];
+  const seen = new Set();
+  for (const root of roots) {
+    const p = pj(root, name);
+    const key = path.resolve(p).toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    if (exists(pj(p, 'SKILL.md'))) dirs.push(p);
+  }
+  return dirs;
+}
+function skillReadHint(names) {
+  const lines = [];
+  for (const name of names) {
+    const dirs = findSkillDirs(name);
+    if (dirs.length) {
+      lines.push(`- \`${name}\` → \`${dirs[0]}\` (اقرأ \`SKILL.md\` والمراجع المرتبطة اللي تحتاجها${dirs.length > 1 ? '؛ نسخ تانية مثبتة: ' + dirs.slice(1).map((d) => '`' + d + '`').join('، ') : ''})`);
+    } else {
+      lines.push(`- \`${name}\` → مش لاقيها مثبتة في مجلدات المهارات المعتادة؛ استخدم أداة \`skill\` لو متاحة، ولو فعلًا مش متاحة سجّل gap.`);
+    }
+  }
+  return lines.join('\n');
+}
 function findImpeccable() {
   const base = { required: true, minVersion: IMPECCABLE_MIN_VERSION, installed: false, version: null, engine: null, path: null, ok: false };
   const override = process.env.OUMARA_IMPECCABLE_ROOT ? String(process.env.OUMARA_IMPECCABLE_ROOT) : '';
@@ -1419,6 +1448,7 @@ function renderQuickSkillTask(group, skill, ctx) {
     CRITERIA_LIST: criteriaListText(group.keys),
     CRITERIA_KEYS_JSON: JSON.stringify(group.keys),
     CRITERION_COUNT: String(group.keys.length),
+    SKILL_PATH: skillReadHint([skill]),
     TOKEN_DIR: pkgDir,
     SHOTS_DIR: pj(pkgDir, 'shots'),
     MANIFEST_PATH: pj(pkgDir, 'shots', 'manifest.json'),
@@ -1446,6 +1476,7 @@ function renderScoreTask(seat, ctx) {
     SEAT_LABEL: seat.label,
     SEAT_KIND: seat.kind,
     SKILLS: seat.skills && seat.skills.length ? seat.skills.map((s) => `\`${s}\``).join('، ') : '—',
+    SKILL_PATHS: seat.skills && seat.skills.length ? skillReadHint(seat.skills) : '- (مفيش مهارات موكلة)',
     OWNS_LIST: ownList(ctx.config, seat.owns),
     OWNS_KEYS: seat.owns.map((k) => `"${k}"`).join(', '),
     TOKEN_DIR: ctx.seatDir,

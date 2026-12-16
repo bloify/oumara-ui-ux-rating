@@ -266,6 +266,7 @@ function scenarioDualClimb() {
   const skillTask = fs.readFileSync(pj(pkgSkill, 'task.md'), 'utf8');
   const imgTask = fs.readFileSync(pj(pkgImg, 'task.md'), 'utf8');
   assert(!/\{\{[A-Z_]+\}\}/.test(skillTask) && skillTask.includes('measured'), 'skill task has placeholders or no measured section');
+  assert(skillTask.includes('استثناء العزل') && skillTask.includes('SKILL.md'), 'skill task must allow reading the judge own installed skill files without breaking blindness');
   assert(!/\{\{[A-Z_]+\}\}/.test(imgTask) && !imgTask.includes('MEASURED_DIR'), 'image task has leftover placeholders');
   ok('prepare 00 (isolated per-seat packages + inventory/measured only for skill seats)');
 
@@ -708,6 +709,7 @@ function scenarioQuickMode() {
   assert(fs.existsSync(pj(firstPkg, 'measured', 'a11y.json')), 'measured attached before expand must be in every skill package');
   const taskMd = fs.readFileSync(firstTask.task, 'utf8');
   assert(taskMd.includes(firstTask.skill) && taskMd.includes('"hierarchy"') && taskMd.includes('"layout"') && taskMd.includes('مستقل'), 'skill task must be isolated + single-skill + both group criteria');
+  assert(taskMd.includes('استثناء العزل الوحيد') && taskMd.includes('SKILL.md') && !/\{\{SKILL_PATH\}\}/.test(taskMd), 'quick skill task must include the own-skill read exception + resolved skill path');
   assert(cli(['status', dir]).inProgress.phase === 'skills', 'status should show skills phase after expand');
 
   // measure AFTER expand: must also be copied into already-generated skill packages
