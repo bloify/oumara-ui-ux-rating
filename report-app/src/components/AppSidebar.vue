@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useRoute } from "vue-router"
-import { LayoutDashboard, Images, Gavel, ClipboardCheck, ClipboardList, Settings2, Sparkles, CircleDot } from "lucide-vue-next"
+import { LayoutDashboard, Images, Gavel, ClipboardCheck, ClipboardList, Settings2 } from "lucide-vue-next"
 import { useI18n } from "@/lib/i18n"
 import { report, fmt } from "@/lib/report"
 
@@ -24,53 +24,43 @@ const emit = defineEmits<{ (e: "navigate"): void }>()
 </script>
 
 <template>
-  <div class="flex h-full flex-col gap-6 p-5">
-    <RouterLink to="/" class="group flex w-fit items-center gap-3 rounded-2xl outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50" @click="emit('navigate')">
-      <span
-        class="grid size-11 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-[#ff9a4d] to-[#f96a00] text-[#1a0c02] shadow-[0_10px_28px_rgba(249,106,0,0.35)]"
-      >
-        <Sparkles class="size-5" />
-      </span>
-      <span class="flex min-w-0 flex-col leading-tight">
-        <span class="text-base font-extrabold tracking-[0.14em] text-foreground">OUMARA</span>
-        <span class="truncate text-xs font-medium text-muted-foreground">{{ t("appTag") }}</span>
-      </span>
+  <div class="flex h-full flex-col gap-7 p-4">
+    <RouterLink to="/" class="group flex w-fit flex-col gap-0.5 rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50" @click="emit('navigate')">
+      <span class="text-[17px] font-bold leading-none tracking-[0.14em] text-foreground">OUMARA</span>
+      <span class="text-[11.5px] font-medium leading-snug text-muted-foreground">{{ t("appTag") }}</span>
     </RouterLink>
 
-    <nav :aria-label="t('mainNav')" class="flex flex-col gap-1.5">
+    <nav :aria-label="t('mainNav')" class="flex flex-col gap-0.5">
       <RouterLink
         v-for="item in items"
         :key="item.to"
         :to="item.to"
         :aria-current="isActive(item.to) ? 'page' : undefined"
-        class="group flex min-h-11 items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-colors duration-200 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+        class="group relative flex min-h-11 items-center gap-2.5 rounded-md px-3 py-2 text-[13.5px] font-medium transition-colors duration-150 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
         :class="
           isActive(item.to)
-            ? 'bg-[var(--brand-soft)] text-primary ring-1 ring-inset ring-[var(--brand-border)]'
+            ? 'bg-accent font-semibold text-foreground before:absolute before:inset-y-2 before:start-0 before:w-0.5 before:rounded-full before:bg-primary'
             : 'text-muted-foreground hover:bg-accent hover:text-foreground'
         "
         @click="emit('navigate')"
       >
-        <component :is="item.icon" class="size-[18px] shrink-0" :class="isActive(item.to) ? 'text-primary' : ''" />
+        <component :is="item.icon" class="size-4 shrink-0" :stroke-width="1.75" :class="isActive(item.to) ? 'text-foreground' : 'text-muted-foreground'" />
         <span class="truncate">{{ t(item.key) }}</span>
       </RouterLink>
     </nav>
 
-    <div class="mt-auto flex flex-col gap-3">
-      <div v-if="report" class="rounded-2xl border border-border/80 bg-muted/40 p-4">
-        <div class="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
-          <CircleDot class="size-3.5 text-primary" />
-          <span>{{ t("statCurrentScore") }}</span>
-        </div>
-        <div class="mt-1 flex items-baseline gap-2">
-          <span class="num text-3xl font-extrabold text-primary">{{ fmt(report.meta.achieved || report.lastRound ? (report.rounds.find((r) => r.round === report!.lastRound)?.headline ?? null) : null) }}</span>
+    <div class="mt-auto flex flex-col gap-4">
+      <div v-if="report" class="rounded-lg border border-border bg-[var(--surface-2)] p-3.5">
+        <div class="eyebrow">{{ t("statCurrentScore") }}</div>
+        <div class="mt-1.5 flex items-baseline gap-1.5">
+          <span class="num text-[26px] font-bold leading-none text-foreground">{{ fmt(report.meta.achieved || report.lastRound ? (report.rounds.find((r) => r.round === report!.lastRound)?.headline ?? null) : null) }}</span>
           <span class="num text-xs text-muted-foreground">/ 10</span>
         </div>
-        <div class="mt-1 truncate text-xs text-muted-foreground">
+        <div class="mt-2 truncate text-xs text-muted-foreground" dir="auto">
           {{ report.meta.slug }} · {{ report.meta.panel === "dual" ? t("panelImageShort") + " + " + t("panelSkillShort") : report.meta.panel === "image" ? t("panelImageShort") : t("panelSkillShort") }}
         </div>
       </div>
-      <p class="text-xs leading-relaxed text-muted-foreground">{{ t("footerTech") }}</p>
+      <p class="text-[11.5px] leading-relaxed text-muted-foreground">{{ t("footerTech") }}</p>
     </div>
   </div>
 </template>

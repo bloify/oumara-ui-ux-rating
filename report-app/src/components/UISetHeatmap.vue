@@ -17,8 +17,8 @@ const el = ref<(HTMLElement & Record<string, unknown>) | null>(null)
 
 // Sequential brand ramps (low → high) replacing UISet's default blue chart sequence.
 const palettes = {
-  dark: ["#40261a", "#5e3118", "#823c16", "#a84812", "#cf5c0d", "#f47713", "#ffb066"],
-  light: ["#ffe3cc", "#ffd1a8", "#ffbc82", "#ffa257", "#ff8830", "#f26f0d", "#c45400"],
+  dark: ["#161616", "#261d16", "#3c2a1c", "#593620", "#7c4524", "#a85325", "#ff8a3d"],
+  light: ["#f1efea", "#f3e7dc", "#efd2b9", "#e8b993", "#de9a68", "#cf773d", "#b93a06"],
 } as const
 
 const keyStyle = computed(() => {
@@ -131,8 +131,8 @@ watch(
   color: var(--foreground);
 }
 :deep(.chart-title) {
-  font-size: 16px;
-  font-weight: 800;
+  font-size: 15px;
+  font-weight: 700;
   letter-spacing: -0.01em;
   color: var(--foreground);
 }

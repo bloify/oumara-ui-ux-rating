@@ -1,14 +1,11 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue"
 import {
-  ClipboardList,
-  Layers3,
   Download,
   RotateCcw,
   Printer,
   Check,
   X,
-  Sparkles,
   HardDriveDownload,
 } from "lucide-vue-next"
 import PageHeader from "@/components/PageHeader.vue"
@@ -312,21 +309,21 @@ function printSummary() {
   <div class="animate-fade">
     <PageHeader :title="t('reviewTitle')" :subtitle="t('reviewSubtitle')" :eyebrow="t('navReview')">
       <template #actions>
-        <span class="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold tone-brand">
-          <HardDriveDownload class="size-3.5" />
+        <span class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11.5px] font-semibold tone-brand">
+          <HardDriveDownload class="size-3.5" :stroke-width="1.75" />
           {{ t("reviewLocalBadge") }}
         </span>
       </template>
     </PageHeader>
 
     <!-- Issues lifecycle -->
-    <section class="surface rounded-2xl p-5 sm:p-6">
+    <section class="surface rounded-xl p-5 sm:p-6">
       <div class="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 class="flex items-center gap-2 text-base font-extrabold"><ClipboardList class="size-4.5 text-primary" /> {{ t("issuesTitle") }}</h2>
+          <h2 class="section-title">{{ t("issuesTitle") }}</h2>
           <p class="mt-1.5 max-w-3xl text-xs leading-relaxed text-muted-foreground">{{ t("issuesSubtitle") }}</p>
         </div>
-        <span class="ev-chip">{{ t("issueTotal", { n: issues.length }) }}</span>
+        <span class="ev-chip" dir="auto">{{ t("issueTotal", { n: issues.length }) }}</span>
       </div>
 
       <div v-if="issues.length" class="no-print mt-4 flex flex-wrap gap-2" role="group" :aria-label="t('issueFilterAria')">
@@ -334,8 +331,8 @@ function printSummary() {
           v-for="key in statusFilters"
           :key="key"
           type="button"
-          class="inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-          :class="activeFilter === key ? 'border-[var(--brand-border)] bg-[var(--brand-soft)] text-primary' : 'border-border text-muted-foreground hover:text-foreground'"
+          class="inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          :class="activeFilter === key ? 'tone-brand' : 'border-border text-muted-foreground hover:text-foreground'"
           :aria-pressed="activeFilter === key"
           @click="activeFilter = key"
         >
@@ -344,30 +341,29 @@ function printSummary() {
         </button>
       </div>
 
-      <div v-if="!filteredIssues.length" class="mt-5 rounded-xl border border-dashed border-border p-7 text-center text-sm text-muted-foreground">
+      <div v-if="!filteredIssues.length" class="mt-5 rounded-lg border border-border p-6 text-center text-xs text-muted-foreground">
         {{ t("issueNoItems") }}
       </div>
 
-      <div v-else class="mt-4 flex flex-col gap-3">
+      <div v-else class="mt-4 flex flex-col divide-y divide-border border-t border-border">
         <article
           v-for="item in filteredIssues"
           :key="item.id"
-          class="rounded-xl border border-border/80 bg-muted/15 p-4"
-          :class="isIssueEdited(item) ? 'ring-1 ring-inset ring-[var(--brand-border)]' : ''"
+          class="py-4"
         >
           <div class="flex flex-wrap items-start justify-between gap-3">
             <div class="flex min-w-0 flex-wrap items-center gap-2">
               <span class="ev-chip font-bold" dir="ltr">{{ item.id }}</span>
-              <span class="rounded-full px-2 py-0.5 text-xs font-bold tone-brand">{{ t(issueTypeKey(item.type)) }}</span>
-              <span v-if="item.severity" class="num rounded-full px-2 py-0.5 text-xs font-extrabold" :class="item.severity.startsWith('P0') || item.severity.startsWith('P1') ? 'tone-bad' : 'tone-warn'" dir="ltr">{{ item.severity }}</span>
-              <span class="rounded-full px-2 py-0.5 text-xs font-bold" :class="issueStatusTone(effectiveIssueStatus(item))">{{ t(issueStatusKey(effectiveIssueStatus(item))) }}</span>
-              <span v-if="isIssueEdited(item)" class="tone-muted rounded-full px-2 py-0.5 text-xs font-bold">{{ t("issueLocalEdit") }}</span>
+              <span class="rounded-full px-2 py-0.5 text-[11.5px] font-semibold tone-brand">{{ t(issueTypeKey(item.type)) }}</span>
+              <span v-if="item.severity" class="num rounded-full px-2 py-0.5 text-[11.5px] font-semibold" :class="item.severity.startsWith('P0') || item.severity.startsWith('P1') ? 'tone-bad' : 'tone-warn'" dir="ltr">{{ item.severity }}</span>
+              <span class="rounded-full px-2 py-0.5 text-[11.5px] font-semibold" :class="issueStatusTone(effectiveIssueStatus(item))">{{ t(issueStatusKey(effectiveIssueStatus(item))) }}</span>
+              <span v-if="isIssueEdited(item)" class="tone-muted rounded-full px-2 py-0.5 text-[11.5px] font-semibold">{{ t("issueLocalEdit") }}</span>
             </div>
-            <div class="no-print flex items-center gap-2">
+            <div class="no-print w-44 shrink-0">
               <label class="sr-only" :for="`issue-status-${item.id}`">{{ t("issueStatusLabel", { id: item.id }) }}</label>
               <select
                 :id="`issue-status-${item.id}`"
-                class="min-h-11 rounded-xl border border-input bg-background px-2.5 text-xs font-bold outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                class="control min-h-11 text-xs font-semibold"
                 :value="effectiveIssueStatus(item)"
                 @change="onIssueStatus(item.id, $event)"
               >
@@ -377,7 +373,7 @@ function printSummary() {
             </div>
           </div>
 
-          <p class="mt-2 min-w-0 text-sm font-bold leading-snug text-foreground [overflow-wrap:anywhere]" dir="auto">{{ item.title }}</p>
+          <p class="mt-2 min-w-0 text-[13.5px] font-semibold leading-snug text-foreground [overflow-wrap:anywhere]" dir="auto">{{ item.title }}</p>
 
           <div v-if="item.criterion || item.patternId || item.seat" class="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
             <span v-if="item.criterion" class="ev-chip" dir="auto">{{ item.criterion }}</span>
@@ -392,18 +388,18 @@ function printSummary() {
           </div>
 
           <div class="mt-2.5 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-            <span class="ev-chip" dir="ltr">{{ t("colFirstRound") }}: {{ item.firstRound }}</span>
-            <span v-if="item.lastRound" class="ev-chip" dir="ltr">{{ t("colLastRound") }}: {{ item.lastRound }}</span>
-            <span v-if="item.resolvedRound" class="rounded-full px-2 py-0.5 font-bold tone-good" dir="ltr">{{ t("issueResolvedRound", { round: item.resolvedRound }) }}</span>
-            <span v-if="item.regressedRound" class="rounded-full px-2 py-0.5 font-bold tone-bad" dir="ltr">{{ t("issueRegressedRound", { round: item.regressedRound }) }}</span>
-            <span v-for="r in roundChips(item)" :key="r" class="rounded-full border border-border px-2 py-0.5 font-mono text-[11px]" dir="ltr">{{ r }}</span>
+            <span class="ev-chip" dir="auto">{{ t("colFirstRound") }}: {{ item.firstRound }}</span>
+            <span v-if="item.lastRound" class="ev-chip" dir="auto">{{ t("colLastRound") }}: {{ item.lastRound }}</span>
+            <span v-if="item.resolvedRound" class="rounded-full px-2 py-0.5 text-[11.5px] font-semibold tone-good" dir="auto">{{ t("issueResolvedRound", { round: item.resolvedRound }) }}</span>
+            <span v-if="item.regressedRound" class="rounded-full px-2 py-0.5 text-[11.5px] font-semibold tone-bad" dir="auto">{{ t("issueRegressedRound", { round: item.regressedRound }) }}</span>
+            <span v-for="r in roundChips(item)" :key="r" class="rounded-md border border-border px-2 py-0.5 font-mono text-[11px]" dir="ltr">{{ r }}</span>
           </div>
 
           <div class="no-print mt-3">
-            <label class="mb-1 block text-xs font-bold text-muted-foreground" :for="`issue-note-${item.id}`">{{ t("issueNoteLabel", { id: item.id }) }}</label>
+            <label class="mb-1 block text-xs font-semibold text-muted-foreground" :for="`issue-note-${item.id}`">{{ t("issueNoteLabel", { id: item.id }) }}</label>
             <textarea
               :id="`issue-note-${item.id}`"
-              class="min-h-11 w-full rounded-xl border border-input bg-background px-3 py-2 text-xs leading-relaxed outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+              class="control min-h-[64px] text-[13px] leading-relaxed"
               :placeholder="t('issueNotePlaceholder')"
               :value="effectiveIssueNote(item)"
               @input="onIssueNote(item.id, $event)"
@@ -416,74 +412,75 @@ function printSummary() {
     </section>
 
     <!-- Owner pattern review -->
-    <section class="surface mt-5 rounded-2xl p-5 sm:p-6">
+    <section class="surface mt-5 rounded-xl p-5 sm:p-6">
       <div class="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 class="flex items-center gap-2 text-base font-extrabold"><Layers3 class="size-4.5 text-primary" /> {{ t("patternsTitle") }}</h2>
+          <h2 class="section-title">{{ t("patternsTitle") }}</h2>
           <p class="mt-1.5 max-w-3xl text-xs leading-relaxed text-muted-foreground">{{ t("patternsSubtitle") }}</p>
         </div>
-        <span class="ev-chip">
+        <span class="ev-chip" dir="auto">
           {{ t("patternCounts", { total: proposalCounts.total, approved: proposalCounts.approved, rejected: proposalCounts.rejected, pending: proposalCounts.pending }) }}
         </span>
       </div>
 
-      <div v-if="proposalRounds.length > 1" class="no-print mt-4 flex items-center gap-2">
-        <label class="text-xs font-bold text-muted-foreground" for="proposal-round">{{ t("patternRound") }}</label>
-        <select
-          id="proposal-round"
-          class="min-h-11 rounded-xl border border-input bg-background px-3 text-xs font-bold outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-          :value="selectedProposalRound"
-          @change="selectedProposalRound = ($event.target as HTMLSelectElement).value"
-        >
-          <option v-for="r in proposalRounds" :key="r" :value="r">{{ roundName(r) }}</option>
-        </select>
+      <div v-if="proposalRounds.length > 1" class="no-print mt-4 flex flex-wrap items-center gap-2.5">
+        <label class="text-xs font-semibold text-muted-foreground" for="proposal-round">{{ t("patternRound") }}</label>
+        <div class="w-44 max-w-full">
+          <select
+            id="proposal-round"
+            class="control min-h-11 text-xs font-semibold"
+            :value="selectedProposalRound"
+            @change="selectedProposalRound = ($event.target as HTMLSelectElement).value"
+          >
+            <option v-for="r in proposalRounds" :key="r" :value="r">{{ roundName(r) }}</option>
+          </select>
+        </div>
       </div>
 
-      <div v-if="!proposals.length" class="mt-5 rounded-xl border border-dashed border-border p-7 text-center text-sm text-muted-foreground">
+      <div v-if="!proposals.length" class="mt-5 rounded-lg border border-border p-6 text-center text-xs text-muted-foreground">
         {{ t("patternNoProposals") }}
       </div>
 
-      <div v-else class="mt-4 flex flex-col gap-3">
+      <div v-else class="mt-4 flex flex-col divide-y divide-border border-t border-border">
         <article
           v-for="p in proposals"
           :key="p.id"
-          class="rounded-xl border border-border/80 bg-muted/15 p-4"
-          :class="isDecisionEdited(selectedProposalRound, p) ? 'ring-1 ring-inset ring-[var(--brand-border)]' : ''"
+          class="py-4"
         >
           <div class="flex flex-wrap items-start justify-between gap-3">
             <div class="flex min-w-0 flex-wrap items-center gap-2">
               <span class="ev-chip font-bold" dir="ltr">{{ p.id }}</span>
               <span v-if="p.patternId" class="ev-chip" dir="ltr">{{ p.patternId }}</span>
-              <span class="rounded-full px-2 py-0.5 text-xs font-bold tone-brand" dir="auto">{{ p.indicator }}</span>
-              <span v-if="p.severity" class="num rounded-full px-2 py-0.5 text-xs font-extrabold tone-warn" dir="ltr">{{ p.severity }}</span>
-              <span v-if="p.recommended" class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold tone-good"><Sparkles class="size-3" /> {{ t("patternRecommended") }}</span>
-              <span class="rounded-full px-2 py-0.5 text-xs font-bold" :class="decisionTone(effectiveDecision(selectedProposalRound, p))">{{ decisionLabel(effectiveDecision(selectedProposalRound, p)) }}</span>
+              <span class="rounded-full px-2 py-0.5 text-[11.5px] font-semibold tone-brand" dir="auto">{{ p.indicator }}</span>
+              <span v-if="p.severity" class="num rounded-full px-2 py-0.5 text-[11.5px] font-semibold tone-warn" dir="ltr">{{ p.severity }}</span>
+              <span v-if="p.recommended" class="inline-flex items-center rounded-full px-2 py-0.5 text-[11.5px] font-semibold tone-good">{{ t("patternRecommended") }}</span>
+              <span class="rounded-full px-2 py-0.5 text-[11.5px] font-semibold" :class="decisionTone(effectiveDecision(selectedProposalRound, p))">{{ decisionLabel(effectiveDecision(selectedProposalRound, p)) }}</span>
             </div>
             <div class="no-print flex flex-wrap gap-2" role="group" :aria-label="t('patternDecisionAria', { id: p.id })">
               <Button
                 type="button"
                 size="sm"
-                class="min-h-11 gap-1.5 rounded-xl px-3 text-xs font-bold"
+                class="min-h-11 gap-1.5 rounded-lg px-3 text-xs font-semibold"
                 :variant="effectiveDecision(selectedProposalRound, p) === 'approve' ? 'default' : 'outline'"
                 :aria-pressed="effectiveDecision(selectedProposalRound, p) === 'approve'"
                 @click="setDecision(selectedProposalRound, p, 'approve')"
               >
-                <Check class="size-3.5" /> {{ t("patternApprove") }}
+                <Check class="size-3.5" :stroke-width="1.75" /> {{ t("patternApprove") }}
               </Button>
               <Button
                 type="button"
                 size="sm"
-                class="min-h-11 gap-1.5 rounded-xl px-3 text-xs font-bold"
+                class="min-h-11 gap-1.5 rounded-lg px-3 text-xs font-semibold"
                 :variant="effectiveDecision(selectedProposalRound, p) === 'reject' ? 'destructive' : 'outline'"
                 :aria-pressed="effectiveDecision(selectedProposalRound, p) === 'reject'"
                 @click="setDecision(selectedProposalRound, p, 'reject')"
               >
-                <X class="size-3.5" /> {{ t("patternReject") }}
+                <X class="size-3.5" :stroke-width="1.75" /> {{ t("patternReject") }}
               </Button>
             </div>
           </div>
 
-          <p class="mt-2 min-w-0 text-sm font-bold leading-snug text-foreground [overflow-wrap:anywhere]" dir="auto">{{ p.title }}</p>
+          <p class="mt-2 min-w-0 text-[13.5px] font-semibold leading-snug text-foreground [overflow-wrap:anywhere]" dir="auto">{{ p.title }}</p>
           <p v-if="p.whyRecommended && !compact" class="mt-1 text-xs leading-relaxed text-muted-foreground [overflow-wrap:anywhere]" dir="auto"><b class="text-foreground">{{ t("patternWhyRecommended") }}:</b> {{ p.whyRecommended }}</p>
           <div v-if="!compact" class="mt-1.5 flex flex-col gap-1 text-xs leading-relaxed text-muted-foreground">
             <p v-if="p.where"><b class="text-foreground">{{ t("issueWhere") }}:</b> <span dir="auto">{{ p.where }}</span></p>
@@ -492,10 +489,10 @@ function printSummary() {
           </div>
 
           <div class="no-print mt-3">
-            <label class="mb-1 block text-xs font-bold text-muted-foreground" :for="`pattern-note-${p.id}`">{{ t("patternNoteLabel", { id: p.id }) }}</label>
+            <label class="mb-1 block text-xs font-semibold text-muted-foreground" :for="`pattern-note-${p.id}`">{{ t("patternNoteLabel", { id: p.id }) }}</label>
             <textarea
               :id="`pattern-note-${p.id}`"
-              class="min-h-11 w-full rounded-xl border border-input bg-background px-3 py-2 text-xs leading-relaxed outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+              class="control min-h-[64px] text-[13px] leading-relaxed"
               :placeholder="t('issueNotePlaceholder')"
               :value="effectiveDecisionNote(selectedProposalRound, p)"
               @input="onDecisionNote(selectedProposalRound, p, $event)"
@@ -508,58 +505,58 @@ function printSummary() {
     </section>
 
     <!-- Export / import -->
-    <section class="surface mt-5 rounded-2xl p-5 sm:p-6">
+    <section class="surface mt-5 rounded-xl p-5 sm:p-6">
       <div class="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 class="flex items-center gap-2 text-base font-extrabold"><Download class="size-4.5 text-primary" /> {{ t("reviewExportTitle") }}</h2>
+          <h2 class="section-title">{{ t("reviewExportTitle") }}</h2>
           <p class="mt-1.5 max-w-3xl text-xs leading-relaxed text-muted-foreground">{{ t("reviewExportSubtitle") }}</p>
         </div>
       </div>
 
-      <p class="no-print mt-4 inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold tone-muted"><HardDriveDownload class="size-3.5" /> {{ t("reviewOfflineNote") }}</p>
+      <p class="no-print mt-4 inline-flex items-center gap-1.5 rounded-lg border border-border bg-muted px-2.5 py-1.5 text-xs font-medium text-muted-foreground"><HardDriveDownload class="size-3.5" :stroke-width="1.75" /> {{ t("reviewOfflineNote") }}</p>
 
       <div class="no-print mt-4 flex flex-wrap gap-2">
-        <Button type="button" class="min-h-11 gap-2 rounded-xl px-4 text-xs font-bold" @click="downloadReview">
-          <Download class="size-4" /> {{ t("reviewDownload") }}
+        <Button type="button" class="min-h-11 gap-2 rounded-lg px-4 text-xs font-semibold" @click="downloadReview">
+          <Download class="size-4" :stroke-width="1.75" /> {{ t("reviewDownload") }}
         </Button>
-        <Button type="button" variant="outline" class="min-h-11 gap-2 rounded-xl px-4 text-xs font-bold" @click="printSummary">
-          <Printer class="size-4" /> {{ t("reviewPrint") }}
+        <Button type="button" variant="outline" class="min-h-11 gap-2 rounded-lg px-4 text-xs font-semibold" @click="printSummary">
+          <Printer class="size-4" :stroke-width="1.75" /> {{ t("reviewPrint") }}
         </Button>
-        <Button type="button" variant="outline" class="min-h-11 gap-2 rounded-xl px-4 text-xs font-bold" @click="resetLocal">
-          <RotateCcw class="size-4" /> {{ t("reviewReset") }}
+        <Button type="button" variant="outline" class="min-h-11 gap-2 rounded-lg px-4 text-xs font-semibold" @click="resetLocal">
+          <RotateCcw class="size-4" :stroke-width="1.75" /> {{ t("reviewReset") }}
         </Button>
       </div>
 
-      <div class="no-print mt-4 flex flex-col gap-2">
-        <label class="text-xs font-bold text-muted-foreground" for="review-import-file">{{ t("reviewImportLabel") }}</label>
+      <div class="no-print mt-4 flex flex-col gap-1">
+        <label class="text-xs font-semibold text-muted-foreground" for="review-import-file">{{ t("reviewImportLabel") }}</label>
         <input
           id="review-import-file"
           type="file"
           accept="application/json,.json"
-          class="min-h-11 w-full max-w-sm rounded-xl border border-input bg-background px-3 py-2 text-xs outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          class="control min-h-11 max-w-sm text-xs file:me-3 file:rounded-md file:border-0 file:bg-muted file:px-2.5 file:py-1 file:text-xs file:font-semibold file:text-foreground"
           @change="importReview"
         />
       </div>
 
-      <p class="mt-4 min-h-6 text-xs font-bold text-primary" role="status" aria-live="polite">{{ statusMessage }}</p>
+      <p class="mt-4 min-h-6 text-xs font-semibold text-foreground" role="status" aria-live="polite">{{ statusMessage }}</p>
 
-      <div class="mt-4 rounded-xl border border-border/70 bg-background/25 p-4">
-        <h3 class="text-xs font-extrabold text-foreground">{{ t("reviewCliTitle") }}</h3>
-        <p class="mt-1 text-xs text-muted-foreground">{{ t("reviewCliHint") }}</p>
-        <div class="no-print mt-2 flex flex-col gap-1.5">
-          <code class="ev-chip w-fit max-w-full" dir="ltr">council.mjs patterns &lt;dir&gt; --import-review &lt;file&gt;</code>
-          <code class="ev-chip w-fit max-w-full" dir="ltr">council.mjs issues &lt;dir&gt; --import-review &lt;file&gt;</code>
+      <div class="mt-4 border-t border-border pt-4">
+        <h3 class="text-xs font-semibold text-foreground">{{ t("reviewCliTitle") }}</h3>
+        <p class="mt-1 text-xs leading-relaxed text-muted-foreground">{{ t("reviewCliHint") }}</p>
+        <div class="no-print mt-2 flex flex-col items-start gap-1.5">
+          <code class="ev-chip max-w-full" dir="ltr">council.mjs patterns &lt;dir&gt; --import-review &lt;file&gt;</code>
+          <code class="ev-chip max-w-full" dir="ltr">council.mjs issues &lt;dir&gt; --import-review &lt;file&gt;</code>
         </div>
       </div>
 
-      <div class="mt-5 border-t border-dashed border-border/70 pt-4">
-        <h3 class="text-sm font-extrabold">{{ t("reviewSummaryTitle") }}</h3>
+      <div class="mt-5 border-t border-border pt-4">
+        <h3 class="text-[15px] font-bold leading-snug text-foreground">{{ t("reviewSummaryTitle") }}</h3>
         <div class="mt-2 flex flex-wrap gap-2">
-          <span class="rounded-full px-2.5 py-1 text-xs font-bold tone-brand">{{ t("issueTotal", { n: issues.length }) }}</span>
-          <span v-for="key in statusFilters.filter((k) => k !== 'all')" :key="key" class="rounded-full px-2.5 py-1 text-xs font-bold tone-muted">
-            {{ filterLabel(key) }}: {{ issueCounts[key] ?? 0 }}
+          <span class="rounded-full px-2.5 py-1 text-[11.5px] font-semibold tone-brand">{{ t("issueTotal", { n: issues.length }) }}</span>
+          <span v-for="key in statusFilters.filter((k) => k !== 'all')" :key="key" class="rounded-full px-2.5 py-1 text-[11.5px] font-semibold tone-muted">
+            {{ filterLabel(key) }}: <bdi class="num" dir="ltr">{{ issueCounts[key] ?? 0 }}</bdi>
           </span>
-          <span class="rounded-full px-2.5 py-1 text-xs font-bold tone-brand">{{ t("patternCounts", { total: proposalCounts.total, approved: proposalCounts.approved, rejected: proposalCounts.rejected, pending: proposalCounts.pending }) }}</span>
+          <span class="rounded-full px-2.5 py-1 text-[11.5px] font-semibold tone-brand">{{ t("patternCounts", { total: proposalCounts.total, approved: proposalCounts.approved, rejected: proposalCounts.rejected, pending: proposalCounts.pending }) }}</span>
         </div>
       </div>
     </section>

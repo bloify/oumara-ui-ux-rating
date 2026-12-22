@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue"
-import { ScanLine, ImageDown, TerminalSquare, ChevronDown, CircleAlert } from "lucide-vue-next"
+import { ChevronDown, CircleAlert } from "lucide-vue-next"
 import { report, roundName } from "@/lib/report"
 import type { CoverageData, VisualDiffData, VisualDiffFile, VerifyData, RoundData } from "@/lib/report"
 import { useI18n } from "@/lib/i18n"
@@ -86,94 +86,94 @@ function duration(ms: number | undefined): string {
   <div v-if="hasAny" class="flex flex-col gap-5">
     <!-- Compact: three essential summary cards only -->
     <template v-if="compact">
-      <div class="surface rounded-2xl p-5 sm:p-6">
-        <div class="grid gap-3 sm:grid-cols-3">
-          <div class="rounded-xl border border-border/70 bg-muted/20 p-4">
-            <p class="flex items-center gap-2 text-xs font-bold text-muted-foreground"><ScanLine class="size-4 text-primary" /> {{ t("evidenceCoverageTitle") }}</p>
+      <section class="surface overflow-hidden rounded-xl">
+        <div class="grid gap-px bg-border sm:grid-cols-3">
+          <div class="bg-card p-4">
+            <p class="text-[11.5px] font-semibold text-muted-foreground">{{ t("evidenceCoverageTitle") }}</p>
             <template v-if="latestCoverage">
-              <p class="mt-2 inline-flex rounded-full px-2.5 py-1 text-xs font-extrabold" :class="coverageTone(latestCoverage.value)">
+              <p class="mt-2 inline-flex rounded-full px-2.5 py-1 text-[11.5px] font-semibold" :class="coverageTone(latestCoverage.value)">
                 {{ latestCoverage.value.ok ? t("coverageOk") : t("coverageNotOk") }}
               </p>
-              <p class="num mt-1.5 text-lg font-extrabold text-foreground" dir="ltr">{{ t("coverageCount", { covered: latestCoverage.value.covered, expected: latestCoverage.value.expected }) }}</p>
-              <p class="mt-1 text-xs text-muted-foreground">{{ roundName(latestCoverage.round.round, latestCoverage.round.role) }}</p>
+              <p class="mt-2 text-lg font-bold leading-none text-foreground" dir="auto">{{ t("coverageCount", { covered: latestCoverage.value.covered, expected: latestCoverage.value.expected }) }}</p>
+              <p class="mt-1.5 text-xs text-muted-foreground">{{ roundName(latestCoverage.round.round, latestCoverage.round.role) }}</p>
             </template>
             <p v-else class="mt-2 text-xs text-muted-foreground">—</p>
           </div>
-          <div class="rounded-xl border border-border/70 bg-muted/20 p-4">
-            <p class="flex items-center gap-2 text-xs font-bold text-muted-foreground"><ImageDown class="size-4 text-primary" /> {{ t("visualDiffTitle") }}</p>
+          <div class="bg-card p-4">
+            <p class="text-[11.5px] font-semibold text-muted-foreground">{{ t("visualDiffTitle") }}</p>
             <template v-if="latestVisual">
-              <p class="num mt-2 text-2xl font-extrabold text-foreground" dir="ltr">{{ pct(latestVisual.value.overallRatio) }}</p>
-              <p class="mt-1 text-xs text-muted-foreground">{{ t("visualDiffFiles", { n: latestVisual.value.changedFiles }) }}</p>
+              <p class="num mt-2 text-2xl font-bold leading-none text-foreground" dir="ltr">{{ pct(latestVisual.value.overallRatio) }}</p>
+              <p class="mt-1.5 text-xs text-muted-foreground">{{ t("visualDiffFiles", { n: latestVisual.value.changedFiles }) }}</p>
             </template>
             <p v-else class="mt-2 text-xs text-muted-foreground">—</p>
           </div>
-          <div class="rounded-xl border border-border/70 bg-muted/20 p-4">
-            <p class="flex items-center gap-2 text-xs font-bold text-muted-foreground"><TerminalSquare class="size-4 text-primary" /> {{ t("verifyTitle") }}</p>
+          <div class="bg-card p-4">
+            <p class="text-[11.5px] font-semibold text-muted-foreground">{{ t("verifyTitle") }}</p>
             <template v-if="latestVerify">
-              <p class="mt-2 inline-flex rounded-full px-2.5 py-1 text-xs font-extrabold" :class="verifyTone(latestVerify.value.status)">{{ verifyLabel(latestVerify.value.status) }}</p>
-              <p class="num mt-1.5 text-sm font-extrabold text-foreground" dir="ltr">{{ latestVerify.value.commands?.length ?? 0 }} · {{ t("verifyDetails") }}</p>
+              <p class="mt-2 inline-flex rounded-full px-2.5 py-1 text-[11.5px] font-semibold" :class="verifyTone(latestVerify.value.status)">{{ verifyLabel(latestVerify.value.status) }}</p>
+              <p class="mt-2 text-sm font-semibold text-foreground" dir="auto"><bdi class="num" dir="ltr">{{ latestVerify.value.commands?.length ?? 0 }}</bdi> · {{ t("verifyDetails") }}</p>
             </template>
             <p v-else class="mt-2 text-xs text-muted-foreground">—</p>
           </div>
         </div>
-      </div>
+      </section>
     </template>
 
     <!-- Full: coverage -->
     <template v-else>
-      <section v-if="coverageEntries.length" class="surface rounded-2xl p-5 sm:p-6">
+      <section v-if="coverageEntries.length" class="surface rounded-xl p-5 sm:p-6">
         <div class="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 class="flex items-center gap-2 text-base font-extrabold"><ScanLine class="size-4.5 text-primary" /> {{ t("evidenceCoverageTitle") }}</h2>
+            <h2 class="section-title">{{ t("evidenceCoverageTitle") }}</h2>
             <p class="mt-1.5 max-w-3xl text-xs leading-relaxed text-muted-foreground">{{ t("evidenceCoverageSub") }}</p>
           </div>
         </div>
-        <div class="mt-5 flex flex-col gap-3">
-          <article v-for="entry in coverageEntries" :key="entry.round.round" class="rounded-xl border border-border/80 bg-muted/15 p-4">
+        <div class="mt-4 flex flex-col divide-y divide-border border-t border-border">
+          <article v-for="entry in coverageEntries" :key="entry.round.round" class="py-4">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex flex-wrap items-center gap-2">
-                <h3 class="text-sm font-extrabold">{{ roundName(entry.round.round, entry.round.role) }}</h3>
-                <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-extrabold" :class="coverageTone(entry.value)">
-                  <CircleAlert v-if="!entry.value.ok" class="size-3.5" />
+                <h3 class="text-[13.5px] font-semibold text-foreground">{{ roundName(entry.round.round, entry.round.role) }}</h3>
+                <span class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11.5px] font-semibold" :class="coverageTone(entry.value)">
+                  <CircleAlert v-if="!entry.value.ok" class="size-3.5" :stroke-width="1.75" />
                   {{ entry.value.ok ? t("coverageOk") : t("coverageNotOk") }}
                 </span>
               </div>
-              <p class="num text-sm font-bold text-foreground" dir="ltr">{{ t("coverageCount", { covered: entry.value.covered, expected: entry.value.expected }) }}</p>
+              <p class="text-sm font-semibold text-foreground" dir="auto">{{ t("coverageCount", { covered: entry.value.covered, expected: entry.value.expected }) }}</p>
             </div>
             <p class="mt-2 text-xs text-muted-foreground">{{ t("coverageBehaviorStrips", { n: entry.value.behaviorStrips ?? 0 }) }}</p>
             <div v-if="entry.value.missing?.length" class="mt-2.5 flex flex-wrap items-start gap-1.5">
-              <span class="text-xs font-bold text-[var(--bad)]">{{ t("coverageMissing") }}</span>
+              <span class="text-xs font-semibold text-[var(--bad)]">{{ t("coverageMissing") }}</span>
               <span v-for="m in entry.value.missing" :key="m" class="ev-chip" dir="auto">{{ m }}</span>
             </div>
             <div v-if="entry.value.extra?.length" class="mt-2 flex flex-wrap items-start gap-1.5">
-              <span class="text-xs font-bold text-muted-foreground">{{ t("coverageExtra") }}</span>
+              <span class="text-xs font-semibold text-muted-foreground">{{ t("coverageExtra") }}</span>
               <span v-for="x in entry.value.extra" :key="x" class="ev-chip" dir="auto">{{ x }}</span>
             </div>
             <div v-if="entry.value.warnings?.length" class="mt-2 flex flex-col gap-1">
-              <p v-for="(w, i) in entry.value.warnings" :key="i" class="tone-warn flex items-start gap-2 rounded-lg px-2.5 py-1.5 text-xs leading-relaxed"><CircleAlert class="mt-0.5 size-3.5 shrink-0" /><span dir="auto">{{ w }}</span></p>
+              <p v-for="(w, i) in entry.value.warnings" :key="i" class="tone-warn flex items-start gap-2 rounded-lg px-2.5 py-1.5 text-xs leading-relaxed"><CircleAlert class="mt-0.5 size-3.5 shrink-0" :stroke-width="1.75" /><span dir="auto">{{ w }}</span></p>
             </div>
           </article>
         </div>
       </section>
 
       <!-- Visual regression -->
-      <section v-if="visualEntries.length" class="surface rounded-2xl p-5 sm:p-6">
+      <section v-if="visualEntries.length" class="surface rounded-xl p-5 sm:p-6">
         <div class="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 class="flex items-center gap-2 text-base font-extrabold"><ImageDown class="size-4.5 text-primary" /> {{ t("visualDiffTitle") }}</h2>
+            <h2 class="section-title">{{ t("visualDiffTitle") }}</h2>
             <p class="mt-1.5 max-w-3xl text-xs leading-relaxed text-muted-foreground">{{ t("visualDiffSub") }}</p>
           </div>
         </div>
-        <div class="mt-5 flex flex-col gap-5">
-          <article v-for="entry in visualEntries" :key="entry.round.round" class="rounded-xl border border-border/80 bg-muted/15 p-4">
+        <div class="mt-4 flex flex-col divide-y divide-border border-t border-border">
+          <article v-for="entry in visualEntries" :key="entry.round.round" class="py-4">
             <div class="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <h3 class="text-sm font-extrabold">{{ t("visualDiffRound", { round: roundName(entry.round.round, entry.round.role), base: entry.value.baseRound ? roundName(entry.value.baseRound) : "—" }) }}</h3>
+                <h3 class="text-[13.5px] font-semibold text-foreground">{{ t("visualDiffRound", { round: roundName(entry.round.round, entry.round.role), base: entry.value.baseRound ? roundName(entry.value.baseRound) : "—" }) }}</h3>
                 <p class="mt-1 text-xs text-muted-foreground">{{ t("visualDiffFiles", { n: entry.value.changedFiles }) }} · {{ t("visualDiffThreshold", { n: pct(entry.value.threshold) }) }}</p>
               </div>
               <div class="flex flex-wrap items-center gap-2">
-                <span class="num rounded-full px-2.5 py-1 text-xs font-extrabold" :class="entry.value.identical ? 'tone-good' : 'tone-bad'" dir="ltr">{{ t("visualDiffRatio", { n: pct(entry.value.overallRatio) }) }}</span>
-                <span v-if="entry.value.identical" class="rounded-full px-2.5 py-1 text-xs font-bold tone-good">{{ t("visualDiffIdentical") }}</span>
+                <span class="rounded-full px-2.5 py-1 text-[11.5px] font-semibold" :class="entry.value.identical ? 'tone-good' : 'tone-bad'" dir="auto">{{ t("visualDiffRatio", { n: pct(entry.value.overallRatio) }) }}</span>
+                <span v-if="entry.value.identical" class="rounded-full px-2.5 py-1 text-[11.5px] font-semibold tone-good">{{ t("visualDiffIdentical") }}</span>
               </div>
             </div>
 
@@ -182,7 +182,7 @@ function duration(ms: number | undefined): string {
               <div v-for="file in entry.value.files.filter((f) => f.grid?.length)" :key="file.id" class="min-w-0">
                 <p class="ev-chip mb-1.5 max-w-48" dir="ltr">{{ file.file || file.id }}</p>
                 <div
-                  class="grid w-full max-w-56 gap-[2px] rounded-lg border border-border/70 bg-background/40 p-1.5"
+                  class="grid w-full max-w-56 gap-[2px] rounded-lg border border-border bg-muted p-1.5"
                   :style="{ gridTemplateColumns: `repeat(${gridCols(file) || 1}, minmax(0, 1fr))` }"
                   role="img"
                   :aria-label="`${t('visualDiffTitle')} — ${file.file || file.id}`"
@@ -193,27 +193,30 @@ function duration(ms: number | undefined): string {
                 </div>
               </div>
             </div>
-            <div v-if="entry.value.files?.some((f) => f.grid?.length)" class="mt-2 flex items-center gap-2 text-[11px] text-muted-foreground">
+            <div v-if="entry.value.files?.some((f) => f.grid?.length)" class="mt-2 flex items-center gap-2 text-[11.5px] text-muted-foreground">
               <span>{{ t("heatmapLegendLow") }}</span>
-              <span class="h-2.5 w-20 rounded-full" style="background: linear-gradient(to right, var(--primary), var(--bad))" />
+              <span class="inline-flex items-center gap-0.5" aria-hidden="true">
+                <span class="size-2.5 rounded-[2px] bg-primary" />
+                <span class="size-2.5 rounded-[2px] bg-[var(--bad)]" />
+              </span>
               <span>{{ t("heatmapLegendHigh") }}</span>
             </div>
 
             <!-- Changed files table -->
-            <div v-if="entry.value.files?.length" class="mt-4 overflow-x-auto rounded-xl border border-border/70">
+            <div v-if="entry.value.files?.length" class="mt-4 overflow-x-auto rounded-lg border border-border">
               <table class="w-full min-w-[420px] border-collapse text-start text-xs">
                 <thead>
-                  <tr class="bg-muted/35 text-xs uppercase tracking-wide text-muted-foreground">
-                    <th class="px-3 py-2 text-start font-bold">{{ t("colFile") }}</th>
-                    <th class="px-3 py-2 text-start font-bold">{{ t("colStatus") }}</th>
-                    <th class="px-3 py-2 text-start font-bold">{{ t("colRatio") }}</th>
+                  <tr class="bg-muted text-[11px] uppercase tracking-wide text-muted-foreground">
+                    <th class="px-3 py-2 text-start font-semibold">{{ t("colFile") }}</th>
+                    <th class="px-3 py-2 text-start font-semibold">{{ t("colStatus") }}</th>
+                    <th class="px-3 py-2 text-start font-semibold">{{ t("colRatio") }}</th>
                   </tr>
                 </thead>
                 <tbody>
-                  <tr v-for="file in entry.value.files" :key="file.id" class="border-t border-border/60 align-top">
+                  <tr v-for="file in entry.value.files" :key="file.id" class="border-t border-border align-top">
                     <td class="px-3 py-2"><span class="ev-chip" dir="ltr">{{ file.file || file.id }}</span></td>
-                    <td class="whitespace-nowrap px-3 py-2"><span class="rounded-full px-2 py-0.5 text-xs font-bold" :class="diffTone(file.status)">{{ diffLabel(file.status) }}</span></td>
-                    <td class="num whitespace-nowrap px-3 py-2 font-bold" dir="ltr">{{ pct(file.ratio) }}</td>
+                    <td class="whitespace-nowrap px-3 py-2"><span class="rounded-md px-2 py-0.5 text-[11.5px] font-semibold" :class="diffTone(file.status)">{{ diffLabel(file.status) }}</span></td>
+                    <td class="num whitespace-nowrap px-3 py-2 font-semibold" dir="ltr">{{ pct(file.ratio) }}</td>
                   </tr>
                 </tbody>
               </table>
@@ -223,55 +226,55 @@ function duration(ms: number | undefined): string {
       </section>
 
       <!-- Fix verification -->
-      <section v-if="verifyEntries.length" class="surface rounded-2xl p-5 sm:p-6">
+      <section v-if="verifyEntries.length" class="surface rounded-xl p-5 sm:p-6">
         <div class="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 class="flex items-center gap-2 text-base font-extrabold"><TerminalSquare class="size-4.5 text-primary" /> {{ t("verifyTitle") }}</h2>
+            <h2 class="section-title">{{ t("verifyTitle") }}</h2>
             <p class="mt-1.5 max-w-3xl text-xs leading-relaxed text-muted-foreground">{{ t("verifySub") }}</p>
           </div>
         </div>
-        <div class="mt-5 flex flex-col gap-5">
-          <article v-for="entry in verifyEntries" :key="entry.round.round" class="rounded-xl border border-border/80 bg-muted/15 p-4">
+        <div class="mt-4 flex flex-col divide-y divide-border border-t border-border">
+          <article v-for="entry in verifyEntries" :key="entry.round.round" class="py-4">
             <div class="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <h3 class="text-sm font-extrabold">{{ roundName(entry.round.round, entry.round.role) }}</h3>
-                <p v-if="entry.value.ranAt" class="num mt-1 text-xs text-muted-foreground" dir="ltr">{{ t("verifyRanAt") }}: {{ entry.value.ranAt }}</p>
+                <h3 class="text-[13.5px] font-semibold text-foreground">{{ roundName(entry.round.round, entry.round.role) }}</h3>
+                <p v-if="entry.value.ranAt" class="mt-1 text-xs text-muted-foreground">{{ t("verifyRanAt") }}: <span class="num" dir="ltr">{{ entry.value.ranAt }}</span></p>
                 <p v-if="entry.value.cwd" class="mt-1 truncate text-xs text-muted-foreground" dir="auto">{{ t("verifyCwd") }}: {{ entry.value.cwd }}</p>
               </div>
-              <span class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-extrabold" :class="verifyTone(entry.value.status)">{{ verifyLabel(entry.value.status) }}</span>
+              <span class="inline-flex items-center rounded-full px-2.5 py-1 text-[11.5px] font-semibold" :class="verifyTone(entry.value.status)">{{ verifyLabel(entry.value.status) }}</span>
             </div>
 
-            <div v-if="entry.value.commands?.length" class="mt-4 overflow-x-auto rounded-xl border border-border/70">
+            <div v-if="entry.value.commands?.length" class="mt-4 overflow-x-auto rounded-lg border border-border">
               <table class="w-full min-w-[640px] border-collapse text-start text-xs">
                 <thead>
-                  <tr class="bg-muted/35 text-xs uppercase tracking-wide text-muted-foreground">
-                    <th class="px-3 py-2 text-start font-bold">{{ t("colCommand") }}</th>
-                    <th class="px-3 py-2 text-start font-bold">{{ t("colResult") }}</th>
-                    <th class="px-3 py-2 text-start font-bold">{{ t("colExit") }}</th>
-                    <th class="px-3 py-2 text-start font-bold">{{ t("colDuration") }}</th>
-                    <th class="px-3 py-2 text-start font-bold">{{ t("verifyDetails") }}</th>
+                  <tr class="bg-muted text-[11px] uppercase tracking-wide text-muted-foreground">
+                    <th class="px-3 py-2 text-start font-semibold">{{ t("colCommand") }}</th>
+                    <th class="px-3 py-2 text-start font-semibold">{{ t("colResult") }}</th>
+                    <th class="px-3 py-2 text-start font-semibold">{{ t("colExit") }}</th>
+                    <th class="px-3 py-2 text-start font-semibold">{{ t("colDuration") }}</th>
+                    <th class="px-3 py-2 text-start font-semibold">{{ t("verifyDetails") }}</th>
                   </tr>
                 </thead>
                 <tbody>
-                  <tr v-for="(cmd, ci) in entry.value.commands" :key="ci" class="border-t border-border/60 align-top">
+                  <tr v-for="(cmd, ci) in entry.value.commands" :key="ci" class="border-t border-border align-top">
                     <td class="px-3 py-2"><code class="ev-chip" dir="ltr">{{ cmd.command }}</code></td>
-                    <td class="whitespace-nowrap px-3 py-2"><span class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold" :class="cmd.ok ? 'tone-good' : 'tone-bad'">{{ cmd.ok ? t("resPass") : t("resFail") }}</span></td>
+                    <td class="whitespace-nowrap px-3 py-2"><span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11.5px] font-semibold" :class="cmd.ok ? 'tone-good' : 'tone-bad'">{{ cmd.ok ? t("resPass") : t("resFail") }}</span></td>
                     <td class="num whitespace-nowrap px-3 py-2 text-muted-foreground" dir="ltr">{{ cmd.exitCode }}</td>
                     <td class="num whitespace-nowrap px-3 py-2 text-muted-foreground" dir="ltr">{{ duration(cmd.durationMs) }}</td>
                     <td class="px-3 py-2">
-                      <details v-if="cmd.stdoutTail || cmd.stderrTail" class="group rounded-lg border border-border/70 bg-background/30">
-                        <summary class="flex min-h-11 cursor-pointer list-none items-center gap-1.5 px-2.5 py-1.5 text-xs font-bold text-muted-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
-                          <ChevronDown class="size-3.5 transition-transform duration-200 group-open:rotate-180" />
+                      <details v-if="cmd.stdoutTail || cmd.stderrTail" class="group rounded-lg border border-border bg-card">
+                        <summary class="flex min-h-11 cursor-pointer list-none items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-muted-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
+                          <ChevronDown class="size-3.5 transition-transform duration-200 group-open:rotate-180" :stroke-width="1.75" />
                           {{ t("verifyDetails") }}
                         </summary>
-                        <div class="space-y-2 border-t border-border/60 p-2.5">
+                        <div class="space-y-2 border-t border-border p-2.5">
                           <div v-if="cmd.stdoutTail">
-                            <p class="text-[11px] font-bold text-muted-foreground">{{ t("verifyStdout") }}</p>
-                            <pre class="max-h-52 overflow-auto whitespace-pre-wrap rounded-md bg-muted/30 p-2 text-[11px] leading-relaxed" dir="ltr">{{ cmd.stdoutTail }}</pre>
+                            <p class="text-[11.5px] font-semibold text-muted-foreground">{{ t("verifyStdout") }}</p>
+                            <pre class="max-h-52 overflow-auto whitespace-pre-wrap rounded-md bg-muted p-2 text-[11px] leading-relaxed" dir="ltr">{{ cmd.stdoutTail }}</pre>
                           </div>
                           <div v-if="cmd.stderrTail">
-                            <p class="text-[11px] font-bold text-muted-foreground">{{ t("verifyStderr") }}</p>
-                            <pre class="max-h-52 overflow-auto whitespace-pre-wrap rounded-md bg-muted/30 p-2 text-[11px] leading-relaxed" dir="ltr">{{ cmd.stderrTail }}</pre>
+                            <p class="text-[11.5px] font-semibold text-muted-foreground">{{ t("verifyStderr") }}</p>
+                            <pre class="max-h-52 overflow-auto whitespace-pre-wrap rounded-md bg-muted p-2 text-[11px] leading-relaxed" dir="ltr">{{ cmd.stderrTail }}</pre>
                           </div>
                         </div>
                       </details>
@@ -281,7 +284,7 @@ function duration(ms: number | undefined): string {
                 </tbody>
               </table>
             </div>
-            <p v-else class="mt-4 rounded-xl border border-dashed border-border p-4 text-center text-xs text-muted-foreground">{{ t("verifyNoCommands") }}</p>
+            <p v-else class="mt-4 rounded-lg border border-border p-6 text-center text-xs text-muted-foreground">{{ t("verifyNoCommands") }}</p>
           </article>
         </div>
       </section>

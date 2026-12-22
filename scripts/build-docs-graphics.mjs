@@ -537,11 +537,23 @@ function wrapAr(text, maxChars) {
   return lines
 }
 
+// The report screenshot wireframe follows the app's warm monochrome minimalist-ui palette
+// while the rest of the README infographics keep the navy brand backdrop.
+const wireframeWarm = {
+  '#070d18': '#000000', '#0a1220': '#050505', '#0a1322': '#0d0d0d', '#0c1524': '#0a0a0a', '#0c1626': '#0a0a0a',
+  '#101c2e': '#0f0f0f', '#162337': '#161616', '#1c2a40': '#222222', '#223149': '#1a1a1a',
+  '#0d2a20': '#0f1f14', '#1f4b3e': '#1f3a2a', '#2a1608': '#2a1a0f', '#5a3a22': '#5a3820',
+  '#34d399': '#8fd3a3', '#86efac': '#a6d9b4', '#f87171': '#f2a19e', '#fca5a5': '#f2b3b0',
+  '#3a4d67': '#525252', '#5e7189': '#8a8a8a', '#65768d': '#8a8a8a', '#8ea0b6': '#a3a3a3',
+  '#d6e0ee': '#d6d6d6', '#f1f5f9': '#f0f0f0', '#ff7a1a': '#ff8a3d', '#ffb27a': '#ffb27a',
+}
+const warmReportWireframe = buildReportWireframe().replace(/#[0-9a-fA-F]{6}/g, (m) => wireframeWarm[m.toLowerCase()] ?? m)
+
 const outputs = {
   'hero.svg': buildHero(),
   'rubric-model.svg': buildRubricModel(),
   'round-loop.svg': buildRoundLoop(),
-  'report-wireframe.svg': buildReportWireframe(),
+  'report-wireframe.svg': warmReportWireframe,
   'systems-v4.svg': buildSystemsV4(),
 }
 for (const [name, svg] of Object.entries(outputs)) {

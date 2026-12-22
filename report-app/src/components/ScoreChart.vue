@@ -93,23 +93,11 @@ function roundRoleTick(i: number): string {
 </script>
 
 <template>
-  <div v-if="!geom.points.length" class="rounded-2xl border border-dashed border-border p-10 text-center text-sm text-muted-foreground">
+  <div v-if="!geom.points.length" class="rounded-lg border border-border p-10 text-center text-sm text-muted-foreground">
     {{ t("chartEmpty") }}
   </div>
   <div v-else class="relative" dir="ltr">
     <svg :viewBox="`0 0 ${W} ${H}`" class="block h-auto w-full overflow-visible" role="img" :aria-label="t('chartAria')">
-      <defs>
-        <linearGradient id="bandFill" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stop-color="var(--score-grad-b)" stop-opacity="0.2" />
-          <stop offset="0.55" stop-color="var(--score-grad-b)" stop-opacity="0.14" />
-          <stop offset="1" stop-color="var(--score-grad-a)" stop-opacity="0.26" />
-        </linearGradient>
-        <linearGradient id="lineStroke" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stop-color="var(--score-grad-a)" />
-          <stop offset="1" stop-color="var(--score-grad-c)" />
-        </linearGradient>
-      </defs>
-
       <g>
         <line
           v-for="g in geom.grid"
@@ -118,9 +106,8 @@ function roundRoleTick(i: number): string {
           :x2="g.x2"
           :y1="g.y"
           :y2="g.y"
-          stroke="var(--chart-muted)"
+          stroke="var(--border)"
           stroke-width="1"
-          stroke-dasharray="3 6"
         />
         <text
           v-for="g in geom.grid"
@@ -136,13 +123,13 @@ function roundRoleTick(i: number): string {
         </text>
       </g>
 
-      <polygon v-if="geom.band" :points="geom.band" fill="url(#bandFill)" />
+      <polygon v-if="geom.band" :points="geom.band" fill="var(--band-fill)" />
       <polyline
         v-if="geom.line"
         :points="geom.line"
         fill="none"
-        stroke="url(#lineStroke)"
-        stroke-width="3"
+        stroke="var(--primary)"
+        stroke-width="2.5"
         stroke-linecap="round"
         stroke-linejoin="round"
       />
@@ -152,11 +139,10 @@ function roundRoleTick(i: number): string {
           <circle
             :cx="p.vx"
             :cy="geom.ys(p.m.value)"
-            :r="p.r.kept || p.r.round === '00' ? 7 : 5.5"
+            :r="p.r.kept || p.r.round === '00' ? 6 : 4.5"
             :fill="p.r.kept || p.r.round === '00' ? 'var(--primary)' : 'var(--card)'"
             stroke="var(--primary)"
-            stroke-width="2.6"
-            :class="hover === p.i ? 'drop-shadow-[0_0_10px_var(--brand-border)]' : ''"
+            stroke-width="2"
           />
           <text
             :x="p.vx"
@@ -164,7 +150,7 @@ function roundRoleTick(i: number): string {
             text-anchor="middle"
             fill="var(--foreground)"
             font-size="12"
-            font-weight="800"
+            font-weight="700"
             class="num"
           >
             {{ fmt(p.m.value) }}
@@ -199,14 +185,14 @@ function roundRoleTick(i: number): string {
 
     <div
       v-if="hoverPoint && hoverPoint.m"
-      class="pointer-events-none absolute top-1 z-10 w-[212px] -translate-x-1/2 rounded-2xl border border-border bg-popover p-3.5 text-xs text-popover-foreground shadow-2xl"
+      class="pointer-events-none absolute top-1 z-10 w-[212px] -translate-x-1/2 rounded-lg border border-border bg-popover p-3 text-xs text-popover-foreground"
       :style="{ left: `clamp(112px, ${hoverPct}%, calc(100% - 112px))` }"
       :dir="dir"
     >
-      <p class="mb-2 text-sm font-extrabold">{{ hoverTitle }}</p>
-      <div class="flex items-center justify-between gap-3 border-b border-border/70 pb-2">
+      <p class="mb-2 text-sm font-bold">{{ hoverTitle }}</p>
+      <div class="flex items-center justify-between gap-3 border-b border-border pb-2">
         <span class="text-muted-foreground">{{ t("chartTooltipPanel") }}</span>
-        <span class="num text-base font-extrabold text-primary">{{ fmt(hoverPoint.m.value) }}</span>
+        <span class="num text-base font-bold text-primary">{{ fmt(hoverPoint.m.value) }}</span>
       </div>
       <div class="mt-2 flex flex-col gap-1">
         <div v-for="s in hoverPoint.m.seats" :key="s.id" class="flex items-center justify-between gap-3">
@@ -218,11 +204,11 @@ function roundRoleTick(i: number): string {
 
     <div class="mt-2 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-muted-foreground" :dir="dir">
       <span class="inline-flex items-center gap-2">
-        <span class="inline-block h-[3px] w-5 rounded-full bg-gradient-to-r from-[var(--score-grad-a)] to-[var(--score-grad-c)]" />
+        <span class="inline-block h-[2px] w-5 rounded-full bg-primary" />
         {{ t("chartLegendAvg") }}
       </span>
       <span class="inline-flex items-center gap-2">
-        <span class="inline-block h-2.5 w-5 rounded bg-[var(--band-fill)]" />
+        <span class="inline-block h-2.5 w-5 rounded-sm border border-border bg-[var(--band-fill)]" />
         {{ t("chartLegendBand") }}
       </span>
       <span class="inline-flex items-center gap-1.5">

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue"
-import { Images, Filter, ExternalLink } from "lucide-vue-next"
+import { ExternalLink } from "lucide-vue-next"
 import PageHeader from "@/components/PageHeader.vue"
 import CompareSlider from "@/components/CompareSlider.vue"
 import ChangelogTimeline from "@/components/ChangelogTimeline.vue"
@@ -79,23 +79,19 @@ function onSurfaceChange(v: unknown) {
   <div class="animate-fade">
     <PageHeader :title="t('galleryTitle')" :subtitle="t('gallerySubtitle')" :eyebrow="t('beforeAfterColumn')" />
 
-    <div v-if="!slots.length" class="surface rounded-2xl p-10 text-center">
-      <div class="mx-auto grid size-12 place-items-center rounded-2xl bg-[var(--brand-soft)] text-primary"><Images class="size-5" /></div>
-      <p class="mt-3 text-sm text-muted-foreground">{{ t("emptyGallery") }}</p>
+    <div v-if="!slots.length" class="surface rounded-xl p-6 text-center text-[13px] leading-relaxed text-muted-foreground">
+      {{ t("emptyGallery") }}
     </div>
 
     <template v-else>
-      <div class="surface mb-4 flex flex-wrap items-end gap-3 rounded-2xl p-4">
-        <div class="hidden size-9 shrink-0 place-items-center rounded-xl bg-[var(--brand-soft)] text-primary sm:grid">
-          <Filter class="size-4" />
-        </div>
+      <div class="surface mb-4 flex flex-wrap items-end gap-3 rounded-xl p-4 sm:p-5">
         <div v-if="surfaces.length > 1" class="flex w-full min-w-0 flex-col gap-1.5 sm:w-[180px]">
           <label for="surface-filter" class="text-xs font-semibold text-muted-foreground">{{ t("surfaceLabel") }}</label>
           <Select :model-value="surfaceId" @update:model-value="onSurfaceChange">
-            <SelectTrigger id="surface-filter" class="min-h-11 w-full min-w-0 rounded-xl bg-background/60 text-sm font-semibold">
+            <SelectTrigger id="surface-filter" class="control min-w-0 font-semibold">
               <SelectValue />
             </SelectTrigger>
-            <SelectContent class="rounded-xl">
+            <SelectContent class="rounded-lg">
               <SelectItem value="all">{{ t("panelAll") }}</SelectItem>
               <SelectItem v-for="s in surfaces" :key="s.id" :value="s.id">{{ s.name }}</SelectItem>
             </SelectContent>
@@ -104,10 +100,10 @@ function onSurfaceChange(v: unknown) {
         <div class="flex w-full min-w-0 flex-1 flex-col gap-1.5">
           <label for="slot-filter" class="text-xs font-semibold text-muted-foreground">{{ t("slotLabel") }}</label>
           <Select :model-value="currentSlot?.id" @update:model-value="onSlotChange">
-            <SelectTrigger id="slot-filter" class="min-h-11 w-full min-w-0 rounded-xl bg-background/60 text-sm font-semibold">
+            <SelectTrigger id="slot-filter" class="control min-w-0 font-semibold">
               <SelectValue />
             </SelectTrigger>
-            <SelectContent class="max-w-[min(560px,var(--reka-select-content-available-width))] rounded-xl">
+            <SelectContent class="max-w-[min(560px,var(--reka-select-content-available-width))] rounded-lg">
               <SelectItem v-for="s in visibleSlots" :key="s.id" :value="s.id">{{ slotOptionLabel(s) }}</SelectItem>
             </SelectContent>
           </Select>
@@ -118,11 +114,8 @@ function onSurfaceChange(v: unknown) {
         <div class="flex flex-col gap-4">
           <h2 class="sr-only">{{ t("beforeAfterColumn") }}</h2>
           <CompareSlider v-if="currentSlot" :slot="currentSlot" />
-          <div v-if="!compact && currentSlot && currentSlot.series.length > 1" class="surface rounded-2xl p-4">
-            <div class="mb-3 flex items-center gap-2 text-xs font-bold text-foreground">
-              <Images class="size-4 text-primary" />
-              {{ t("seriesTitle") }}
-            </div>
+          <div v-if="!compact && currentSlot && currentSlot.series.length > 1" class="surface rounded-xl p-4 sm:p-5">
+            <h3 class="section-title mb-3">{{ t("seriesTitle") }}</h3>
             <div class="flex flex-wrap gap-3">
               <a
                 v-for="sr in currentSlot.series"
@@ -130,13 +123,13 @@ function onSurfaceChange(v: unknown) {
                 :href="sr.files[0]"
                 target="_blank"
                 rel="noopener"
-                class="group block w-[132px] overflow-hidden rounded-xl border bg-background/50 transition-colors"
-                :class="sr.round === currentSlot.series[currentSlot.series.length - 1].round ? 'border-[var(--brand-border)]' : 'border-border hover:border-border/90'"
+                class="group block w-[132px] overflow-hidden rounded-lg border border-border bg-card transition-colors"
+                :class="sr.round === currentSlot.series[currentSlot.series.length - 1].round ? 'border-primary' : 'border-border hover:border-foreground'"
               >
                 <img :src="sr.files[0]" :alt="roundName(sr.round)" class="block h-[84px] w-full object-cover object-top" loading="lazy" />
                 <span class="flex items-center justify-between gap-1 px-2.5 py-1.5 text-xs font-semibold text-muted-foreground">
                   <span class="truncate">{{ roundName(sr.round) }}</span>
-                  <ExternalLink class="size-3 opacity-0 transition-opacity group-hover:opacity-70" />
+                  <ExternalLink class="size-3 opacity-0 transition-opacity group-hover:opacity-70" :stroke-width="1.75" />
                 </span>
               </a>
             </div>

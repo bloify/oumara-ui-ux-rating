@@ -31,12 +31,12 @@ const lastLabel = computed(() => (last ? roundName(last.round, last.role) : ""))
       <div
         v-for="row in rows"
         :key="row.key"
-        class="grid grid-cols-[minmax(118px,180px)_1fr_92px] items-center gap-3 border-b border-dashed border-border/60 py-2.5 last:border-b-0 max-sm:grid-cols-[minmax(98px,1fr)_84px] max-sm:gap-x-2"
+        class="grid grid-cols-[minmax(118px,180px)_1fr_92px] items-center gap-3 border-b border-border py-2.5 last:border-b-0 max-sm:grid-cols-[minmax(98px,1fr)_84px] max-sm:gap-x-2"
       >
         <div class="min-w-0 text-sm font-semibold leading-snug text-foreground">
           <span class="flex min-w-0 items-center gap-1.5" :title="row.name" :dir="locale === 'ar' ? 'rtl' : 'ltr'">
             <span class="truncate">{{ row.name }}</span>
-            <span v-if="row.key === 'overall_look'" class="tone-brand shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-extrabold leading-none" dir="ltr">×2</span>
+            <span v-if="row.key === 'overall_look'" class="tone-brand shrink-0 rounded px-1.5 py-0.5 text-[11px] font-bold leading-none" dir="ltr">×2</span>
           </span>
           <span class="num block text-xs font-medium tracking-tight text-muted-foreground" dir="ltr">{{ row.key }}</span>
         </div>
@@ -45,7 +45,7 @@ const lastLabel = computed(() => (last ? roundName(last.round, last.role) : ""))
           <template v-if="row.a !== null && row.b !== null">
             <template v-if="!row.single">
               <div
-                class="absolute top-1/2 h-[3px] -translate-y-1/2 rounded-full bg-gradient-to-r from-[var(--chart-muted)] to-[var(--score-grad-b)]"
+                class="absolute top-1/2 h-[2px] -translate-y-1/2 bg-[var(--brand-border)]"
                 :style="{ left: `${row.lo * 10}%`, width: `${(row.hi - row.lo) * 10}%` }"
               />
               <span
@@ -53,7 +53,7 @@ const lastLabel = computed(() => (last ? roundName(last.round, last.role) : ""))
                 :style="{ left: `${row.a * 10}%` }"
               />
               <span
-                class="absolute top-1/2 size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-card bg-primary shadow-[0_0_0_4px_var(--glow-a)]"
+                class="absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-card bg-primary"
                 :style="{ left: `${row.b * 10}%` }"
               />
             </template>
@@ -64,7 +64,7 @@ const lastLabel = computed(() => (last ? roundName(last.round, last.role) : ""))
           <template v-if="row.a !== null && row.b !== null">
             <template v-if="!row.single">
               <span class="text-muted-foreground">{{ fmt(row.a) }}</span>
-              <span class="mx-1 text-muted-foreground/50">→</span>
+              <span class="mx-1 text-muted-foreground">→</span>
               <span class="text-primary">{{ fmt(row.b) }}</span>
             </template>
             <span v-else class="text-primary">{{ fmt(row.b) }}</span>

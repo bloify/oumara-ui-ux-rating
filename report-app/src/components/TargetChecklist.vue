@@ -104,29 +104,29 @@ const failures = computed(() => {
 </script>
 
 <template>
-  <div v-if="!data || !data.targetInfo" class="rounded-2xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
+  <div v-if="!data || !data.targetInfo" class="rounded-lg border border-border p-6 text-center text-xs text-muted-foreground">
     {{ t("noTargetInfo") }}
   </div>
   <div v-else class="flex flex-col gap-4">
-    <ul class="flex flex-col gap-2.5">
-      <li v-for="(row, i) in rows" :key="i" class="flex items-start gap-3 rounded-xl border border-border/70 bg-muted/20 px-3.5 py-2.5">
+    <ul class="flex flex-col divide-y divide-border border-y border-border">
+      <li v-for="(row, i) in rows" :key="i" class="flex items-start gap-3 py-3">
         <span
           class="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full"
           :class="row.ok === null ? 'tone-warn' : row.ok ? 'tone-good' : 'tone-bad'"
         >
-          <TriangleAlert v-if="row.ok === null" class="size-3" />
-          <Check v-else-if="row.ok" class="size-3" />
-          <X v-else class="size-3" />
+          <TriangleAlert v-if="row.ok === null" class="size-3" :stroke-width="1.75" />
+          <Check v-else-if="row.ok" class="size-3" :stroke-width="1.75" />
+          <X v-else class="size-3" :stroke-width="1.75" />
         </span>
         <div class="min-w-0">
-          <p class="text-sm font-semibold leading-relaxed text-foreground">{{ row.label }}</p>
+          <p class="text-[13px] font-semibold leading-relaxed text-foreground">{{ row.label }}</p>
           <p v-if="row.detail" class="mt-1 text-xs leading-relaxed text-muted-foreground">{{ row.detail }}</p>
         </div>
       </li>
     </ul>
-    <ul v-if="failures.length" class="flex flex-col gap-1.5 rounded-xl border border-[var(--bad-border)] bg-[var(--bad-soft)] p-3.5 text-xs leading-relaxed text-[var(--bad)]">
+    <ul v-if="failures.length" class="flex flex-col gap-1.5 rounded-lg border border-[var(--bad-border)] bg-[var(--bad-soft)] p-3.5 text-xs leading-relaxed text-[var(--bad)]">
       <li v-for="(f, i) in failures" :key="i" class="flex items-start gap-2">
-        <CircleMinus class="mt-0.5 size-3.5 shrink-0" />
+        <CircleMinus class="mt-0.5 size-3.5 shrink-0" :stroke-width="1.75" />
         <span>{{ f }}</span>
       </li>
     </ul>

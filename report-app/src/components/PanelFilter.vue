@@ -27,10 +27,10 @@ const model = defineModel<string>("value", { default: "all" })
   display: inline-flex;
   isolation: isolate;
   gap: 2px;
-  padding: 4px;
-  border-radius: 14px;
+  padding: 3px;
+  border-radius: 8px;
   border: 1px solid var(--border);
-  background: color-mix(in srgb, var(--muted) 50%, transparent);
+  background: var(--muted);
   max-width: 100%;
   overflow-x: auto;
 }
@@ -41,9 +41,9 @@ const model = defineModel<string>("value", { default: "all" })
   left: var(--segmented-control-indicator-left);
   width: var(--segmented-control-indicator-width);
   height: var(--segmented-control-indicator-height);
-  border-radius: 10px;
+  border-radius: 6px;
   background: var(--primary);
-  box-shadow: 0 6px 16px rgba(255, 122, 26, 0.28);
+  box-shadow: none;
   transition:
     top 0.22s cubic-bezier(0.22, 1, 0.36, 1),
     left 0.22s cubic-bezier(0.22, 1, 0.36, 1),
@@ -62,11 +62,11 @@ const model = defineModel<string>("value", { default: "all" })
   min-height: 44px;
   border: 0;
   background: transparent;
-  border-radius: 10px;
-  padding: 10px 14px;
+  border-radius: 6px;
+  padding: 8px 14px;
   font: inherit;
-  font-size: 14px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 600;
   line-height: 1.5;
   color: var(--muted-foreground);
   cursor: pointer;
@@ -78,6 +78,7 @@ const model = defineModel<string>("value", { default: "all" })
   color: var(--primary-foreground);
 }
 :deep([data-slot="segmented-control-item"]:focus-visible) {
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 55%, transparent);
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
 }
 </style>

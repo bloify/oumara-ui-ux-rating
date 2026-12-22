@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue"
-import { ShieldCheck, ChevronDown, ListChecks, ScanSearch } from "lucide-vue-next"
+import { ChevronDown } from "lucide-vue-next"
 import { report, roundName, activeGateBlockers, gateAllFindings } from "@/lib/report"
 import type { GateFinding, RoundData } from "@/lib/report"
 import { useI18n } from "@/lib/i18n"
@@ -66,22 +66,19 @@ function prettyJson(value: unknown): string {
 </script>
 
 <template>
-  <section class="surface rounded-2xl p-5 sm:p-6">
+  <section class="surface rounded-xl p-5 sm:p-6">
     <div class="flex flex-wrap items-start justify-between gap-3">
-      <div>
-        <h2 class="flex items-center gap-2 text-base font-extrabold">
-          <ShieldCheck class="size-4.5 text-primary" />
-          {{ t("qualityTitle") }}
-        </h2>
-        <p class="mt-1.5 max-w-3xl text-xs leading-relaxed text-muted-foreground">{{ t("qualitySub") }}</p>
+      <div class="min-w-0">
+        <h2 class="section-title">{{ t("qualityTitle") }}</h2>
+        <p class="section-desc mt-1.5 max-w-3xl">{{ t("qualitySub") }}</p>
       </div>
       <div v-if="gatedRounds.length > 1" class="flex flex-wrap gap-1.5">
         <button
           v-for="r in gatedRounds"
           :key="r.round"
           type="button"
-          class="inline-flex min-h-11 items-center rounded-xl border px-3 text-xs font-bold transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-          :class="r.round === selectedRound ? 'border-[var(--brand-border)] bg-[var(--brand-soft)] text-primary' : 'border-border text-muted-foreground hover:text-foreground'"
+          class="inline-flex min-h-11 items-center rounded-lg border border-border px-3 text-xs font-semibold text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          :class="r.round === selectedRound ? 'tone-brand' : ''"
           @click="selectedRound = r.round"
         >
           {{ roundName(r.round, r.role) }}
@@ -89,41 +86,38 @@ function prettyJson(value: unknown): string {
       </div>
     </div>
 
-    <p v-if="!gate" class="mt-4 rounded-xl border border-dashed border-border p-6 text-center text-xs text-muted-foreground">{{ t("qualityNoGate") }}</p>
+    <p v-if="!gate" class="mt-5 rounded-lg border border-border p-6 text-center text-[13px] text-muted-foreground">{{ t("qualityNoGate") }}</p>
 
-    <div v-else class="mt-5 flex flex-col gap-4">
-      <div class="grid gap-3 sm:grid-cols-3">
-        <div class="rounded-xl border border-border/70 bg-muted/20 p-4">
-          <p class="text-xs font-semibold text-muted-foreground">{{ t("qualityCritique") }}</p>
-          <p class="num mt-1 text-3xl font-extrabold text-foreground" dir="ltr">{{ gate.critique.score }}<span class="text-sm font-bold text-muted-foreground"> / {{ gate.critique.maxScore }}</span></p>
-          <p class="mt-1 text-xs text-muted-foreground">{{ t("qualityCritiqueScore", { score: gate.critique.score, max: gate.critique.maxScore }) }}</p>
+    <div v-else class="mt-5 flex flex-col gap-5">
+      <dl class="grid gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-3">
+        <div class="bg-card p-4">
+          <dt class="text-[11.5px] font-semibold text-muted-foreground">{{ t("qualityCritique") }}</dt>
+          <dd class="num mt-1.5 text-2xl font-bold leading-none text-foreground" dir="ltr">{{ gate.critique.score }}<span class="text-xs font-medium text-muted-foreground"> / {{ gate.critique.maxScore }}</span></dd>
+          <p class="mt-1.5 text-[11.5px] text-muted-foreground">{{ t("qualityCritiqueScore", { score: gate.critique.score, max: gate.critique.maxScore }) }}</p>
         </div>
-        <div class="rounded-xl border border-border/70 bg-muted/20 p-4">
-          <p class="text-xs font-semibold text-muted-foreground">{{ t("qualityAudit") }}</p>
-          <p class="num mt-1 text-3xl font-extrabold text-foreground" dir="ltr">{{ gate.audit.score }}<span class="text-sm font-bold text-muted-foreground"> / {{ gate.audit.maxScore }}</span></p>
-          <p class="mt-1 text-xs text-muted-foreground">{{ t("qualityAuditScore", { score: gate.audit.score, max: gate.audit.maxScore }) }}</p>
+        <div class="bg-card p-4">
+          <dt class="text-[11.5px] font-semibold text-muted-foreground">{{ t("qualityAudit") }}</dt>
+          <dd class="num mt-1.5 text-2xl font-bold leading-none text-foreground" dir="ltr">{{ gate.audit.score }}<span class="text-xs font-medium text-muted-foreground"> / {{ gate.audit.maxScore }}</span></dd>
+          <p class="mt-1.5 text-[11.5px] text-muted-foreground">{{ t("qualityAuditScore", { score: gate.audit.score, max: gate.audit.maxScore }) }}</p>
         </div>
-        <div class="rounded-xl border border-border/70 bg-muted/20 p-4">
-          <p class="text-xs font-semibold text-muted-foreground">{{ t("overviewQualityGate") }}</p>
-          <p class="mt-2">
-            <span class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-bold" :class="activeBlockers.length ? 'tone-bad' : 'tone-good'">
+        <div class="bg-card p-4">
+          <dt class="text-[11.5px] font-semibold text-muted-foreground">{{ t("overviewQualityGate") }}</dt>
+          <dd class="mt-2">
+            <span class="inline-flex items-center rounded-md px-2 py-0.5 text-[11.5px] font-semibold" :class="activeBlockers.length ? 'tone-bad' : 'tone-good'">
               {{ activeBlockers.length ? t("qualityGateOpen", { n: activeBlockers.length }) : t("qualityGateClear") }}
             </span>
-          </p>
-          <p class="mt-1.5 text-xs text-muted-foreground">{{ t("qualityFindings") }}: {{ findings.length }}</p>
+          </dd>
+          <p class="mt-1.5 text-[11.5px] text-muted-foreground">{{ t("qualityFindings") }}: {{ findings.length }}</p>
         </div>
-      </div>
+      </dl>
 
-      <div class="grid gap-4 lg:grid-cols-2">
-        <div class="rounded-xl border border-border/70 bg-background/25 p-4">
-          <h3 class="flex items-center gap-2 text-sm font-extrabold">
-            <ListChecks class="size-4 text-primary" />
-            {{ t("qualityHeuristics") }}
-          </h3>
+      <div class="grid gap-5 lg:grid-cols-2">
+        <div class="min-w-0">
+          <h3 class="section-title">{{ t("qualityHeuristics") }}</h3>
           <div class="mt-3 hidden overflow-x-auto sm:block">
             <table class="w-full min-w-[520px] text-start text-xs">
               <thead class="text-muted-foreground">
-                <tr class="border-b border-border/60">
+                <tr class="border-b border-border">
                   <th class="py-2 pe-2 text-start font-semibold">#</th>
                   <th class="py-2 pe-2 text-start font-semibold">{{ t("qualityHeuristicCol") }}</th>
                   <th class="py-2 pe-2 text-start font-semibold">{{ t("qualityScoreCol") }}</th>
@@ -131,47 +125,44 @@ function prettyJson(value: unknown): string {
                 </tr>
               </thead>
               <tbody>
-                <tr v-for="(h, i) in gate.critique.heuristics" :key="i" class="border-b border-border/40 last:border-b-0">
+                <tr v-for="(h, i) in gate.critique.heuristics" :key="i" class="border-b border-border last:border-b-0">
                   <td class="num py-2 pe-2 text-muted-foreground" dir="ltr">{{ h.n ?? i + 1 }}</td>
                   <td class="py-2 pe-2 font-semibold leading-snug">{{ h.name }}</td>
-                  <td class="py-2 pe-2"><span class="num inline-flex min-w-9 justify-center rounded-lg px-1.5 py-0.5 font-extrabold" :class="scoreTone(h.score, 4)" dir="ltr">{{ h.score }}/4</span></td>
+                  <td class="py-2 pe-2"><span class="num inline-flex min-w-9 justify-center rounded-md px-1.5 py-0.5 text-[11.5px] font-semibold" :class="scoreTone(h.score, 4)" dir="ltr">{{ h.score }}/4</span></td>
                   <td class="py-2 leading-relaxed text-muted-foreground">{{ h.keyIssue || "—" }}</td>
                 </tr>
               </tbody>
             </table>
           </div>
           <div class="mt-3 flex flex-col gap-2 sm:hidden">
-            <div v-for="(h, i) in gate.critique.heuristics" :key="i" class="rounded-lg border border-border/60 bg-muted/10 p-3">
+            <div v-for="(h, i) in gate.critique.heuristics" :key="i" class="flex flex-col gap-1 rounded-lg border border-border p-3">
               <div class="flex flex-wrap items-center justify-between gap-2">
-                <p class="min-w-0 text-xs font-bold leading-snug [overflow-wrap:anywhere]"><span class="num text-muted-foreground" dir="ltr">{{ h.n ?? i + 1 }}.</span> {{ h.name }}</p>
-                <span class="num inline-flex min-w-9 justify-center rounded-lg px-1.5 py-0.5 text-xs font-extrabold" :class="scoreTone(h.score, 4)" dir="ltr">{{ h.score }}/4</span>
+                <p class="min-w-0 text-xs font-semibold leading-snug [overflow-wrap:anywhere]"><span class="num text-muted-foreground" dir="ltr">{{ h.n ?? i + 1 }}.</span> {{ h.name }}</p>
+                <span class="num inline-flex min-w-9 justify-center rounded-md px-1.5 py-0.5 text-[11.5px] font-semibold" :class="scoreTone(h.score, 4)" dir="ltr">{{ h.score }}/4</span>
               </div>
-              <p class="mt-1.5 text-xs leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">{{ h.keyIssue || "—" }}</p>
+              <p class="text-xs leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">{{ h.keyIssue || "—" }}</p>
             </div>
           </div>
         </div>
 
-        <div class="flex flex-col gap-4">
-          <div class="rounded-xl border border-border/70 bg-background/25 p-4">
-            <h3 class="flex items-center gap-2 text-sm font-extrabold">
-              <ScanSearch class="size-4 text-primary" />
-              {{ t("qualityDimensions") }}
-            </h3>
+        <div class="flex min-w-0 flex-col gap-5">
+          <div>
+            <h3 class="section-title">{{ t("qualityDimensions") }}</h3>
             <div class="mt-3 flex flex-col">
-              <div v-for="(d, i) in gate.audit.dimensions" :key="i" class="flex items-start justify-between gap-3 border-b border-border/40 py-2.5 last:border-b-0">
+              <div v-for="(d, i) in gate.audit.dimensions" :key="i" class="flex items-start justify-between gap-3 border-b border-border py-2.5 last:border-b-0">
                 <div class="min-w-0">
-                  <p class="text-xs font-bold">{{ d.name }}</p>
+                  <p class="text-xs font-semibold">{{ d.name }}</p>
                   <p v-if="d.keyFinding" class="mt-0.5 text-xs leading-relaxed text-muted-foreground">{{ d.keyFinding }}</p>
                 </div>
-                <span class="num inline-flex min-w-10 justify-center rounded-lg px-2 py-1 text-xs font-extrabold" :class="scoreTone(d.score, 4)" dir="ltr">{{ d.score }}/4</span>
+                <span class="num inline-flex min-w-10 justify-center rounded-md px-2 py-1 text-[11.5px] font-semibold" :class="scoreTone(d.score, 4)" dir="ltr">{{ d.score }}/4</span>
               </div>
             </div>
           </div>
 
-          <div class="rounded-xl border border-border/70 bg-background/25 p-4">
-            <h3 class="text-sm font-extrabold">{{ t("qualityDetect") }}</h3>
+          <div class="border-t border-border pt-4">
+            <h3 class="section-title">{{ t("qualityDetect") }}</h3>
             <div v-if="detectSummary.length" class="mt-2 flex flex-wrap gap-1.5">
-              <span v-for="s in detectSummary" :key="s.label" class="num rounded-full border border-border px-2.5 py-1 text-xs font-semibold text-muted-foreground">{{ s.label }}: {{ s.value }}</span>
+              <span v-for="s in detectSummary" :key="s.label" class="num rounded-md border border-border px-2 py-0.5 text-[11.5px] font-semibold text-muted-foreground">{{ s.label }}: {{ s.value }}</span>
             </div>
             <p v-if="detectFindings.length" class="mt-2 text-xs text-muted-foreground">{{ t("qualityDetectorFindings") }}: {{ detectFindings.length }}</p>
             <p v-else class="mt-2 text-xs text-muted-foreground">{{ t("qualityDetectorClean") }}</p>
@@ -179,31 +170,31 @@ function prettyJson(value: unknown): string {
         </div>
       </div>
 
-      <div class="rounded-xl border border-border/70 bg-background/25 p-4">
-        <h3 class="text-sm font-extrabold">{{ t("qualityFindings") }} ({{ findings.length }})</h3>
+      <div class="border-t border-border pt-5">
+        <h3 class="section-title">{{ t("qualityFindings") }} ({{ findings.length }})</h3>
         <p v-if="!findings.length" class="mt-2 text-xs text-muted-foreground">{{ t("qualityNone") }}</p>
-        <div v-else class="mt-3 flex flex-col gap-2">
-          <div v-for="f in findings" :key="`${f.source}-${f.id}`" class="rounded-xl border border-border/60 bg-muted/15 p-3">
+        <div v-else class="mt-3 flex flex-col divide-y divide-border">
+          <div v-for="f in findings" :key="`${f.source}-${f.id}`" class="flex flex-col gap-2 py-3 first:pt-0">
             <div class="flex flex-wrap items-center gap-2">
-              <span class="num rounded-lg px-2 py-0.5 text-xs font-extrabold" :class="sevClass(f.severity)" dir="ltr">{{ f.severity }}</span>
-              <span class="ev-chip font-bold" dir="ltr">{{ f.id }}</span>
+              <span class="num rounded-md px-2 py-0.5 text-[11.5px] font-semibold" :class="sevClass(f.severity)" dir="ltr">{{ f.severity }}</span>
+              <span class="ev-chip" dir="ltr">{{ f.id }}</span>
               <span class="ev-chip" dir="ltr">{{ f.source }}</span>
-              <span v-if="f.overridden" class="tone-muted rounded-full px-2 py-0.5 text-xs font-semibold">{{ t("qualityOverridden") }}</span>
-              <span v-else-if="isDismissed(f)" class="tone-muted rounded-full px-2 py-0.5 text-xs font-semibold">{{ t("qualityDismissed") }}</span>
+              <span v-if="f.overridden" class="tone-muted rounded-md px-2 py-0.5 text-[11.5px] font-semibold">{{ t("qualityOverridden") }}</span>
+              <span v-else-if="isDismissed(f)" class="tone-muted rounded-md px-2 py-0.5 text-[11.5px] font-semibold">{{ t("qualityDismissed") }}</span>
             </div>
-            <p class="mt-2 text-sm leading-relaxed text-foreground [overflow-wrap:anywhere]" dir="auto">{{ f.what }}</p>
-            <p v-if="f.where" class="mt-1 text-xs text-muted-foreground [overflow-wrap:anywhere]" dir="auto">{{ t("qualityWhereCol") }}: {{ f.where }}</p>
-            <p v-if="f.fix" class="mt-1 text-xs leading-relaxed text-muted-foreground [overflow-wrap:anywhere]" dir="auto">{{ t("qualityFixCol") }}: {{ f.fix }}</p>
+            <p class="text-[13px] leading-relaxed text-foreground [overflow-wrap:anywhere]" dir="auto">{{ f.what }}</p>
+            <p v-if="f.where" class="text-xs leading-relaxed text-muted-foreground [overflow-wrap:anywhere]" dir="auto">{{ t("qualityWhereCol") }}: {{ f.where }}</p>
+            <p v-if="f.fix" class="text-xs leading-relaxed text-muted-foreground [overflow-wrap:anywhere]" dir="auto">{{ t("qualityFixCol") }}: {{ f.fix }}</p>
           </div>
         </div>
       </div>
 
-      <details class="rounded-xl border border-border/70 bg-muted/10 p-3">
-        <summary class="flex min-h-11 cursor-pointer list-none items-center gap-2 text-xs font-bold text-muted-foreground">
+      <details class="rounded-lg border border-border">
+        <summary class="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3.5 py-2.5 text-xs font-semibold text-muted-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
           <ChevronDown class="size-3.5" />
           {{ t("qualityRaw") }}
         </summary>
-        <pre class="mt-3 max-h-80 overflow-auto rounded-lg bg-background/60 p-3 text-xs leading-relaxed" dir="ltr">{{ prettyJson(gate) }}</pre>
+        <pre class="mx-3.5 mb-3.5 max-h-80 overflow-auto rounded-md bg-muted p-3 text-xs leading-relaxed text-muted-foreground" dir="ltr">{{ prettyJson(gate) }}</pre>
       </details>
     </div>
   </section>

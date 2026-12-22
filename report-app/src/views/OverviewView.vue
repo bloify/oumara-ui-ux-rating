@@ -1,15 +1,13 @@
 <script setup lang="ts">
 import { computed, ref } from "vue"
-import { Activity, ArrowUpRight, ArrowDownRight, Minus, Target, Gauge, Layers, Trophy, CircleCheck, CircleX, Flag, Grid3X3, ListChecks, Wallet, ShieldAlert } from "lucide-vue-next"
+import { ArrowUp, ArrowDown, Minus, CircleCheck, CircleX, Flag } from "lucide-vue-next"
 import PageHeader from "@/components/PageHeader.vue"
 import PanelFilter from "@/components/PanelFilter.vue"
 import ScoreChart from "@/components/ScoreChart.vue"
 import DumbbellChart from "@/components/DumbbellChart.vue"
 import JudgeSeatCards from "@/components/JudgeSeatCards.vue"
 import TargetChecklist from "@/components/TargetChecklist.vue"
-import UISetStat from "@/components/UISetStat.vue"
 import UISetHeatmap from "@/components/UISetHeatmap.vue"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { useI18n } from "@/lib/i18n"
 import { compact } from "@/lib/viewMode"
 import {
@@ -239,7 +237,7 @@ const prettyGenerated = computed(() => {
   <div class="animate-fade">
     <PageHeader :title="t('overviewTitle')" :subtitle="t('overviewSubtitle')" :eyebrow="t('appTag')">
       <template #actions>
-        <span class="inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-bold" :class="statusBadge.cls">
+        <span class="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold" :class="statusBadge.cls">
           <CircleCheck v-if="statusBadge.cls === 'tone-good'" class="size-3.5" />
           <CircleX v-else-if="statusBadge.cls === 'tone-bad'" class="size-3.5" />
           <Flag v-else class="size-3.5" />
@@ -248,216 +246,210 @@ const prettyGenerated = computed(() => {
       </template>
     </PageHeader>
 
-    <!-- Hero -->
-    <section class="surface animate-rise relative overflow-hidden rounded-3xl" :class="compact ? 'p-5 sm:p-6' : 'p-6 sm:p-8'">
-      <div v-if="!compact" class="pointer-events-none absolute -top-28 end-[-40px] size-72 rounded-full bg-primary/15 blur-3xl" />
-      <div class="relative flex flex-wrap items-start justify-between gap-7">
-        <div class="min-w-0 max-w-3xl">
-          <div class="flex flex-wrap items-center gap-2 text-xs font-bold text-muted-foreground">
-            <Trophy class="size-3.5 text-primary" />
-            <span class="uppercase tracking-[0.16em]">OUMARA UI &amp; UX RATING</span>
-            <span class="opacity-50">·</span>
+    <!-- Report masthead -->
+    <section class="surface animate-rise rounded-xl">
+      <div class="grid gap-6 p-5 sm:p-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start">
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+            <span class="eyebrow">OUMARA UI &amp; UX RATING</span>
+            <span aria-hidden="true">·</span>
             <span class="num" dir="ltr">{{ data.meta.slug }}</span>
           </div>
-          <h2 class="mt-3 font-extrabold leading-tight tracking-tight" :class="compact ? 'text-xl sm:text-2xl' : 'text-2xl sm:text-[32px]'">{{ data.meta.title }}</h2>
-          <p v-if="!compact" class="mt-3 text-sm leading-relaxed text-muted-foreground">{{ data.meta.productBrief }}</p>
-          <div class="mt-5 flex flex-wrap gap-2">
-            <span v-for="chip in chips" :key="chip.key" class="rounded-full px-2.5 py-1 text-xs font-semibold" :class="chip.tone">{{ chip.text }}</span>
+          <h2 class="mt-2.5 text-xl font-bold leading-snug text-foreground sm:text-2xl">{{ data.meta.title }}</h2>
+          <p v-if="!compact" class="mt-2.5 max-w-2xl text-sm leading-relaxed text-muted-foreground">{{ data.meta.productBrief }}</p>
+          <div class="mt-4 flex flex-wrap gap-1.5">
+            <span v-for="chip in chips" :key="chip.key" class="rounded-md px-2 py-0.5 text-[11.5px] font-semibold" :class="chip.tone">{{ chip.text }}</span>
           </div>
         </div>
 
-        <div class="flex shrink-0 flex-col items-end gap-2">
-          <div class="flex items-baseline gap-2" dir="ltr">
-            <span class="num text-gradient-brand text-[64px] font-extrabold leading-none">{{ fmt(lastHeadline) }}</span>
-            <span class="num text-sm font-semibold text-muted-foreground">/ 10</span>
+        <div class="flex flex-row flex-wrap items-end justify-between gap-x-8 gap-y-3 border-t border-border pt-4 lg:flex-col lg:items-end lg:border-s lg:border-t-0 lg:ps-8 lg:pt-0">
+          <div class="text-end">
+            <div class="flex items-baseline justify-end gap-1.5" dir="ltr">
+              <span class="num text-[46px] font-semibold leading-none tracking-tight text-foreground sm:text-[54px]">{{ fmt(lastHeadline) }}</span>
+              <span class="num text-sm font-medium text-muted-foreground">/ 10</span>
+            </div>
+            <p class="mt-2 text-xs text-muted-foreground">{{ t("statLastKept", { round: last ? roundName(last.round, last.role) : "—" }) }}</p>
           </div>
-          <span class="text-xs text-muted-foreground">{{ t("statLastKept", { round: last ? roundName(last.round, last.role) : "—" }) }}</span>
-          <span v-if="delta !== null" class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold" :class="delta > 0 ? 'tone-good' : delta < 0 ? 'tone-bad' : 'tone-muted'">
-            <ArrowUpRight v-if="delta > 0" class="size-3.5" />
-            <ArrowDownRight v-else-if="delta < 0" class="size-3.5" />
-            <Minus v-else class="size-3.5" />
-            <bdi class="num" dir="ltr">{{ delta > 0 ? "+" : "" }}{{ fmt(delta) }}</bdi>
-            <span class="font-medium">{{ t("statFromBaseline") }}</span>
-          </span>
-          <span class="num text-xs text-muted-foreground" dir="ltr">{{ prettyGenerated }}</span>
+          <div class="flex flex-col items-start gap-1.5 lg:items-end">
+            <span v-if="delta !== null" class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11.5px] font-semibold" :class="delta > 0 ? 'tone-good' : delta < 0 ? 'tone-bad' : 'tone-muted'">
+              <ArrowUp v-if="delta > 0" class="size-3.5" />
+              <ArrowDown v-else-if="delta < 0" class="size-3.5" />
+              <Minus v-else class="size-3.5" />
+              <bdi class="num" dir="ltr">{{ delta > 0 ? "+" : "" }}{{ fmt(delta) }}</bdi>
+              <span class="font-medium">{{ t("statFromBaseline") }}</span>
+            </span>
+            <span class="num text-[11px] text-muted-foreground" dir="ltr">{{ prettyGenerated }}</span>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- KPI row (UISet stats) -->
-    <section class="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      <UISetStat :label="t('statCurrentScore')" :value="fmt(lastHeadline)" :change="kpi.deltaText" :direction="kpi.direction" :period="t('statFromBaseline')" :trend="chartRounds.length > 1 ? [] : undefined" />
-      <UISetStat :label="t('statTarget')" :value="kpi.targetValue" :description="t('statTargetFloor', { floor: fmt(data.meta.floor) })" />
-      <UISetStat :label="t('statNoise')" :value="kpi.noiseValue" :description="kpi.noiseHint" />
-      <UISetStat :label="t('statRounds')" :value="kpi.roundsValue" :description="t('statRoundsOf', { max: data.meta.maxRounds })" />
+    <!-- Key metrics -->
+    <section class="surface mt-4 overflow-hidden rounded-xl">
+      <dl class="grid grid-cols-2 gap-px bg-border lg:grid-cols-4">
+        <div class="bg-card p-4">
+          <dt class="text-[11.5px] font-semibold text-muted-foreground">{{ t("statCurrentScore") }}</dt>
+          <dd class="mt-1.5 flex items-baseline gap-1" dir="ltr">
+            <span class="num text-2xl font-bold leading-none text-foreground">{{ fmt(lastHeadline) }}</span>
+            <span class="num text-xs text-muted-foreground">/ 10</span>
+          </dd>
+          <p class="mt-1.5 truncate text-[11px] text-muted-foreground">{{ last ? roundName(last.round, last.role) : "—" }}</p>
+        </div>
+        <div class="bg-card p-4">
+          <dt class="text-[11.5px] font-semibold text-muted-foreground">{{ t("statTarget") }}</dt>
+          <dd class="mt-1.5 flex items-baseline gap-1" dir="ltr">
+            <span class="num text-2xl font-bold leading-none text-foreground">{{ fmt(data.meta.target) }}</span>
+            <span class="num text-xs text-muted-foreground">/ 10</span>
+          </dd>
+          <p class="mt-1.5 truncate text-[11px] text-muted-foreground">{{ t("statTargetFloor", { floor: fmt(data.meta.floor) }) }}</p>
+        </div>
+        <div class="bg-card p-4">
+          <dt class="text-[11.5px] font-semibold text-muted-foreground">{{ t("statNoise") }}</dt>
+          <dd class="num mt-1.5 text-2xl font-bold leading-none text-foreground" dir="ltr">{{ kpi.noiseValue }}</dd>
+          <p class="mt-1.5 truncate text-[11px] text-muted-foreground">{{ kpi.noiseHint }}</p>
+        </div>
+        <div class="bg-card p-4">
+          <dt class="text-[11.5px] font-semibold text-muted-foreground">{{ t("statRounds") }}</dt>
+          <dd class="num mt-1.5 text-2xl font-bold leading-none text-foreground" dir="ltr">{{ kpi.roundsValue }}</dd>
+          <p class="mt-1.5 truncate text-[11px] text-muted-foreground">{{ t("statRoundsOf", { max: data.meta.maxRounds }) }}</p>
+        </div>
+      </dl>
     </section>
 
-    <!-- Optional health strip: issues needing attention, budget, calibration warnings -->
-    <section v-if="hasHealthStrip" class="mt-4 grid gap-3 sm:grid-cols-3" :aria-label="t('quickFactsTitle')">
-      <div v-if="data.issues" class="surface animate-rise rounded-2xl border-0 ring-0 p-4">
-        <div class="flex items-center gap-2 text-xs font-bold text-muted-foreground">
-          <ListChecks class="size-4 text-primary" />
-          <span>{{ t("overviewIssueAttention") }}</span>
+    <!-- Report health: issues, budget, calibration -->
+    <section v-if="hasHealthStrip" class="surface mt-4 overflow-hidden rounded-xl" :aria-label="t('quickFactsTitle')">
+      <dl class="grid gap-px bg-border sm:grid-cols-3">
+        <div v-if="data.issues" class="bg-card p-4">
+          <dt class="text-[11.5px] font-semibold text-muted-foreground">{{ t("overviewIssueAttention") }}</dt>
+          <dd class="num mt-1.5 text-2xl font-bold leading-none" :class="issueAttention ? 'text-[var(--bad)]' : 'text-foreground'" dir="ltr">{{ issueAttention }}</dd>
+          <p class="mt-1.5 text-[11.5px] leading-relaxed text-muted-foreground">
+            <template v-if="issueAttention">
+              {{ data.issues?.summary.open ?? 0 }} {{ t("issueOpen") }} · {{ data.issues?.summary.regressed ?? 0 }} {{ t("issueRegressed") }}
+            </template>
+            <template v-else>{{ t("overviewIssueNone") }}</template>
+          </p>
         </div>
-        <p class="num mt-1.5 text-3xl font-extrabold" :class="issueAttention ? 'text-[var(--bad)]' : 'text-[var(--good)]'" dir="ltr">{{ issueAttention }}</p>
-        <p class="mt-1 text-xs leading-relaxed text-muted-foreground">
-          <template v-if="issueAttention">
-            {{ data.issues?.summary.open ?? 0 }} {{ t("issueOpen") }} · {{ data.issues?.summary.regressed ?? 0 }} {{ t("issueRegressed") }}
-          </template>
-          <template v-else>{{ t("overviewIssueNone") }}</template>
-        </p>
-      </div>
-
-      <div v-if="budgetCard" class="surface animate-rise rounded-2xl border-0 ring-0 p-4">
-        <div class="flex items-center gap-2 text-xs font-bold text-muted-foreground">
-          <Wallet class="size-4 text-primary" />
-          <span>{{ t("overviewBudgetUsed") }}</span>
+        <div v-if="budgetCard" class="bg-card p-4">
+          <dt class="text-[11.5px] font-semibold text-muted-foreground">{{ t("overviewBudgetUsed") }}</dt>
+          <dd class="num mt-1.5 text-2xl font-bold leading-none text-foreground" dir="ltr">{{ budgetCard.pct !== null ? `${budgetCard.pct}%` : "—" }}</dd>
+          <p class="mt-1.5 text-[11.5px] leading-relaxed text-muted-foreground">
+            {{ budgetCard.configured ? t("overviewBudgetOf", { used: budgetCard.used, limit: budgetCard.limit }) : t("overviewBudgetNone") }}
+          </p>
+          <div v-if="budgetCard.pct !== null" class="mt-2.5 h-1 w-full overflow-hidden rounded-sm bg-muted" role="presentation">
+            <div class="h-full bg-primary transition-[width] duration-300" :style="{ width: `${budgetCard.pct}%` }" />
+          </div>
         </div>
-        <p class="num mt-1.5 text-3xl font-extrabold text-foreground" dir="ltr">{{ budgetCard.pct !== null ? `${budgetCard.pct}%` : "—" }}</p>
-        <p class="mt-1 text-xs leading-relaxed text-muted-foreground">
-          {{ budgetCard.configured ? t("overviewBudgetOf", { used: budgetCard.used, limit: budgetCard.limit }) : t("overviewBudgetNone") }}
-        </p>
-        <div v-if="!compact && budgetCard.pct !== null" class="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-muted" :class="budgetCard.tone" role="presentation">
-          <div class="h-full rounded-full bg-primary transition-[width] duration-300" :style="{ width: `${budgetCard.pct}%` }" />
+        <div v-if="data.calibration" class="bg-card p-4">
+          <dt class="text-[11.5px] font-semibold text-muted-foreground">{{ t("overviewCalibrationWarnings") }}</dt>
+          <dd class="num mt-1.5 text-2xl font-bold leading-none" :class="calibWarnings ? 'text-[var(--warn)]' : 'text-foreground'" dir="ltr">{{ calibWarnings }}</dd>
+          <p class="mt-1.5 text-[11.5px] leading-relaxed text-muted-foreground">
+            <template v-if="calibWarnings">{{ data.calibration?.rounds?.length ?? 0 }} {{ t("calibRounds") }}</template>
+            <template v-else>{{ t("overviewCalibrationNone") }}</template>
+          </p>
         </div>
-      </div>
-
-      <div v-if="data.calibration" class="surface animate-rise rounded-2xl border-0 ring-0 p-4">
-        <div class="flex items-center gap-2 text-xs font-bold text-muted-foreground">
-          <ShieldAlert class="size-4 text-primary" />
-          <span>{{ t("overviewCalibrationWarnings") }}</span>
-        </div>
-        <p class="num mt-1.5 text-3xl font-extrabold" :class="calibWarnings ? 'text-[var(--warn)]' : 'text-[var(--good)]'" dir="ltr">{{ calibWarnings }}</p>
-        <p class="mt-1 text-xs leading-relaxed text-muted-foreground">
-          <template v-if="calibWarnings">{{ data.calibration?.rounds?.length ?? 0 }} {{ t("calibRounds") }}</template>
-          <template v-else>{{ t("overviewCalibrationNone") }}</template>
-        </p>
-      </div>
+      </dl>
     </section>
 
-    <!-- Score chart -->
-    <Card class="surface mt-4 rounded-2xl border-0 ring-0">
-      <CardHeader class="flex flex-wrap items-start justify-between gap-3 pb-2">
+    <!-- Score trajectory -->
+    <section class="surface mt-4 rounded-xl p-5 sm:p-6">
+      <div class="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <CardTitle class="text-base font-extrabold">{{ t("chartTitle") }}</CardTitle>
-          <CardDescription v-if="!compact" class="mt-1 max-w-3xl text-xs leading-relaxed">{{ t("chartDesc") }}</CardDescription>
+          <h2 class="section-title">{{ t("chartTitle") }}</h2>
+          <p v-if="!compact" class="section-desc mt-1 max-w-2xl">{{ t("chartDesc") }}</p>
         </div>
         <PanelFilter v-if="dual" v-model:value="panel" />
-      </CardHeader>
-      <CardContent class="pt-2">
-        <ScoreChart :panel="panel" />
-      </CardContent>
-    </Card>
+      </div>
+      <div class="mt-4"><ScoreChart :panel="panel" /></div>
+    </section>
 
-    <!-- Dumbbell + judge cards -->
-    <div class="mt-4 grid gap-4" :class="compact ? '' : 'xl:grid-cols-2'">
-      <Card class="surface rounded-2xl border-0 ring-0">
-        <CardHeader class="pb-2">
-          <CardTitle class="flex items-center gap-2 text-base font-extrabold">
-            <Gauge class="size-4.5 text-primary" />
-            {{ t("dumbbellTitle") }}
-          </CardTitle>
-          <CardDescription v-if="!compact" class="text-xs">{{ t("dumbbellSub", { first: first ? roundName(first.round, first.role) : "—", last: last ? roundName(last.round, last.role) : "—" }) }}</CardDescription>
-        </CardHeader>
-        <CardContent><DumbbellChart :panel="panel" /></CardContent>
-      </Card>
+    <!-- Indicators + judges -->
+    <div class="mt-4 grid gap-4" :class="compact ? '' : 'xl:grid-cols-[1.25fr_.75fr]'">
+      <section class="surface rounded-xl p-5 sm:p-6">
+        <h2 class="section-title">{{ t("dumbbellTitle") }}</h2>
+        <p v-if="!compact" class="section-desc mt-1">{{ t("dumbbellSub", { first: first ? roundName(first.round, first.role) : "—", last: last ? roundName(last.round, last.role) : "—" }) }}</p>
+        <div class="mt-4"><DumbbellChart :panel="panel" /></div>
+      </section>
 
-      <Card v-if="!compact" class="surface rounded-2xl border-0 ring-0">
-        <CardHeader class="pb-2">
-          <CardTitle class="flex items-center gap-2 text-base font-extrabold">
-            <Layers class="size-4.5 text-primary" />
-            {{ t("judgesTitle") }}
-          </CardTitle>
-          <CardDescription class="text-xs">{{ t("judgesSub") }}</CardDescription>
-        </CardHeader>
-        <CardContent><JudgeSeatCards :panel="panel" /></CardContent>
-      </Card>
+      <section v-if="!compact" class="surface rounded-xl p-5 sm:p-6">
+        <h2 class="section-title">{{ t("judgesTitle") }}</h2>
+        <p class="section-desc mt-1">{{ t("judgesSub") }}</p>
+        <div class="mt-4"><JudgeSeatCards :panel="panel" /></div>
+      </section>
     </div>
 
-    <!-- Target + quick facts -->
-    <div class="mt-4 grid gap-4" :class="compact ? '' : 'xl:grid-cols-[1.3fr_.7fr]'">
-      <Card class="surface rounded-2xl border-0 ring-0">
-        <CardHeader class="pb-3">
-          <CardTitle class="flex items-center gap-2 text-base font-extrabold">
-            <Target class="size-4.5 text-primary" />
-            {{ t("targetTitle") }}
-          </CardTitle>
-          <CardDescription v-if="!compact" class="text-xs">
-            {{ t("targetSub", { target: fmt(data.meta.target), floor: fmt(data.meta.floor), rule: targetRuleLabel(data) }) }}
-          </CardDescription>
-        </CardHeader>
-        <CardContent><TargetChecklist /></CardContent>
-      </Card>
+    <!-- Target + report facts -->
+    <div class="mt-4 grid gap-4" :class="compact ? '' : 'xl:grid-cols-[1.35fr_.65fr]'">
+      <section class="surface rounded-xl p-5 sm:p-6">
+        <h2 class="section-title">{{ t("targetTitle") }}</h2>
+        <p v-if="!compact" class="section-desc mt-1">
+          {{ t("targetSub", { target: fmt(data.meta.target), floor: fmt(data.meta.floor), rule: targetRuleLabel(data) }) }}
+        </p>
+        <div class="mt-4"><TargetChecklist /></div>
+      </section>
 
-      <Card v-if="!compact" class="surface rounded-2xl border-0 ring-0">
-        <CardHeader class="pb-3">
-          <CardTitle class="flex items-center gap-2 text-base font-extrabold">
-            <Activity class="size-4.5 text-primary" />
-            {{ t("quickFactsTitle") }}
-          </CardTitle>
-        </CardHeader>
-        <CardContent class="flex flex-col gap-5">
+      <section v-if="!compact" class="surface rounded-xl p-5 sm:p-6">
+        <h2 class="section-title">{{ t("quickFactsTitle") }}</h2>
+        <div class="mt-4 flex flex-col gap-4">
           <div>
-            <p class="text-xs font-semibold text-muted-foreground">{{ t("firstToLast") }}</p>
+            <p class="text-[11.5px] font-semibold text-muted-foreground">{{ t("firstToLast") }}</p>
             <div class="mt-1.5 flex items-baseline gap-2" dir="ltr">
-              <span class="num text-xl font-bold text-muted-foreground">{{ fmt(firstHeadline) }}</span>
-              <span class="text-muted-foreground/40">→</span>
-              <span class="num text-[32px] font-extrabold leading-none text-primary">{{ fmt(lastHeadline) }}</span>
-              <span v-if="delta !== null" class="num text-xs font-bold" :class="delta > 0 ? 'text-[var(--good)]' : delta < 0 ? 'text-[var(--bad)]' : 'text-muted-foreground'">
+              <span class="num text-lg font-semibold text-muted-foreground">{{ fmt(firstHeadline) }}</span>
+              <span class="text-muted-foreground">→</span>
+              <span class="num text-[28px] font-bold leading-none text-foreground">{{ fmt(lastHeadline) }}</span>
+              <span v-if="delta !== null" class="num text-xs font-semibold" :class="delta > 0 ? 'text-[var(--good)]' : delta < 0 ? 'text-[var(--bad)]' : 'text-muted-foreground'">
                 {{ delta > 0 ? "+" : "" }}{{ fmt(delta) }}
               </span>
             </div>
           </div>
-          <div v-if="facts.length" class="flex flex-col gap-3 border-t border-dashed border-border/70 pt-4">
-            <div v-for="f in facts" :key="f.label" class="flex items-center justify-between gap-3">
+          <div v-if="facts.length" class="flex flex-col border-t border-border pt-2">
+            <div v-for="f in facts" :key="f.label" class="flex items-center justify-between gap-3 py-1.5">
               <span class="text-xs text-muted-foreground">{{ f.label }}</span>
-              <span class="num text-base font-extrabold" :class="f.primary ? 'text-primary' : 'text-foreground'" dir="ltr">{{ f.value }}</span>
+              <span class="num text-sm font-bold" :class="f.primary ? 'text-foreground' : 'text-foreground'" dir="ltr">{{ f.value }}</span>
             </div>
           </div>
-          <div class="flex flex-wrap items-center gap-2 border-t border-dashed border-border/70 pt-4 text-xs">
+          <div class="flex flex-wrap items-center gap-1.5 border-t border-border pt-3 text-xs">
             <template v-if="summaryFacts.hasCandidates">
-              <span class="rounded-full px-2.5 py-1 font-bold tone-good">{{ t("keptRoundsLabel") }}: {{ summaryFacts.kept }}</span>
-              <span class="rounded-full px-2.5 py-1 font-bold tone-bad">{{ t("revertedRoundsLabel") }}: {{ summaryFacts.reverted }}</span>
+              <span class="rounded-md px-2 py-0.5 font-semibold tone-good">{{ t("keptRoundsLabel") }}: {{ summaryFacts.kept }}</span>
+              <span class="rounded-md px-2 py-0.5 font-semibold tone-bad">{{ t("revertedRoundsLabel") }}: {{ summaryFacts.reverted }}</span>
             </template>
             <span v-else class="text-muted-foreground">{{ t("noRoundsYet") }}</span>
           </div>
-          <div class="flex items-center justify-between gap-3 border-t border-dashed border-border/70 pt-4 text-xs">
+          <div class="flex items-center justify-between gap-3 border-t border-border pt-3 text-xs">
             <span class="text-muted-foreground">{{ t("targetRuleTitle") }}</span>
-            <span class="font-bold text-foreground">{{ targetRuleLabel(data) }}</span>
+            <span class="font-semibold text-foreground">{{ targetRuleLabel(data) }}</span>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </section>
     </div>
 
-    <!-- Neutral quality review summary -->
-    <Card v-if="qualitySummary && !compact" class="surface mt-4 rounded-2xl border-0 ring-0">
-      <CardHeader class="pb-3">
-        <CardTitle class="text-base font-extrabold">{{ t("overviewQualityTitle") }}</CardTitle>
-        <CardDescription class="text-xs">{{ roundName(qualitySummary.round.round, qualitySummary.round.role) }}</CardDescription>
-      </CardHeader>
-      <CardContent class="grid gap-3 sm:grid-cols-3">
-        <div class="rounded-xl border border-border/70 bg-muted/20 p-4">
-          <p class="text-xs font-semibold text-muted-foreground">{{ t("overviewQualityCritique") }}</p>
-          <p class="num mt-1 text-2xl font-extrabold text-foreground" dir="ltr">{{ qualitySummary.gate.critique.score }}<span class="text-sm font-bold text-muted-foreground"> / {{ qualitySummary.gate.critique.maxScore }}</span></p>
+    <!-- Quality review summary -->
+    <section v-if="qualitySummary && !compact" class="surface mt-4 rounded-xl p-5 sm:p-6">
+      <h2 class="section-title">{{ t("overviewQualityTitle") }}</h2>
+      <p class="section-desc mt-1">{{ roundName(qualitySummary.round.round, qualitySummary.round.role) }}</p>
+      <div class="mt-4">
+        <div class="grid gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-3">
+          <div class="bg-card p-4">
+            <p class="text-[11.5px] font-semibold text-muted-foreground">{{ t("overviewQualityCritique") }}</p>
+            <p class="num mt-1.5 text-xl font-bold text-foreground" dir="ltr">{{ qualitySummary.gate.critique.score }}<span class="text-xs font-medium text-muted-foreground"> / {{ qualitySummary.gate.critique.maxScore }}</span></p>
+          </div>
+          <div class="bg-card p-4">
+            <p class="text-[11.5px] font-semibold text-muted-foreground">{{ t("overviewQualityAudit") }}</p>
+            <p class="num mt-1.5 text-xl font-bold text-foreground" dir="ltr">{{ qualitySummary.gate.audit.score }}<span class="text-xs font-medium text-muted-foreground"> / {{ qualitySummary.gate.audit.maxScore }}</span></p>
+          </div>
+          <div class="bg-card p-4">
+            <p class="text-[11.5px] font-semibold text-muted-foreground">{{ t("overviewQualityGate") }}</p>
+            <p class="mt-2">
+              <span class="inline-flex items-center rounded-md px-2 py-0.5 text-[11.5px] font-semibold" :class="qualitySummary.open ? 'tone-bad' : 'tone-good'">
+                {{ qualitySummary.open ? t("qualityGateOpen", { n: qualitySummary.open }) : t("overviewQualityClear") }}
+              </span>
+            </p>
+          </div>
         </div>
-        <div class="rounded-xl border border-border/70 bg-muted/20 p-4">
-          <p class="text-xs font-semibold text-muted-foreground">{{ t("overviewQualityAudit") }}</p>
-          <p class="num mt-1 text-2xl font-extrabold text-foreground" dir="ltr">{{ qualitySummary.gate.audit.score }}<span class="text-sm font-bold text-muted-foreground"> / {{ qualitySummary.gate.audit.maxScore }}</span></p>
-        </div>
-        <div class="rounded-xl border border-border/70 bg-muted/20 p-4">
-          <p class="text-xs font-semibold text-muted-foreground">{{ t("overviewQualityGate") }}</p>
-          <p class="mt-2">
-            <span class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-bold" :class="qualitySummary.open ? 'tone-bad' : 'tone-good'">
-              {{ qualitySummary.open ? t("qualityGateOpen", { n: qualitySummary.open }) : t("overviewQualityClear") }}
-            </span>
-          </p>
-        </div>
-      </CardContent>
-    </Card>
+      </div>
+    </section>
 
-    <!-- UISet heatmap -->
-    <Card v-if="!compact" class="surface mt-4 rounded-2xl border-0 ring-0">
-      <CardContent class="pt-5">
+    <!-- Seat × indicator heatmap -->
+    <section v-if="!compact" class="surface mt-4 rounded-xl p-5 sm:p-6">
         <UISetHeatmap
           v-if="heatmap"
           :rows="heatmap.rows"
@@ -468,31 +460,24 @@ const prettyGenerated = computed(() => {
           :measure="t('heatmapMeasure')"
           :format="(n: number) => fmt(n)"
         />
-        <div v-else class="rounded-xl border border-dashed border-border p-7 text-center text-sm text-muted-foreground">{{ t("heatmapEmpty") }}</div>
-      </CardContent>
-    </Card>
+        <div v-else class="rounded-lg border border-border p-7 text-center text-sm text-muted-foreground">{{ t("heatmapEmpty") }}</div>
+    </section>
 
     <!-- Quick mode: average per independent skill -->
-    <Card v-if="quickSkillStats.length && !compact" class="surface mt-4 rounded-2xl border-0 ring-0">
-      <CardHeader class="pb-3">
-        <CardTitle class="text-base font-extrabold">{{ t("quickSkillAverageTitle") }}</CardTitle>
-        <CardDescription class="text-xs">
-          {{ t("quickSkillAverageSub", { round: roundName(last?.round ?? "", last?.role) }) }}
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
+    <section v-if="quickSkillStats.length && !compact" class="surface mt-4 rounded-xl p-5 sm:p-6">
+      <h2 class="section-title">{{ t("quickSkillAverageTitle") }}</h2>
+      <p class="section-desc mt-1">
+        {{ t("quickSkillAverageSub", { round: roundName(last?.round ?? "", last?.role) }) }}
+      </p>
+      <div class="mt-4">
         <div class="flex flex-wrap gap-2">
-          <span
-            v-for="s in quickSkillStats"
-            :key="s.skill"
-            class="inline-flex items-center gap-2 rounded-xl border border-border bg-muted/25 px-3 py-2 text-xs"
-          >
-            <span class="font-mono font-bold text-foreground" dir="ltr">{{ s.skill }}</span>
-            <span class="num rounded-lg px-1.5 py-0.5 font-extrabold" :class="s.avg >= 8 ? 'tone-good' : s.avg < 6 ? 'tone-bad' : 'tone-brand'">{{ fmt(s.avg) }}</span>
+          <span v-for="s in quickSkillStats" :key="s.skill" class="inline-flex items-center gap-2 rounded-md border border-border bg-muted px-2.5 py-1.5 text-xs">
+            <span class="font-mono font-semibold text-foreground" dir="ltr">{{ s.skill }}</span>
+            <span class="num rounded px-1.5 py-0.5 font-bold" :class="s.avg >= 8 ? 'tone-good' : s.avg < 6 ? 'tone-bad' : 'tone-brand'">{{ fmt(s.avg) }}</span>
             <span class="num text-muted-foreground" dir="ltr">×{{ s.count }}</span>
           </span>
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   </div>
 </template>
