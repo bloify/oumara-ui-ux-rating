@@ -95,8 +95,9 @@
       "kind": "skill",
       "label": "Arabic, RTL & Copy",
       "connector": "subagent",
-      "skills": ["arabic-ui", "rtl-ui", "dualkit-type-pairing", "ux-writing"],
-      "owns": ["copy_rtl"]
+      "skills": ["arabic-ui", "rtl-ui", "dualkit-rtl-layout", "dualkit-type-pairing", "ux-writing"],
+      "owns": ["copy_rtl"],
+      "notes": "راجع RTL في كل العناصر مش النصوص بس (هيكل/تنقل/فورمز/جداول/طبقات/شارتات/سلايدر/أيقونات اتجاهية/bidi) — references/rtl-audit.md"
     },
     {
       "id": "skill-access",

@@ -1,5 +1,13 @@
 # oumara-ui-ux-rating changelog
 
+## 4.0.1 — 2026-12-22
+- **مراجعة RTL في كل العناصر — إلزامية على مؤشر `copy_rtl`:**
+  - مرجع جديد `references/rtl-audit.md`: قائمة فحص 12 مجموعة عناصر (الهيكل/السايدبار/الهيدر، التنقل والـ tabs، الأزرار والأيقونات الاتجاهية، الفورمز بكل أنواعها، الجداول والقوائم، الطبقات وتموضعها، الشارتات، العناصر التفاعلية والكيبورد، المحتوى المختلط bidi، الكود وlogical CSS، الحالات والمقاسات والثيمات، الوصولية المرتبطة بالاتجاه) + شكل الدليل المطلوب وخطوات الـ workers.
+  - `references/rubric.md` §8 و`references/arabic-egyptian.md` §4: فحص RTL لكل العناصر مش النصوص والأزرار بس، تسجيل pass/fail/na لكل مجموعة بدليل، و`gaps` لأي مجموعة بدون دليل، وanchors محدثة.
+  - قوالب الحكام (`judge-score-skill`, `judge-score-image`, `judge-super-image`, `judge-quick-skill`, `judge-overall`) و`brief-template.md`: تعليمات صريحة بفحص RTL في كل العناصر.
+  - `references/capture-matrix.md`: صور RTL للـ overlays والعناصر التفاعلية المفتوحة إلزامية (مش الشاشة الافتراضية بس).
+  - `references/impeccable-gate.md` و`fix-routing.md` و`SKILL.md` و`scripts/council.mjs` (توجيه قبول `fixbrief`) ومثال الإعداد: تحديث وصف `copy_rtl` ومسار الإصلاح/التحقق.
+
 ## 4.0.0 — 2026-12-22
 - **Council OS (أنظمة v4.0) — additive فوق Rubric 3.0** مع الحفاظ على Zero dependencies وتوافق كامل مع مجالس 3.x:
   - **Task runner:** أوامر `tasks` و`submit` بطابور مهام ثابت الـ IDs وتحقق schema فوري وكتابة `outputPath` + retry بنفس الحالة (exit 2 للأخطاء القابلة للتصحيح).

@@ -2,11 +2,13 @@
 
 # OUMARA: UI & UX Rating
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-ff7a1a.svg)](LICENSE) [![Version 4.0.0](https://img.shields.io/badge/Version-4.0.0-ff7a1a.svg)](CHANGELOG.md) [![Node 18+](https://img.shields.io/badge/Node-18%2B-34d399.svg)](https://nodejs.org) [![Agent Skill](https://img.shields.io/badge/Agent-Skill-ff7a1a.svg)](#install) [![Arabic First](https://img.shields.io/badge/Arabic-RTL-0ea5e9.svg)](#arabic)
+[![License: MIT](https://img.shields.io/badge/License-MIT-ff7a1a.svg)](LICENSE) [![Version 4.0.1](https://img.shields.io/badge/Version-4.0.1-ff7a1a.svg)](CHANGELOG.md) [![Node 18+](https://img.shields.io/badge/Node-18%2B-34d399.svg)](https://nodejs.org) [![Agent Skill](https://img.shields.io/badge/Agent-Skill-ff7a1a.svg)](#install) [![Arabic First](https://img.shields.io/badge/Arabic-RTL-0ea5e9.svg)](#arabic)
 
 مهارة للـ AI coding agents (زي Claude Code وOpenCode وCodex وأي agent بيقرأ `SKILL.md`) بتقيّم واجهة منتجك وتحسّنها **بجولات عمياء موثوقة**: لجنة حكام جداد ومستقلين كل جولة بيقيّموا الصور والكود، والإيجنت بيصلّح اللي لقوه، والتغيير ما بيتقبلش غير لو الأغلبية فضّلته ومفيش حاجة رجعت لورا أكتر من هامش الضوضاء. في الآخر بتاخد **تقرير تفاعلي ثنائي اللغة (عربي RTL افتراضي + إنجليزي LTR)** بثيم داكن/فاتح، فيه قبل / في النص / بعد، والدرجات، وملاحظات كل حاكم.
 
-**الإصدار الحالي 4.0.0 (Rubric 3.0 + Council OS):**
+**الإصدار الحالي 4.0.1 (Rubric 3.0 + Council OS):**
+
+- **4.0.1 — RTL في كل العناصر:** مؤشر `copy_rtl` بقى إلزامي عليه فحص اتجاه **كل عنصر** واجهة (الهيكل، التنقل، الفورمز، الجداول، الطبقات، الشارتات، السلايدر والكيبورد، الأيقونات الاتجاهية، bidi، logical CSS، الحالات والمقاسات) مش النصوص بس — القائمة الكاملة في [`references/rtl-audit.md`](references/rtl-audit.md) ومدمجة في [`references/rubric.md`](references/rubric.md) §8 وقوالب الحكام.
 
 - **10 مؤشرات ثابتة:** `overall_look` (الشكل العام) بوزن **×2** بيقيّمه حكام مستقلون بـ `impeccable` فقط بعد اللجنة، + 9 مؤشرات (منهم `layout` المدموج). المتوسط الموزون `(2 × overall_look + مجموع الـ9) ÷ 11`.
 - **مكتبة 518 نمطًا في 31 تصنيفًا و61 مصدرًا** (70 must): الحكام بيسجّلوا `patternGaps`، وأمر `patterns` بيحوّلها لمقترحات تعرضها عليك **جولات Grilling سؤال ورا التاني** — والمعتمد بس يدخل `fixbrief`، مع **أنماط محلية** لنظام تصميم المشروع و`overrides: true` للمكتبة العامة.
@@ -125,7 +127,7 @@
 | 5 | `consistency` | الاتساق وهوية النظام | نفس العناصر بنفس الشكل والسلوك والمكان، الالتزام بالتوكنز، اللمسة النهائية |
 | 6 | `behavior` | السلوك والاستجابة والمتانة | استجابة فورية، انتظار وتحميل، نجاح وفشل واسترجاع، أفعال خطرة و Undo، حركة وانقطاع، فتح/قفل القوائم والطبقات، متانة مع البيانات القصوى |
 | 7 | `affordance` | وضوح الإجراءات والتنقل | هل القابل للضغط شكله كده؟ الإجراء الأساسي والثانوي، الرجوع والإغلاق، وضوح الخطوات + **أماكن وسلوكيات الأنماط المتعارف عليها** |
-| 8 | `copy_rtl` | الكتابة والـ RTL والمحتوى | جودة النص واتساق اللهجة، صحة الاتجاه، مشاكل bidi، الجمع والقواعد، رسائل الحالات |
+| 8 | `copy_rtl` | الكتابة والـ RTL في كل العناصر والمحتوى | جودة النص واتساق اللهجة، **RTL في كل العناصر** (الهيكل، التنقل، الأزرار والأيقونات الاتجاهية، الفورمز، الجداول، الطبقات، الشارتات، السلايدر/الكيبورد، bidi، logical CSS، الحالات والمقاسات)، الجمع والقواعد، رسائل الحالات |
 | 9 | `a11y` | إمكانية الوصول المرئية | تباين، أحجام أهداف اللمس، فوكس واضح، مش معتمد على اللون لوحده |
 | 10 | `responsive` | التجاوب عبر المقاسات | تصرف الشاشة على موبايل وتابلت وويب، مفيش overflow ولا فقدان أولويات |
 
@@ -570,7 +572,7 @@ node scripts/council.mjs ingest .oumara/ui-rating/checkout 00
 | Craft & System | `ui-polish`, `design-tokens`, `ui-ux-pro-max`, `impeccable` | layout (مدموج hierarchy+layout)، typography, color_theme, consistency |
 | Overall Look (كرسي/حكام منفصل) | `impeccable` فقط | `overall_look` (وزن ×2) — بعد الحكام العاديين |
 | Behavior & States | `ux-check`, `ui-ux-active`, `ui-ux-passive`, `motion` | behavior, affordance |
-| Arabic, RTL & Copy | `arabic-ui`, `rtl-ui`, `dualkit-rtl-layout`, `ux-writing` | copy_rtl (وجزء من typography) |
+| Arabic, RTL & Copy | `arabic-ui`, `rtl-ui`, `dualkit-rtl-layout`, `ux-writing` | copy_rtl (وجزء من typography) — **RTL في كل العناصر مش النصوص بس** |
 | Access, Responsive & Robustness | `mobile-native`, `web-design-guidelines`, `allyward`, `break-ui` | a11y, responsive (وجزء من behavior) |
 
 الـ `doctor` بيقول لك أنهي مهارات من دول متثبتة عندك، وتقدر تبدّل المرشحين أو تضيف كراسي حسب الأسطح (جدول، فورم، حوار، شارت…). التفاصيل في [`references/skill-bench.md`](references/skill-bench.md).
@@ -682,7 +684,7 @@ node scripts/selftest.mjs
 7. ابعت PR واشرح فيه إيه اللي اتغير وليه
 
 ```text
-SKILL.md                 الخطوات اللي الإيجنت بيمشي عليها (version 4.0.0)
+SKILL.md                 الخطوات اللي الإيجنت بيمشي عليها (version 4.0.1)
 CHANGELOG.md             سجل الإصدارات (3.0 Rubric، 3.1 migrate + UI SDK، 3.2 مكتبة 518 نمطًا، 4.0 Council OS)
 GLOSSARY.md              مصطلحات المجلس والـ Rubric 3.0 ومكتبة الأنماط وأنظمة v4.0
 references/              rubric (3.0)، ui-pattern-library.json/.md + ui-patterns-top.md (مكتبة 518 نمطًا في 31 تصنيفًا
@@ -691,7 +693,7 @@ references/              rubric (3.0)، ui-pattern-library.json/.md + ui-pattern
                          adr-002-legacy-migration-ui-sdk-patterns.md، adr-003-ui-library-patterns-expansion.md،
                          adr-004-systems-v4.md (قرار Council OS)، systems-v4.md (دليل التشغيل)،
                          similar-skills-lessons.md (دروس من مهارات ومشاريع مشابهة)،
-                         العربي والمصري، التصوير، الأدلة المقاسة،
+                         العربي والمصري، rtl-audit.md (RTL في كل العناصر — قائمة الفحص الإلزامية)، التصوير، الأدلة المقاسة،
                          المهارات، توجيه الإصلاح، مصادر المراجع البصرية، التشغيل، التقارير، أسئلة Grilling
 assets/                  قوالب briefs وprompts الحكام (بما فيهم judge-overall.md) ونموذج config
 scripts/council.mjs      الـ CLI الأساسي (بدون dependencies)
@@ -713,7 +715,7 @@ docs/assets/             hero.svg، rubric-model.svg، round-loop.svg، report-w
 
 OUMARA UI & UX Rating is a zero-dependency agent skill for any `SKILL.md`-capable coding agent (Node 18+). It rates and improves a product's UI/UX in blind, auditable rounds: fresh independent judges score full evidence and code every round, workers fix what they found, and each round is kept or reverted by rule and measured judge noise.
 
-**Rubric 3.0 (10 fixed indicators).** `overall_look` (overall visual quality, weight **×2**) is scored by 1–3 separate fresh Impeccable-only overall judges AFTER the panel judges, seeing full-page shots, code, and the same-round numbers and notes of the other indicators inline. The 9 panel indicators are `layout` (merged hierarchy + layout), `typography`, `color_theme`, `consistency`, `behavior`, `affordance`, `copy_rtl`, `a11y` and `responsive`. Headline = `(2 × overall_look + sum(9)) ÷ 11`. Reaching a target requires the weighted headline ≥ target, every indicator ≥ target − floorOffset, `overall_look` ≥ target itself in `dual`, no active blockers or gaps, a passing behavior check, and a clean P0/P1 Impeccable gate.
+**Rubric 3.0 (10 fixed indicators).** `overall_look` (overall visual quality, weight **×2**) is scored by 1–3 separate fresh Impeccable-only overall judges AFTER the panel judges, seeing full-page shots, code, and the same-round numbers and notes of the other indicators inline. The 9 panel indicators are `layout` (merged hierarchy + layout), `typography`, `color_theme`, `consistency`, `behavior`, `affordance`, `copy_rtl` (copy, bidi, and RTL across **every element** — shell, navigation, forms, tables, overlays, charts, sliders, directional icons, logical CSS, states and viewports — per `references/rtl-audit.md`), `a11y` and `responsive`. Headline = `(2 × overall_look + sum(9)) ÷ 11`. Reaching a target requires the weighted headline ≥ target, every indicator ≥ target − floorOffset, `overall_look` ≥ target itself in `dual`, no active blockers or gaps, a passing behavior check, and a clean P0/P1 Impeccable gate.
 
 **Pattern library and Grilling.** Every skill judge and overall judge receives an isolated UI pattern library of **518 patterns across 31 categories and 61 sources** (70 `must`, 311 `standard`, 137 `optional`), including 37 Vercel UI SDK patterns, 40 AI/agent UI patterns (shadcn AI Elements, agent-ui, Keyframery), 26 interaction behaviors, 22 data-table, 24 data-visualization, 19 advanced-form, 17 advanced-element and 8 onboarding patterns; the reference register lives in [`references/ui-behaviors-libraries.md`](references/ui-behaviors-libraries.md). Judges report missing, misplaced or broken conventions in `patternGaps`; `patterns` turns them into proposals the orchestrator presents one-by-one in Grilling rounds, only user-approved items are injected into the next `fixbrief`, and an Impeccable-only Overall Lead (`fixbrief --role overall-lead`) does a final holistic pass after regular workers.
 

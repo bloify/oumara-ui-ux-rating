@@ -104,7 +104,8 @@
     { "id": "skill-behavior", "kind": "skill", "label": "Behavior & States", "connector": "subagent",
       "skills": ["ux-check", "ui-ux-active", "ui-ux-passive", "motion"], "owns": ["behavior", "affordance"] },
     { "id": "skill-arabic", "kind": "skill", "label": "Arabic, RTL & Copy", "connector": "subagent",
-      "skills": ["arabic-ui", "rtl-ui", "ux-writing"], "owns": ["copy_rtl"] },
+      "skills": ["arabic-ui", "rtl-ui", "dualkit-rtl-layout", "ux-writing"], "owns": ["copy_rtl"],
+      "notes": "راجع RTL في كل العناصر مش النصوص بس (هيكل/تنقل/فورمز/جداول/طبقات/شارتات/سلايدر/أيقونات اتجاهية/bidi) — references/rtl-audit.md" },
     { "id": "skill-access", "kind": "skill", "label": "Access, Responsive & Robustness", "connector": "subagent",
       "skills": ["mobile-native", "web-design-guidelines", "break-ui"], "owns": ["a11y", "responsive"] }
   ]
