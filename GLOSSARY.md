@@ -55,3 +55,17 @@
 - **مقترح نمط (`PG1…`):** `patternGaps` بعد دمجها وترتيبها بالأولوية في `pattern-proposals.json` عن طريق `council.mjs patterns`. حالته `pending` لحد قرار المستخدم (`approve`/`reject`).
 - **جولات Grilling:** كل سؤال للمستخدم جولة frontier واحدة بس، بأداة اختيار native، عربي RTL، بترشيح مناسب وسبب. مقترحات المكتبة تُعرض سؤالًا وراء التاني وتُسجّل فورًا بـ `patterns --approve/--reject`.
 - **الوضع المختصر (report compact mode):** العرض الافتراضي للتقرير (`oumara-report-compact` في `localStorage`) اللي يخفي التفاصيل الثانوية لحد ما المستخدم يبدّل زرار الهيدر للوضع الكامل.
+
+## أنظمة v4.0 (Council OS)
+- **Task runner:** `tasks` بيولّد طابور المهام من حزم الجولة (`score`/`choice`/`skill`/`image`/`compare`/`overall`)، و`submit` بيتحقق من schema المهمة ويكتب الناتج ويسجل الاستهلاك (exit 2 للرد غير الصالح أو تخطي الميزانية).
+- **usage.jsonl / budget:** سجل استهلاك append-only لكل نداء (kind, calls, model, tokens, cost, durationMs) + حدود `config.budget` (calls/workers/tokens/cost/minutes + `pricesPerMTok` + `warnAtPercent`)؛ `budget add` للتسجيل اليدوي؛ النداء اللي يوصل للحد مسموح واللي بعده ممنوع إلا `--allow-over-budget`.
+- **Issue ledger (issues.json):** سجل ملاحظات بأرقام `IS-1…` ومفاتيح fingerprint؛ الحالات: `open` → `resolved` (لما تغيب عن جولة فعالة لاحقة) → `regressed` (لو رجعت)، ويدوي `dismissed` / `accepted-debt` / `in_fix`. الجولات الفعالة = `00` + المحفوظة + المرشحة الحالية المكتملة غير المحسومة.
+- **Evidence coverage (coverage.json):** تغطية `scope.surfaces × scope.viewports × scope.themes × scope.states` + شرائط السلوك؛ `evidence.strict`/`--strict-evidence` بيرفض `prepare` لو التغطية ناقصة.
+- **Visual diff (visual-diff.json):** مقارنة PNG بدون dependencies (8-bit غير متداخل) مع نسبة تغيير + bounding box + شبكة 12×8 للـ heatmap وعتبة `visualDiff.threshold`؛ بيتحسب في `prepare` للجولات المرشحة و`shot-diff` لإعادة الحساب.
+- **Calibration (calibration.json):** إحصائيات موثوقية الحكام (انحياز عن وسيط اللجنة، انحراف مطلق، مدى، ثقة، اتفاق المقارنة العمياء، flags) للعرض والقرار فقط — ممنوعة من حزم الحكام.
+- **Worktrees:** `worktrees --create/--merge/--discard` يدير worktrees وbranches معزولة للـ workers تحت `<council>/worktrees/` باسم `oumara/<slug>/<label>`.
+- **Verify (verify.json):** `verify <dir> <round>` يشغّل أوامر التحقق الفعلية (من `--file`/`--commands`/`config.verify.commands`) ويسجل النتائج؛ فشل `verify.json` الموجود يمنع `target`.
+- **Project memory (memory.json):** ملخص مجالس المشروع في `<projectRoot>/.oumara/ui-rating/memory.json` (ملاحظات متكررة، أنماط معتمدة/مرفوضة، أوضاع، budget)؛ `memory --sync` للتحديث و`compare <a> <b>` للمقارنة.
+- **نمط محلي (patterns.local.json):** أنماط يضيفها المشروع عبر `patterns --add-local`؛ id جديد يضاف للمكتبة، أو id عام موجود مع `overrides: true` يستبدله؛ بتتدمج في `patterns/ui-pattern-library.json` وتتضاف `local-patterns.json` + `relevant.json` جوه الحزم.
+- **Review mode / review@1:** صفحة `/review` في التقرير للمالك: تعديل حالات/ملاحظات الـ issues وقرارات الأنماط محليًا (localStorage `oumara-report-review`)، تصدير JSON واستيراده بـ `patterns --import-review` و`issues --import-review`.
+- **Integrity / atomic / lock:** `integrity <dir>` تدقيق سلامة؛ كل الكتابات atomic (tmp+rename) و`.council.lock` بيمنع أمرين معدّلين على نفس المجلس.

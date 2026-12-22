@@ -3,6 +3,7 @@ import { computed, ref, watch } from "vue"
 import { Gavel, Bot, Sparkles, Quote, Check, X, TriangleAlert, Info, Eye } from "lucide-vue-next"
 import PageHeader from "@/components/PageHeader.vue"
 import PanelFilter from "@/components/PanelFilter.vue"
+import CalibrationPanel from "@/components/CalibrationPanel.vue"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useI18n } from "@/lib/i18n"
 import { compact } from "@/lib/viewMode"
@@ -101,6 +102,8 @@ function onRoundChange(v: unknown) {
         </p>
       </div>
     </div>
+
+    <CalibrationPanel class="mb-4" :compact="compact" />
 
     <div v-if="!seats.length" class="surface rounded-2xl p-10 text-center text-sm text-muted-foreground">{{ t("noJudges") }}</div>
 

@@ -8,6 +8,12 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import {
+  atomicWriteFileSync, withCouncilLock, CouncilLockError,
+  normalizeBudgetConfig, validateBudgetConfig, summarizeBudget, checkBudgetForAddition, normalizeUsageEntry,
+  computeCoverage, buildVisualDiff, computeIssueLedger, issueKey, computeCalibration,
+  validateLocalPatterns, mergePatternLibrary, relevantPatterns, normText, R4, USAGE_KINDS,
+} from './lib/systems.mjs';
 
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const SKILL_DIR = path.resolve(SCRIPT_DIR, '..');
@@ -245,13 +251,11 @@ function readJsonLoose(p) {
 }
 
 function writeJson(p, obj) {
-  fs.mkdirSync(path.dirname(p), { recursive: true });
-  fs.writeFileSync(p, JSON.stringify(obj, null, 2) + '\n', 'utf8');
+  atomicWriteFileSync(p, JSON.stringify(obj, null, 2) + '\n', 'utf8');
 }
 
 function writeText(p, text) {
-  fs.mkdirSync(path.dirname(p), { recursive: true });
-  fs.writeFileSync(p, text, 'utf8');
+  atomicWriteFileSync(p, text, 'utf8');
 }
 
 function sha256File(p) {
@@ -519,6 +523,22 @@ function normalizeConfig(raw) {
       notes: s.notes || '',
     };
   });
+  // v4 systems (all optional — defaults keep v3 behaviour intact)
+  c.budget = normalizeBudgetConfig(c.budget);
+  c.evidence = { strict: !!(c.evidence && typeof c.evidence === 'object' && c.evidence.strict === true) };
+  const rawVerify = c.verify;
+  if (rawVerify !== undefined && rawVerify !== null && (typeof rawVerify !== 'object' || Array.isArray(rawVerify) || (rawVerify.commands !== undefined && (!Array.isArray(rawVerify.commands) || rawVerify.commands.some((x) => typeof x !== 'string' || !x.trim()))))) c._badVerify = true;
+  c.verify = { commands: rawVerify && Array.isArray(rawVerify.commands) ? rawVerify.commands.map((x) => String(x).trim()).filter(Boolean) : [] };
+  const rawCal = c.calibration && typeof c.calibration === 'object' && !Array.isArray(c.calibration) ? c.calibration : {};
+  c.calibration = {
+    biasThreshold: rawCal.biasThreshold === undefined ? 0.5 : Number(rawCal.biasThreshold),
+    deviationThreshold: rawCal.deviationThreshold === undefined ? 0.75 : Number(rawCal.deviationThreshold),
+  };
+  if (!Number.isFinite(c.calibration.biasThreshold) || c.calibration.biasThreshold <= 0 || c.calibration.biasThreshold > 5) c._badCalibration = true;
+  if (!Number.isFinite(c.calibration.deviationThreshold) || c.calibration.deviationThreshold <= 0 || c.calibration.deviationThreshold > 5) c._badCalibration = true;
+  const rawVD = c.visualDiff && typeof c.visualDiff === 'object' && !Array.isArray(c.visualDiff) ? c.visualDiff : {};
+  c.visualDiff = { threshold: rawVD.threshold === undefined ? 0.02 : Number(rawVD.threshold) };
+  if (!Number.isFinite(c.visualDiff.threshold) || c.visualDiff.threshold < 0 || c.visualDiff.threshold > 1) c._badVisualDiff = true;
   return c;
 }
 
@@ -600,6 +620,11 @@ function validateConfig(c) {
     const pools = quickPools(c);
     for (const k of PANEL_CRITERIA_KEYS) if (!(pools[k] || []).length) errs.push(`الوضع السريع: المؤشر "${k}" لازم يكون له مهارة واحدة على الأقل ضمن skill seats النشطة.`);
   }
+  // v4 systems
+  errs.push(...validateBudgetConfig(c));
+  if (c._badVerify) errs.push('verify لازم object فيه commands: array نصوص غير فاضية (أوامر التحقق بعد الإصلاح).');
+  if (c._badCalibration) errs.push('calibration.biasThreshold و deviationThreshold أرقام موجبة (0–5].');
+  if (c._badVisualDiff) errs.push('visualDiff.threshold لازم رقم من 0 لـ 1 (نسبة التغيير المسموحة).');
   return errs;
 }
 
@@ -1511,7 +1536,14 @@ function evaluateTarget({ config, state, dir, round }) {
   const behaviorOk = config.requireBehaviorPass === false || res.behaviorPass === 'pass';
   if (!behaviorOk) res.failures.push(res.behaviorPass === 'missing' ? 'Behavior pass لسه مش متسجل للجولة دي.' : 'Behavior pass نتيجته fail.');
 
-  res.achieved = !!(rulePass && activeBlockers.length === 0 && gateBlockers.length === 0 && (!['skill', 'dual'].includes(config.panel) || gate) && (summary.gaps || []).length === 0 && behaviorOk);
+  // Optional post-fix verification (council.mjs verify <dir> <round> ...): only blocks when it exists and failed.
+  const verifyPath = pj(roundDir(dir, round), 'verify.json');
+  const verifyDoc = exists(verifyPath) ? (() => { try { return readJsonLoose(verifyPath); } catch { return null; } })() : null;
+  res.verify = verifyDoc ? { present: true, status: verifyDoc.status, ranAt: verifyDoc.ranAt || null, commands: (verifyDoc.commands || []).length } : { present: false, status: 'missing' };
+  const verifyOk = !verifyDoc || verifyDoc.status === 'pass';
+  if (!verifyOk) res.failures.push('فحص ما بعد الإصلاح (verify) فشل — صلّح الفشل وأعد الفحص قبل target أو سجّل سبب تجاهله.');
+
+  res.achieved = !!(rulePass && activeBlockers.length === 0 && gateBlockers.length === 0 && (!['skill', 'dual'].includes(config.panel) || gate) && (summary.gaps || []).length === 0 && behaviorOk && verifyOk);
   return res;
 }
 
@@ -1576,7 +1608,7 @@ function cmdInit(pos, flags) {
   ensureDir(dir);
   writeJson(pj(dir, 'config.json'), config);
   const state = {
-    schema: 'oumara-ui-rating/state@1', slug: config.slug, rubricVersion: RUBRIC_VERSION, createdAt: nowIso(), updatedAt: nowIso(),
+    schema: 'oumara-ui-rating/state@1', schemaVersion: 4, slug: config.slug, rubricVersion: RUBRIC_VERSION, createdAt: nowIso(), updatedAt: nowIso(),
     runType: config.runType, panel: config.panel, mode: config.mode || 'deep',
     ...(config.mode === 'quick' ? { quickVariant: config.quickVariant } : {}),
     noise: null, keptRound: null,
@@ -1689,7 +1721,7 @@ function listEvidenceFiles(evidenceDir) {
   return fs.readdirSync(evidenceDir).filter((f) => f !== 'manifest.json' && fs.statSync(pj(evidenceDir, f)).isFile()).sort();
 }
 
-function copyBasePackage({ pkgDir, briefText, rubricText, evDst, copied, dir, rd, inventoryExists, kind }) {
+function copyBasePackage({ pkgDir, briefText, rubricText, evDst, copied, dir, rd, inventoryExists, kind, config = null, keys = null }) {
   const shotsDir = pj(pkgDir, 'shots');
   ensureDir(shotsDir);
   ensureDir(pj(pkgDir, 'out'));
@@ -1704,19 +1736,81 @@ function copyBasePackage({ pkgDir, briefText, rubricText, evDst, copied, dir, rd
     if (exists(mDir)) {
       for (const f of fs.readdirSync(mDir).filter((x) => x.endsWith('.json'))) copyFile(pj(mDir, f), pj(pkgDir, 'measured', f));
     }
-    copyPatternLibrary(pkgDir);
+    copyPatternLibrary(pkgDir, { councilDir: dir, config, keys });
   }
   if (kind === 'skill' || kind === 'choice') copyGateIntoDir(rd, pkgDir);
 }
 
+// ---------------------------------------------------------------------------
+// Pattern library overlay: optional project-level + council-level local patterns
+// (.oumara/ui-rating/patterns.local.json in the project, and <council>/patterns.local.json).
+// Local patterns override global ones with the same id when `overrides: true`.
+// ---------------------------------------------------------------------------
+function readGlobalPatternLibrary() {
+  const p = pj(SKILL_DIR, 'references', 'ui-pattern-library.json');
+  return exists(p) ? readJsonLoose(p) : null;
+}
+
+function rawLocalPatterns(dir, config) {
+  const files = [];
+  if (config && config.project && config.project.root && exists(config.project.root)) files.push(pj(config.project.root, '.oumara', 'ui-rating', 'patterns.local.json'));
+  files.push(pj(dir, 'patterns.local.json'));
+  const byId = new Map();
+  const order = [];
+  for (const f of files) {
+    if (!exists(f)) continue;
+    const raw = readJsonLoose(f);
+    const list = Array.isArray(raw) ? raw : (raw && Array.isArray(raw.patterns) ? raw.patterns : null);
+    if (!list) fail(`${f} لازم يكون array أنماط أو object فيه patterns[]`);
+    for (const p of list) {
+      if (!p || typeof p !== 'object' || !p.id) continue;
+      const id = String(p.id);
+      if (!byId.has(id)) order.push(id);
+      byId.set(id, p);
+    }
+  }
+  return order.map((id) => byId.get(id));
+}
+
+function getLocalPatterns(dir, config) {
+  const raw = rawLocalPatterns(dir, config);
+  if (!raw.length) return [];
+  const glob = readGlobalPatternLibrary();
+  const knownIds = new Set(((glob && glob.patterns) || []).map((p) => p.id));
+  const v = validateLocalPatterns({ patterns: raw }, { knownIds, allowedIndicators: CRITERIA_KEYS });
+  if (!v.ok) fail(`أنماط المشروع المحلية (patterns.local.json) فيها أخطاء:\n- ${v.errors.join('\n- ')}`);
+  return v.patterns;
+}
+
 // Copies the UI pattern library into an isolated skill/overall judge package so judges never
-// need to read outside their package (keeps blind judging + one self-contained prompt).
-function copyPatternLibrary(pkgDir) {
+// need to read outside their package (keeps blind judging + one self-contained prompt). Local
+// project patterns are merged into the copied library; a relevant subset is added per seat.
+function copyPatternLibrary(pkgDir, opts = {}) {
+  const { councilDir = null, config = null, keys = null } = opts;
   const patDir = pj(pkgDir, 'patterns');
   ensureDir(patDir);
-  for (const f of ['ui-pattern-library.json', 'ui-patterns-top.md']) {
-    const src = pj(SKILL_DIR, 'references', f);
-    if (exists(src)) copyFile(src, pj(patDir, f));
+  const glob = readGlobalPatternLibrary();
+  const locals = councilDir ? getLocalPatterns(councilDir, config) : [];
+  let merged = glob;
+  if (glob && locals.length) merged = mergePatternLibrary(glob, locals).library;
+  const libPath = pj(patDir, 'ui-pattern-library.json');
+  if (merged) writeJson(libPath, merged);
+  else {
+    const src = pj(SKILL_DIR, 'references', 'ui-pattern-library.json');
+    if (exists(src)) copyFile(src, libPath);
+  }
+  const topSrc = pj(SKILL_DIR, 'references', 'ui-patterns-top.md');
+  if (exists(topSrc)) copyFile(topSrc, pj(patDir, 'ui-patterns-top.md'));
+  if (locals.length) {
+    writeJson(pj(patDir, 'local-patterns.json'), { schema: 'oumara-ui-rating/local-patterns@1', count: locals.length, ids: locals.map((p) => p.id), patterns: locals });
+  }
+  if (merged) {
+    const rel = keys && keys.length ? relevantPatterns(merged, keys) : (merged.patterns || []);
+    writeJson(pj(patDir, 'relevant.json'), {
+      schema: 'oumara-ui-rating/relevant-patterns@1', keys: keys || [], count: rel.length,
+      note: 'أهم أنماط المؤشرات المملوكة للحاكم (المكتبة الكاملة في ui-pattern-library.json).',
+      patterns: rel,
+    });
   }
 }
 
@@ -2032,7 +2126,7 @@ function prepareOverallPackages({ config, tokenDir, evDst, copied, briefText, ru
     writeText(pj(seatDir, 'rubric.md'), rubricText);
     if (inventoryExists) copyFile(pj(dir, 'inventory.json'), pj(seatDir, 'project-inventory.json'));
     // Pattern library travels inside the isolated overall-judge package (no external reads needed).
-    copyPatternLibrary(seatDir);
+    copyPatternLibrary(seatDir, { councilDir: dir, config, keys: [...CRITERIA_KEYS] });
     packages[seat.id] = { dir: seatDir, output: pj(seatDir, 'out', 'result.json'), task: null, overall: true };
     tasks.push({ seat: seat.id, packageDir: seatDir, output: packages[seat.id].output, model: resolveJudgeModel(config, 'overall', seat) });
   }
@@ -2063,11 +2157,39 @@ function cmdPrepare(pos, flags) {
   const surfIds = new Set(config.scope.surfaces.map((s) => s.id));
   const unknownSurfaces = [...new Set(manifest.items.map((it) => it.surface).filter((s) => s && !surfIds.has(s)))];
   if (unknownSurfaces.length) fail(`manifest فيه surfaces مش موجودة في scope.surfaces بتاع config: ${unknownSurfaces.join('، ')}. ضيفها للنطاق أو صحّح الـ id.`);
+  const coverage = computeCoverage(config, manifest);
+  if ((config.evidence.strict || flags['strict-evidence']) && !coverage.ok) {
+    fail(`تغطية الأدلة ناقصة (${coverage.covered}/${coverage.expected} خلية${coverage.missing.length ? ` — ناقص: ${coverage.missing.slice(0, 8).join('، ')}${coverage.missing.length > 8 ? '…' : ''}` : ''}${coverage.behaviorStrips === 0 ? ' + مفيش شرائط سلوك' : ''}). كمّل التصوير أو استخدم --strict-evidence بعد ما تكمل.`);
+  }
 
   ensureDir(rd);
   const evDst = pj(rd, 'evidence');
   if (exists(evDst)) fs.rmSync(evDst, { recursive: true, force: true });
   const copied = neutralCopyEvidence(srcDir, manifest, evDst);
+  writeJson(pj(rd, 'coverage.json'), coverage);
+
+  // Visual regression vs the last kept round (zero-dependency PNG diff; additive, never blocks prepare).
+  let visualDiff = null;
+  const keptForDiff = state.keptRound || null;
+  if (role === 'candidate' && keptForDiff) {
+    const baseEvDir = pj(roundDir(dir, keptForDiff), 'evidence');
+    if (exists(pj(baseEvDir, 'manifest.json'))) {
+      try {
+        visualDiff = buildVisualDiff({ baseDir: baseEvDir, candDir: evDst, round, baseRound: keptForDiff, threshold: config.visualDiff.threshold });
+        writeJson(pj(rd, 'visual-diff.json'), visualDiff);
+      } catch (e) {
+        visualDiff = { schema: 'oumara-ui-rating/visual-diff@1', round, baseRound: keptForDiff, error: e.message, overallRatio: null, changedFiles: 0, totalFiles: 0, identical: false, files: [] };
+      }
+    }
+  }
+  const prepareExtras = {
+    coverage: { ok: coverage.ok, expected: coverage.expected, covered: coverage.covered, missing: coverage.missing, behaviorStrips: coverage.behaviorStrips, warnings: coverage.warnings },
+    ...(visualDiff ? {
+      visualDiff: visualDiff.error
+        ? { error: visualDiff.error, baseRound: visualDiff.baseRound }
+        : { baseRound: visualDiff.baseRound, overallRatio: visualDiff.overallRatio, changedFiles: visualDiff.changedFiles, totalFiles: visualDiff.totalFiles, identical: visualDiff.identical },
+    } : {}),
+  };
 
   // Blind packages: one isolated directory per seat. No round number, no seat name, no target.
   let token;
@@ -2117,7 +2239,7 @@ function cmdPrepare(pos, flags) {
         // Measured evidence + project inventory exist ONLY in skill-seat packages.
         ensureDir(pj(seatDir, 'measured'));
         if (inventoryExists) copyFile(pj(dir, 'inventory.json'), pj(seatDir, 'project-inventory.json'));
-        copyPatternLibrary(seatDir);
+        copyPatternLibrary(seatDir, { councilDir: dir, config, keys: seat.owns });
       }
       const pkg = { dir: seatDir, output: pj(seatDir, 'out', 'result.json') };
       if (canCompare && seat.kind === 'image' && seat.compare) {
@@ -2176,7 +2298,7 @@ function cmdPrepare(pos, flags) {
     const nSkill = seats.filter((s) => s.kind === 'skill').length;
     const nImage = seats.filter((s) => s.kind === 'image').length;
     console.log(JSON.stringify({
-      ok: true, round, role, mode: 'quick', quickVariant: 'super', roundDir: rd,
+      ok: true, round, role, mode: 'quick', quickVariant: 'super', roundDir: rd, ...prepareExtras,
       superQuickJudges: config.superQuickJudges, superQuickSkills: config.superQuickSkills,
       seats: seats.map((s) => ({ id: s.id, kind: s.kind, label: s.label })),
       scoreTasks, compareTasks: [], compareEmbedded: canCompare && nImage > 0,
@@ -2198,7 +2320,7 @@ function cmdPrepare(pos, flags) {
       const qc = { id: g.suffix, keys: [...g.keys], labelAr: g.labelAr, labelEn: g.labelEn, pool: g.pool, skills: {} };
       if (config.panel === 'skill' || config.panel === 'dual') {
         const pkgDir = pj(tokenDir, 'quick', g.suffix, 'choice');
-        copyBasePackage({ pkgDir, briefText, rubricText, evDst, copied, dir, rd, inventoryExists, kind: 'choice' });
+        copyBasePackage({ pkgDir, briefText, rubricText, evDst, copied, dir, rd, inventoryExists, kind: 'choice', config, keys: g.keys });
         const taskPath = pj(pkgDir, 'task.md');
         writeText(taskPath, renderQuickChoiceTask(g, { pkgDir }));
         qc.choice = { dir: pkgDir, task: taskPath, output: pj(pkgDir, 'out', 'choice.json') };
@@ -2210,7 +2332,7 @@ function cmdPrepare(pos, flags) {
           skills: [], owns: [...g.keys], compare: false, notes: '',
         };
         const pkgDir = pj(tokenDir, 'quick', g.suffix, 'image');
-        copyBasePackage({ pkgDir, briefText, rubricText, evDst, copied, dir, rd, inventoryExists, kind: 'image' });
+        copyBasePackage({ pkgDir, briefText, rubricText, evDst, copied, dir, rd, inventoryExists, kind: 'image', config });
         const taskPath = pj(pkgDir, 'task.md');
         writeText(taskPath, renderScoreTask(seat, { config, seatDir: pkgDir }));
         qc.image = { dir: pkgDir, task: taskPath, output: pj(pkgDir, 'out', 'result.json'), seat };
@@ -2247,7 +2369,7 @@ function cmdPrepare(pos, flags) {
       ? `الوضع السريع (${config.indicatorsPerJudge} مؤشرات لكل حاكم على الـ9 مؤشرات): فيه حكام اختيار لمجموعات المؤشرات (choiceTasks) — كل حاكم مجموعة مستقل يجيب مرة واحدة في الجولة: مهارة واحدة ولا أكتر. بعد ما يخلصوا شغّل expand لتوليد طلبات المهارات المستقلة (skillTasks)، وبعدها شغّل طلبات الصور (scoreTasks) إن وُجدت. ${overallTail}`
       : `الوضع السريع (لجنة صور، ${config.indicatorsPerJudge} مؤشرات لكل حاكم على الـ9 مؤشرات): لكل مجموعة مؤشرات حاكم صور مستقل (scoreTasks). ${overallTail}`;
     console.log(JSON.stringify({
-      ok: true, round, role, mode: 'quick', indicatorsPerJudge: config.indicatorsPerJudge, roundDir: rd,
+      ok: true, round, role, mode: 'quick', indicatorsPerJudge: config.indicatorsPerJudge, roundDir: rd, ...prepareExtras,
       groups: groups.map((g) => ({ id: g.suffix, criteria: g.keys, label: g.labelAr, pool: g.pool })),
       choiceTasks, scoreTasks, compareTasks: [],
       overallSeats: ov.tasks.map((t) => ({ seat: t.seat, model: t.model })), overallPending: true, note,
@@ -2280,7 +2402,7 @@ function cmdPrepare(pos, flags) {
       // Measured evidence + project inventory exist ONLY in skill-seat packages.
       ensureDir(pj(seatDir, 'measured'));
       if (inventoryExists) copyFile(pj(dir, 'inventory.json'), pj(seatDir, 'project-inventory.json'));
-      copyPatternLibrary(seatDir);
+      copyPatternLibrary(seatDir, { councilDir: dir, config, keys: seat.owns });
     }
     const taskPath = pj(seatDir, 'task.md');
     writeText(taskPath, renderScoreTask(seat, { config, seatDir }));
@@ -2340,7 +2462,7 @@ function cmdPrepare(pos, flags) {
   }
 
   console.log(JSON.stringify({
-    ok: true, round, role, roundDir: rd,
+    ok: true, round, role, roundDir: rd, ...prepareExtras,
     scoreTasks,
     compareTasks,
     overallSeats: ov.tasks.map((t) => ({ seat: t.seat, model: t.model })),
@@ -2395,7 +2517,7 @@ function cmdExpand(pos) {
       const safeSkill = skill.replace(/[^a-zA-Z0-9._-]+/g, '_');
       const existing = qc.skills[skill];
       const pkgDir = existing && existing.dir ? existing.dir : pj(tokenDir, 'quick', g.suffix, 'skills', safeSkill);
-      copyBasePackage({ pkgDir, briefText, rubricText, evDst, copied, dir, rd, inventoryExists, kind: 'skill' });
+      copyBasePackage({ pkgDir, briefText, rubricText, evDst, copied, dir, rd, inventoryExists, kind: 'skill', config, keys: g.keys });
       const taskPath = pj(pkgDir, 'task.md');
       writeText(taskPath, renderQuickSkillTask(g, skill, { pkgDir, config }));
       const pkg = {
@@ -3459,7 +3581,7 @@ function buildMigrationBackfillPackage({ dir, config, round, seat, tokenDir }) {
   if (exists(pj(dir, 'inventory.json'))) copyFile(pj(dir, 'inventory.json'), pj(seatDir, 'project-inventory.json'));
   const mDir = pj(rd, 'measured');
   if (exists(mDir)) for (const f of fs.readdirSync(mDir).filter((x) => x.endsWith('.json'))) copyFile(pj(mDir, f), pj(seatDir, 'measured', f));
-  copyPatternLibrary(seatDir);
+  copyPatternLibrary(seatDir, { councilDir: dir, config, keys: [...CRITERIA_KEYS] });
   const gatePath = pj(seatDir, 'impeccable', 'gate.json');
   const critiquePath = pj(seatDir, 'impeccable', 'critique.md');
   if (exists(pj(rd, 'gate', 'gate.json'))) {
@@ -4804,7 +4926,8 @@ function buildFixbriefPrompt({ feedback, criteriaKeys, workerLabel, round, commi
 function patternDecisionKey(p) {
   return `${norm(p.patternId || 'custom')}__${norm(p.title || '')}__${norm(p.where || '')}`;
 }
-function buildPatternProposals(dir, round) {
+function buildPatternProposals(dir, round, opts = {}) {
+  const priorRejected = opts.priorRejected instanceof Set ? opts.priorRejected : new Set();
   const rd = roundDir(dir, round);
   const jd = pj(rd, 'judges');
   const raw = [];
@@ -4845,12 +4968,19 @@ function buildPatternProposals(dir, round) {
   const sevRank = { P1: 0, P2: 1, P3: 2 };
   const proposals = [...merged.values()]
     .sort((a, b) => (sevRank[a.severity] ?? 9) - (sevRank[b.severity] ?? 9) || a.title.localeCompare(b.title, 'ar'))
-    .map((p, i) => ({
-      id: `PG${i + 1}`, ...p,
-      decisionKey: patternDecisionKey(p),
-      recommended: p.severity === 'P1' || ['missing', 'misplaced', 'wrong-behavior'].includes(p.status),
-      whyRecommended: 'مقترح من مكتبة الأنماط لأن ده مكان/سلوك متعارف عليه؛ غيابه أو وضعه الغلط بيأثر على الفهم والاستخدام وبرضه على مؤشر ' + p.indicator + '.',
-    }));
+    .map((p, i) => {
+      const decisionKey = patternDecisionKey(p);
+      const wasRejected = priorRejected.has(decisionKey);
+      return {
+        id: `PG${i + 1}`, ...p,
+        decisionKey,
+        recommended: wasRejected ? false : (p.severity === 'P1' || ['missing', 'misplaced', 'wrong-behavior'].includes(p.status)),
+        ...(wasRejected ? { previouslyRejected: true } : {}),
+        whyRecommended: wasRejected
+          ? 'المقترح ده اترفض في جولة سابقة — مش مرشّح تاني إلا لو المستخدم طلب صراحةً.'
+          : 'مقترح من مكتبة الأنماط لأن ده مكان/سلوك متعارف عليه؛ غيابه أو وضعه الغلط بيأثر على الفهم والاستخدام وبرضه على مؤشر ' + p.indicator + '.',
+      };
+    });
   return proposals;
 }
 function loadPatternState(dir, round) {
@@ -4872,9 +5002,75 @@ function patternDecisionsFor(dir, round) {
 }
 function cmdPatterns(pos, flags) {
   const dir = path.resolve(pos[1] || '');
-  if (!pos[1]) fail('استخدم: council.mjs patterns <councilDir> [round] [--approve PG1,PG2 | --reject PG3] [--note "..."]');
-  const { state } = loadCouncil(dir);
+  if (!pos[1]) fail('استخدم: council.mjs patterns <councilDir> [round] [--approve PG1,PG2 | --reject PG3] [--note "..."] [--add-local <file>] [--import-review <review.json>]');
+  const { config, state } = loadCouncil(dir);
   requireState(state);
+  if (flags['add-local']) {
+    const file = path.resolve(String(flags['add-local']));
+    if (!exists(file)) fail(`ملف الأنماط المحلية مش موجود: ${file}`);
+    let raw;
+    try { raw = readJsonLoose(file); } catch (e) { fail(e.message); }
+    let list = Array.isArray(raw) ? raw : (raw && Array.isArray(raw.patterns) ? raw.patterns : (raw && raw.pattern ? [raw.pattern] : null));
+    if (!list) fail('ملف الأنماط المحلية لازم array أو object فيه patterns[].');
+    if (flags.append) {
+      const byId = new Map(rawLocalPatterns(dir, config).filter((p) => p && p.id).map((p) => [String(p.id), p]));
+      for (const p of list) if (p && p.id) byId.set(String(p.id), p);
+      list = [...byId.values()];
+    }
+    const glob = readGlobalPatternLibrary();
+    const knownIds = new Set(((glob && glob.patterns) || []).map((p) => p.id));
+    const v = validateLocalPatterns({ patterns: list }, { knownIds, allowedIndicators: CRITERIA_KEYS });
+    if (!v.ok) fail('أنماط محلية غير صالحة:\n- ' + v.errors.join('\n- '));
+    const outFile = pj(dir, 'patterns.local.json');
+    writeJson(outFile, { schema: 'oumara-ui-rating/local-patterns@1', updatedAt: nowIso(), patterns: v.patterns });
+    console.log(JSON.stringify({
+      ok: true, file: outFile, count: v.patterns.length,
+      ids: v.patterns.map((p) => p.id),
+      overrides: v.patterns.filter((p) => p.overrides).map((p) => p.id),
+      note: 'الأنماط المحلية هتتقسم مع حزم الحكام الجاية وتغلب المكتبة العامة عند نفس الـ id لو overrides:true. لو الحزم الحالية اتجهزت قبل كده شغّل prepare --force عشان تاخدها.',
+    }, null, 2));
+    return;
+  }
+  if (flags['import-review']) {
+    const file = path.resolve(String(flags['import-review']));
+    if (!exists(file)) fail(`ملف المراجعة مش موجود: ${file}`);
+    const rev = readJsonLoose(file);
+    const rawDecisions = Array.isArray(rev.patternDecisions) ? rev.patternDecisions : [];
+    if (!rawDecisions.length) fail('مفيش patternDecisions في ملف المراجعة.');
+    const byRound = new Map();
+    for (const d of rawDecisions) {
+      if (!d || !['approve', 'reject'].includes(d.decision)) continue;
+      const round = String(d.round || pos[2] || state.keptRound || '00');
+      if (!validRoundId(round)) continue;
+      if (!byRound.has(round)) byRound.set(round, []);
+      byRound.get(round).push(d);
+    }
+    if (!byRound.size) fail('مفيش قرارات أنماط صالحة في ملف المراجعة (approve/reject).');
+    const updated = [];
+    for (const [round, items] of byRound) {
+      const existing = loadPatternState(dir, round);
+      if (!existing || !Array.isArray(existing.proposals) || !existing.proposals.length) fail(`مفيش مقترحات مكتبة أنماط محفوظة للجولة ${round}. شغّل patterns <dir> ${round} الأول.`);
+      const decisions = existing.decisions || {};
+      for (const d of items) {
+        const prop = existing.proposals.find((p) => p.id === d.id)
+          || existing.proposals.find((p) => d.patternId && p.patternId === d.patternId && (!d.title || norm(p.title) === norm(d.title)))
+          || existing.proposals.find((p) => d.patternId && p.patternId === d.patternId && d.decisionKey && p.decisionKey === d.decisionKey);
+        if (!prop) continue;
+        decisions[prop.decisionKey] = {
+          decision: d.decision, note: d.note !== undefined ? String(d.note) : '', decidedAt: nowIso(), id: prop.id, source: 'report-review',
+        };
+        updated.push({ round, id: prop.id, patternId: prop.patternId, title: prop.title, decision: d.decision, note: d.note || '' });
+      }
+      existing.decisions = decisions;
+      existing.updatedAt = nowIso();
+      writeJson(pj(roundDir(dir, round), 'pattern-proposals.json'), existing);
+    }
+    console.log(JSON.stringify({
+      ok: true, imported: updated.length, rounds: [...byRound.keys()], updated,
+      note: updated.length ? 'قرارات المراجعة اتحفظت — شغّل fixbrief عشان المعتمد يدخل البرومت.' : 'مفيش قرارات اتطابقت مع المقترحات المحفوظة.',
+    }, null, 2));
+    return;
+  }
   const round = pos[2] || state.keptRound || '00';
   if (!validRoundId(round)) fail('round غير صالح (مثل 00 أو 01).');
   const rd = roundDir(dir, round);
@@ -4916,12 +5112,22 @@ function cmdPatterns(pos, flags) {
     }, null, 2));
     return;
   }
-  const proposals = buildPatternProposals(dir, round);
+  // Feedback loop: proposals rejected in an earlier round are not recommended again unless asked.
+  const priorRejected = new Set();
+  for (const sr of state.rounds || []) {
+    if (String(sr.round) === String(round)) continue;
+    const ps = loadPatternState(dir, sr.round);
+    if (!ps || !ps.decisions) continue;
+    for (const [k, d] of Object.entries(ps.decisions)) if (d && d.decision === 'reject') priorRejected.add(k);
+  }
+  const proposals = buildPatternProposals(dir, round, { priorRejected });
   const existing = loadPatternState(dir, round);
   const decisions = (existing && existing.decisions) || {};
+  const glob = readGlobalPatternLibrary() || {};
+  const locals = rawLocalPatterns(dir, config);
   const out = {
     schema: 'oumara-ui-rating/pattern-proposals@1', round, generatedAt: nowIso(),
-    library: { file: 'references/ui-pattern-library.json', version: '1.0.0' },
+    library: { file: 'references/ui-pattern-library.json', version: glob.version || '1.0.0', localPatterns: locals.length, localIds: locals.map((p) => p.id) },
     proposals, decisions,
   };
   writeJson(pPath, out);
@@ -4929,10 +5135,12 @@ function cmdPatterns(pos, flags) {
   console.log(JSON.stringify({
     ok: true, round, file: pPath,
     counts: { total: after.proposals.length, approved: after.approved.length, rejected: after.rejected.length, pending: after.pending.length },
+    localPatterns: { count: locals.length, ids: locals.map((p) => p.id) },
     proposals: after.proposals.map((p) => ({
       id: p.id, patternId: p.patternId, title: p.title, status: p.status, severity: p.severity,
       indicator: p.indicator, where: p.where, why: p.why, suggestion: p.suggestion,
       recommended: p.recommended, whyRecommended: p.whyRecommended, decision: p.decision,
+      ...(p.previouslyRejected ? { previouslyRejected: true } : {}),
     })),
     grillingHint: 'اعرض كل مقترح pending على المستخدم في جولة Grilling — سؤال واحد ورا التاني بأداة الاختيار native: «نعمل التعديل ده؟ (موصى به/لا)» مع سبب الترشيح وأثره على الاستخدام والمؤشرات، وبعد كل رد سجّل القرار بـ: council.mjs patterns <dir> <round> --approve PGx --reject PGy --note "سبب المستخدم".',
   }, null, 2));
@@ -4960,7 +5168,36 @@ function cmdFixbrief(pos, flags) {
   const feedback = collectRoundFeedback({ dir, config, state, round });
   feedback.councilDir = dir;
   const patternDecisions = patternDecisionsFor(dir, round);
-  const prompt = buildFixbriefPrompt({ feedback, criteriaKeys, workerLabel, round, commitPolicy: flags['no-commits'] ? 'worktree' : 'commit', role, patternDecisions });
+  let prompt = buildFixbriefPrompt({ feedback, criteriaKeys, workerLabel, round, commitPolicy: flags['no-commits'] ? 'worktree' : 'commit', role, patternDecisions });
+  // v4: issue IDs lifecycle + optional worktree/verify instructions appended without touching the base prompt.
+  let issueBlock = '';
+  let openIssueCount = 0;
+  try {
+    const ledger = computeLedgerForCouncil(dir, config, state);
+    // Pattern proposals have their own approved/pending pipeline; issue tracking here covers blockers/gaps/gate.
+    const openIssues = ledger.items.filter((i) => i.type !== 'pattern' && ['open', 'regressed', 'in_fix'].includes(i.status));
+    openIssueCount = openIssues.length;
+    if (openIssues.length) {
+      issueBlock += '\n## 10) تتبع الملاحظات — Issue IDs\n';
+      issueBlock += 'الملاحظات دي مفتوحة في سجل المجلس (issues.json). لو صلّحت أي واحدة منها، اذكر رقم `IS-…` بتاعها في جدول التسليم عشان التتبع يثبت الإغلاق في الجولة الجاية:\n';
+      for (const i of openIssues.slice(0, 60)) {
+        issueBlock += `- **${i.id}** [${i.type}${i.severity ? ' ' + i.severity : ''}${i.status === 'regressed' ? ' — رجعت تاني' : ''}] ${i.title}${i.criterion ? ` — ${i.criterion}` : ''}${i.patternId && i.patternId !== 'custom' ? ` — pattern: ${i.patternId}` : ''}\n`;
+      }
+      issueBlock += '\n';
+    }
+  } catch { /* issue ledger is additive */ }
+  const activeWts = readWorktrees(dir).entries.filter((w) => w.status === 'active');
+  if (activeWts.length) {
+    issueBlock += '\n## 11) Worktrees شغالة\n';
+    for (const w of activeWts) issueBlock += `- \`${w.label}\`: اعمل جوه \`${w.path}\` على branch \`${w.branch}\` (متعدّلش في المجلد الرئيسي).\n`;
+    issueBlock += '\n';
+  }
+  if (config.verify && Array.isArray(config.verify.commands) && config.verify.commands.length) {
+    issueBlock += '\n## 12) أوامر تحقق إضافية (config.verify)\n';
+    for (const c of config.verify.commands) issueBlock += `- \`${c}\`\n`;
+    issueBlock += 'شغّلها بعد الإصلاح قبل التسليم؛ الأوركسترا هيسجلها بـ `council.mjs verify <dir> ' + round + '`.\n';
+  }
+  if (issueBlock) prompt += issueBlock;
   const fixesDir = pj(dir, 'fixes', `round-${round}`);
   ensureDir(fixesDir);
   const safeLabel = workerLabel.replace(/[^a-zA-Z0-9._-]+/g, '-').replace(/^-+|-+$/g, '') || 'all';
@@ -4979,6 +5216,7 @@ function cmdFixbrief(pos, flags) {
     gateP0P1: feedback.gate ? feedback.gate.findings.filter((f) => ['P0', 'P1'].includes(f.severity)).length : 0,
     measuredIssues: feedback.measured.reduce((n, m) => n + m.checks.filter((c) => !['pass', 'na'].includes(String(c.result || '').toLowerCase())).length + m.measurements.filter((x) => x.pass === false).length, 0),
     gaps: feedback.gaps.length, prevRounds: feedback.prevRounds.length,
+    openIssues: openIssueCount, worktrees: activeWts.length,
   };
   console.log(JSON.stringify({
     ok: true, round, role, worker: workerLabel, criteria: criteriaKeys, promptFile, feedbackFile,
@@ -5066,6 +5304,21 @@ function buildReport(dir) {
     const gate = readGate(rd);
     let gateMarkdown = null;
     if (exists(pj(rd, 'gate', 'critique.md'))) { try { gateMarkdown = readText(pj(rd, 'gate', 'critique.md')).slice(0, 60000); } catch { /* ignore */ } }
+    const safeRead = (p) => { if (!exists(p)) return null; try { return readJsonLoose(p); } catch { return null; } };
+    const coverage = safeRead(pj(rd, 'coverage.json'));
+    const visualDiff = safeRead(pj(rd, 'visual-diff.json'));
+    const verify = safeRead(pj(rd, 'verify.json'));
+    let patternProposals = null;
+    {
+      const ps = loadPatternState(dir, r);
+      if (ps && Array.isArray(ps.proposals)) {
+        const after = patternDecisionsFor(dir, r);
+        patternProposals = {
+          proposals: after.proposals, decisions: ps.decisions || {},
+          counts: { total: after.proposals.length, approved: after.approved.length, rejected: after.rejected.length, pending: after.pending.length },
+        };
+      }
+    }
     roundsData.push({
       round: r, label: roundLabel(r), role: st ? st.role : roundRole(r), kept: r === '00' || !!(st && st.kept),
       decided: r === '00' ? true : !!(st && st.decided), headline: summary.headline,
@@ -5075,10 +5328,25 @@ function buildReport(dir) {
       decision, behavior,
       measured: Object.keys(measured).length ? measured : null,
       gate, gateMarkdown,
+      coverage, visualDiff, verify, patternProposals,
       changes: st && st.changes ? st.changes : (decision ? decision.changes : ''),
       note: st && st.note ? st.note : (decision ? decision.note : ''),
     });
   }
+
+  // -------- v4 systems data --------
+  const issuesLedger = computeLedgerForCouncil(dir, config, state);
+  writeJson(pj(dir, 'issues.json'), issuesLedger);
+  for (const rd of roundsData) {
+    rd.issues = issuesLedger.items.filter((it) => it.rounds.includes(rd.round)).map((it) => it.id);
+  }
+  const calibration = computeCalibration({
+    config,
+    rounds: roundsData.map((r) => ({ round: r.round, summary: r.summary, details: r.details })),
+  });
+  writeJson(pj(dir, 'calibration.json'), calibration);
+  const budgetReport = budgetForCouncil(dir, config);
+  const localPatternsRaw = rawLocalPatterns(dir, config);
 
   // -------- gallery --------
   const reportDir = pj(dir, 'report');
@@ -5147,6 +5415,10 @@ function buildReport(dir) {
     noise: exists(pj(dir, 'noise.json')) ? readJsonLoose(pj(dir, 'noise.json')) : null,
     dismissedBlockers: state.dismissedBlockers || [],
     dismissedGateFindings: state.dismissedGateFindings || [],
+    issues: issuesLedger,
+    calibration,
+    budget: { ...budgetReport, entries: (budgetReport.entries || []).slice(-100) },
+    localPatterns: { count: localPatternsRaw.length, ids: localPatternsRaw.map((p) => String(p.id)) },
   };
   return { data, reportDir, copiedFiles };
 }
@@ -5239,10 +5511,805 @@ function cmdReport(pos, flags) {
     stateNow.updatedAt = nowIso();
     writeJson(statePath, stateNow);
   }
+  try { syncMemory(dir, { write: true }); } catch { /* project memory is best-effort */ }
   console.log(JSON.stringify({
     ok: true, report: reportPath, reportUrl, autoOpen, shouldReopen: autoOpen, engine: 'vue', copiedFiles,
     achieved: data.meta.achieved, keptRound: data.meta.keptRound, rounds: data.rounds.map((r) => r.round),
     gallerySlots: data.gallery.slots.length,
+    systems: { issues: data.issues ? data.issues.summary : null, calibrationWarnings: data.calibration ? data.calibration.warnings.length : null, budget: data.budget ? data.budget.status : null, localPatterns: data.localPatterns ? data.localPatterns.count : 0 },
+  }, null, 2));
+}
+
+// ---------------------------------------------------------------------------
+// v4 systems: task runner, budget ledger, issues, coverage/visual diff,
+// calibration, worktrees, verify, integrity, compare, memory
+// ---------------------------------------------------------------------------
+function usagePath(dir) { return pj(dir, 'usage.jsonl'); }
+function readUsageEntries(dir) {
+  const p = usagePath(dir);
+  if (!exists(p)) return [];
+  const out = [];
+  for (const line of readText(p).split(/\r?\n/)) {
+    const t = line.trim();
+    if (!t) continue;
+    try { const e = JSON.parse(t); if (e && typeof e === 'object') out.push(e); } catch { /* ignore partial line */ }
+  }
+  return out;
+}
+function appendUsage(dir, raw, config) {
+  const entry = normalizeUsageEntry(raw, config);
+  ensureDir(dir);
+  fs.appendFileSync(usagePath(dir), JSON.stringify(entry) + '\n', 'utf8');
+  return entry;
+}
+function budgetBrief(summary) {
+  const { entries, ...rest } = summary;
+  return rest;
+}
+function budgetForCouncil(dir, config) { return summarizeBudget(config, readUsageEntries(dir)); }
+function recordGateUsage(dir, round, config) {
+  const entries = readUsageEntries(dir);
+  const taskId = `gate:${round}`;
+  if (entries.some((e) => e.kind === 'gate' && e.taskId === taskId)) return null;
+  return appendUsage(dir, { kind: 'gate', calls: 3, model: 'gate', round: String(round), taskId, note: 'detect + audit + critique (A/B)' }, config);
+}
+
+function cmdBudget(pos, flags) {
+  const dir = path.resolve(pos[1] || '');
+  if (!pos[1]) fail('استخدم: council.mjs budget <councilDir> [--json]  |  budget <councilDir> add --kind judge --model <m> [--tokens-in N --tokens-out N --cost X --duration-ms N --round R --task ID --note "..."]');
+  const { config, state } = loadCouncil(dir);
+  requireState(state);
+  if (pos[2] === 'add' || flags.add === true) {
+    const kind = flags.kind ? String(flags.kind) : 'judge';
+    if (!USAGE_KINDS.includes(kind)) fail(`--kind لازم واحد من: ${USAGE_KINDS.join(', ')}`);
+    const entry = appendUsage(dir, {
+      kind, calls: flags.calls, model: flags.model || '', round: flags.round || '',
+      taskId: flags.task || flags['task-id'] || '',
+      tokensIn: flags['tokens-in'], tokensOut: flags['tokens-out'],
+      cost: flags.cost !== undefined && flags.cost !== true && flags.cost !== '' ? Number(flags.cost) : null,
+      durationMs: flags['duration-ms'], status: flags.status || 'ok', note: flags.note || '',
+    }, config);
+    const sum = budgetForCouncil(dir, config);
+    console.log(JSON.stringify({
+      ok: true, added: entry, budget: budgetBrief(sum), usageFile: usagePath(dir),
+      note: sum.exhausted ? '⚠ الميزانية خلصت — لازم موافقة المستخدم قبل أي نداء جديد.' : 'اتسجلت في usage.jsonl.',
+    }, null, 2));
+    return;
+  }
+  const sum = budgetForCouncil(dir, config);
+  console.log(JSON.stringify({
+    ok: true, ...sum, usageFile: usagePath(dir),
+    note: sum.configured ? (sum.exhausted ? '⚠ الميزانية خلصت.' : sum.warnings.length ? '⚠ قربت من حد الميزانية.' : 'الميزانية في الحدود.') : 'مفيش budget في config — السجل شغال بس بدون حدود. استخدم budget add لتسجيل الاستهلاك.',
+  }, null, 2));
+}
+
+// ---- task runner ----
+function collectRoundTasks(dir, config, state, round) {
+  const rd = roundDir(dir, round);
+  const metaPath = pj(rd, 'round.json');
+  if (!exists(metaPath)) fail(`الجولة ${round} مش متجهزة. شغّل prepare الأول.`);
+  const meta = readJsonLoose(metaPath);
+  const tasks = [];
+  const add = (t) => {
+    const task = {
+      taskId: t.taskId, kind: t.kind, seat: t.seat || null, label: t.label || t.seat || t.taskId,
+      group: t.group || null, criteria: t.criteria || null, skill: t.skill || null,
+      model: t.model || null, packageDir: t.packageDir || '', taskPath: t.taskPath || '', outputPath: t.outputPath || '',
+      validate: t.validate,
+    };
+    let status = 'pending', errors = [];
+    if (task.outputPath && exists(task.outputPath)) {
+      try {
+        const parsed = readJsonLoose(task.outputPath);
+        const v = task.validate(parsed);
+        if (v && v.ok) status = 'complete';
+        else { status = 'invalid'; errors = (v && v.errors) || ['رد غير صالح']; }
+      } catch (e) { status = 'invalid'; errors = [e.message]; }
+    }
+    tasks.push({ ...task, status, ...(errors.length ? { errors } : {}) });
+  };
+  const overallTask = (seat) => {
+    const pkg = meta.packages && meta.packages[seat.id];
+    if (!pkg || !pkg.task || !pkg.output) return;
+    add({
+      taskId: `overall:${seat.id}`, kind: 'overall', seat: seat.id, label: seat.label,
+      model: resolveJudgeModel(config, 'overall', seat), packageDir: pkg.dir, taskPath: pkg.task, outputPath: pkg.output,
+      validate: (parsed) => validateScoreResult(parsed, seat),
+    });
+  };
+  let waitingOverall = !(meta.overall && meta.overall.generated);
+  if (isSuperQuick(config)) {
+    const seats = activeSeats(config);
+    for (const seat of seats) {
+      const pkg = meta.packages && meta.packages[seat.id];
+      if (!pkg || !pkg.task || !pkg.output) continue;
+      if (seat.kind === 'overall') {
+        add({
+          taskId: `overall:${seat.id}`, kind: 'overall', seat: seat.id, label: seat.label,
+          model: resolveJudgeModel(config, 'overall', seat), packageDir: pkg.dir, taskPath: pkg.task, outputPath: pkg.output,
+          validate: (parsed) => validateScoreResult(parsed, seat),
+        });
+      } else {
+        const needsCompare = !!(pkg.compare && seat.kind === 'image');
+        add({
+          taskId: `score:${seat.id}`, kind: 'score', seat: seat.id, label: seat.label,
+          criteria: seat.owns, model: resolveJudgeModel(config, seat.kind, seat), packageDir: pkg.dir, taskPath: pkg.task, outputPath: pkg.output,
+          validate: seat.kind === 'image' ? (parsed) => validateSuperImageResult(parsed, seat, needsCompare) : (parsed) => validateScoreResult(parsed, seat),
+        });
+      }
+    }
+  } else if (isQuick(config)) {
+    const groupsById = new Map(quickGroupDefs(config).map((g) => [g.suffix, g]));
+    const quick = meta.quick || { groups: {} };
+    for (const [suffix, qc] of Object.entries(quick.groups || {})) {
+      const g = groupsById.get(suffix);
+      if (!g) continue;
+      if (qc.choice && qc.choice.task && qc.choice.output) {
+        add({
+          taskId: `choice:${suffix}`, kind: 'choice', group: suffix, criteria: g.keys, label: `${g.labelAr} — اختيار المهارات`,
+          model: modelRef(config.judgeModel), packageDir: qc.choice.dir, taskPath: qc.choice.task, outputPath: qc.choice.output,
+          validate: (parsed) => validateChoiceResult(parsed, g, qc.pool || g.pool || []),
+        });
+      }
+      for (const [skill, pkg] of Object.entries(qc.skills || {})) {
+        if (!pkg || !pkg.task || !pkg.output) continue;
+        add({
+          taskId: `skill:${suffix}:${skill}`, kind: 'skill', group: suffix, criteria: g.keys, skill, label: `${g.labelAr} — ${skill}`,
+          model: modelRef(config.judgeModel), packageDir: pkg.dir, taskPath: pkg.task, outputPath: pkg.output,
+          validate: (parsed) => validateQuickSkillResult(parsed, g, skill),
+        });
+      }
+      if (qc.image && qc.image.task && qc.image.output) {
+        add({
+          taskId: `image:${suffix}`, kind: 'image', group: suffix, criteria: g.keys, label: `${g.labelAr} — صور`,
+          model: resolveJudgeModel(config, 'image', null), packageDir: qc.image.dir, taskPath: qc.image.task, outputPath: qc.image.output,
+          validate: (parsed) => validateScoreResult(parsed, qc.image.seat),
+        });
+      }
+    }
+    for (const seat of overallSeats(config)) overallTask(seat);
+  } else {
+    for (const seat of regularPanelSeats(config)) {
+      const pkg = meta.packages && meta.packages[seat.id];
+      if (!pkg || !pkg.task || !pkg.output) continue;
+      add({
+        taskId: `score:${seat.id}`, kind: 'score', seat: seat.id, label: seat.label, criteria: seat.owns,
+        model: resolveJudgeModel(config, seat.kind, seat), packageDir: pkg.dir, taskPath: pkg.task, outputPath: pkg.output,
+        validate: (parsed) => validateScoreResult(parsed, seat),
+      });
+      if (pkg.compare && pkg.compare.task && pkg.compare.output) {
+        add({
+          taskId: `compare:${seat.id}`, kind: 'compare', seat: seat.id, label: `${seat.label} — مقارنة عمياء`,
+          model: resolveJudgeModel(config, seat.kind, seat), packageDir: pkg.compare.dir, taskPath: pkg.compare.task, outputPath: pkg.compare.output,
+          validate: (parsed) => validateCompareResult(parsed, seat),
+        });
+      }
+    }
+    for (const seat of overallSeats(config)) overallTask(seat);
+  }
+  return { round, roundDir: rd, meta, tasks, waitingOverall };
+}
+
+function cmdTasks(pos, flags) {
+  const dir = path.resolve(pos[1] || '');
+  if (!pos[1]) fail('استخدم: council.mjs tasks <councilDir> [round] [--json]');
+  const { config, state } = loadCouncil(dir);
+  requireState(state);
+  const round = pos[2] || state.keptRound || '00';
+  if (!validRoundId(round)) fail('round غير صالح (مثل 00 أو 01).');
+  const collected = collectRoundTasks(dir, config, state, round);
+  const pending = collected.tasks.filter((t) => t.status === 'pending' || t.status === 'invalid');
+  const counts = {
+    total: collected.tasks.length,
+    complete: collected.tasks.filter((t) => t.status === 'complete').length,
+    pending: collected.tasks.filter((t) => t.status === 'pending').length,
+    invalid: collected.tasks.filter((t) => t.status === 'invalid').length,
+  };
+  console.log(JSON.stringify({
+    ok: true, round, mode: config.mode || 'deep',
+    waitingOverall: collected.waitingOverall,
+    counts, nextTask: pending[0] || null,
+    budget: budgetBrief(budgetForCouncil(dir, config)),
+    tasks: collected.tasks,
+    note: 'شغّل كل مهمة في جلسة مستقلة ثم سلّم الناتج بـ: council.mjs submit <dir> <round> --task <taskId> --file <result.json> [--tokens-in N --tokens-out N --duration-ms N]. الـ submit بيتحقق من الـ schema ويسجّل الاستهلاك تلقائيًا.',
+  }, null, 2));
+}
+
+function cmdSubmit(pos, flags) {
+  const dir = path.resolve(pos[1] || '');
+  const round = pos[2];
+  if (!pos[1] || !validRoundId(round)) fail('استخدم: council.mjs submit <councilDir> <round> --task <taskId> --file <result.json> [--tokens-in N --tokens-out N --cost X --duration-ms N]');
+  if (!flags.task) fail('محتاج --task <taskId> (شوف tasks <dir> <round>).');
+  if (!flags.file) fail('محتاج --file <result.json>.');
+  const { config, state } = loadCouncil(dir);
+  requireState(state);
+  const collected = collectRoundTasks(dir, config, state, round);
+  const task = collected.tasks.find((t) => t.taskId === String(flags.task));
+  if (!task) fail(`مهمة غير معروفة: ${flags.task}. شوف tasks <dir> ${round}.`);
+  const filePath = path.resolve(String(flags.file));
+  if (!exists(filePath)) fail(`ملف النتيجة مش موجود: ${filePath}`);
+  let parsed;
+  try { parsed = readJsonLoose(filePath); } catch (e) { fail(e.message); }
+  const usageKind = task.kind === 'overall' ? 'overall' : task.kind === 'compare' ? 'compare' : 'judge';
+  const tokensIn = Number(flags['tokens-in'] || 0), tokensOut = Number(flags['tokens-out'] || 0), durationMs = Number(flags['duration-ms'] || 0);
+  const model = flags.model ? String(flags.model) : (task.model || '');
+  const usageRaw = {
+    kind: usageKind, calls: 1, model, round: String(round), taskId: task.taskId,
+    tokensIn, tokensOut, cost: flags.cost !== undefined && flags.cost !== true && flags.cost !== '' ? Number(flags.cost) : null,
+    durationMs, note: flags.note ? String(flags.note) : '',
+  };
+  if (config.budget && !flags['allow-over-budget']) {
+    const chk = checkBudgetForAddition(config, readUsageEntries(dir), usageRaw);
+    if (!chk.ok) {
+      console.log(JSON.stringify({ ok: false, code: 'BUDGET_EXHAUSTED', taskId: task.taskId, message: chk.message, over: chk.over || [], budget: budgetBrief(budgetForCouncil(dir, config)) }, null, 2));
+      process.exitCode = 2;
+      return;
+    }
+  }
+  let v;
+  try { v = task.validate(parsed); } catch (e) { v = { ok: false, errors: [e.message] }; }
+  if (!v || !v.ok) {
+    const entry = appendUsage(dir, { ...usageRaw, status: 'invalid', note: flags.note || `validation failed: ${((v && v.errors) || []).slice(0, 2).join(' | ')}` }, config);
+    console.log(JSON.stringify({
+      ok: false, code: 'VALIDATION_FAILED', taskId: task.taskId, errors: (v && v.errors) || ['رد غير صالح'],
+      attempt: entry, budget: budgetBrief(budgetForCouncil(dir, config)),
+      retry: 'صلّح الرد في جلسة الحاكم نفسه (نفس الحزمة) وسلّمه تاني — الـ attempts كلها مسجلة في usage.jsonl.',
+    }, null, 2));
+    process.exitCode = 2;
+    return;
+  }
+  writeJson(task.outputPath, parsed);
+  const entry = appendUsage(dir, { ...usageRaw, status: 'ok' }, config);
+  const after = collectRoundTasks(dir, config, state, round);
+  const nextTask = after.tasks.find((t) => t.status === 'pending' || t.status === 'invalid') || null;
+  console.log(JSON.stringify({
+    ok: true, taskId: task.taskId, kind: task.kind, status: 'complete', output: task.outputPath,
+    usage: entry, budget: budgetBrief(budgetForCouncil(dir, config)), nextTask,
+    next: nextTask ? 'كمّل المهام الباقية أو اعمل ingest لو خلصت.' : (after.waitingOverall ? 'شغّل overall <dir> <round> لتوليد مهام حكام الشكل العام ثم كمّلها.' : 'كل المهام خلصت — اعمل ingest <dir> <round>.'),
+  }, null, 2));
+}
+
+// ---- issues lifecycle ----
+function manualIssuesPath(dir) { return pj(dir, 'issues-manual.json'); }
+function readManualIssues(dir) {
+  const p = manualIssuesPath(dir);
+  if (!exists(p)) return { schema: 'oumara-ui-rating/issues-manual@1', updatedAt: null, entries: {} };
+  try {
+    const d = readJsonLoose(p);
+    return { schema: 'oumara-ui-rating/issues-manual@1', updatedAt: d.updatedAt || null, entries: d.entries && typeof d.entries === 'object' ? d.entries : {} };
+  } catch { return { schema: 'oumara-ui-rating/issues-manual@1', updatedAt: null, entries: {} }; }
+}
+function writeManualIssues(dir, doc) {
+  doc.schema = 'oumara-ui-rating/issues-manual@1';
+  doc.updatedAt = nowIso();
+  writeJson(manualIssuesPath(dir), doc);
+}
+
+function buildIssueObservations(dir, config, state) {
+  const rounds = [];
+  for (const sr of (state.rounds || [])) {
+    const round = sr.round;
+    if (round === '00b') continue;
+    const summary = readSummary(dir, round);
+    if (!summary || !summary.complete) continue;
+    const rd = roundDir(dir, round);
+    const findings = [];
+    for (const b of summary.blockers || []) {
+      findings.push({ key: issueKey('blocker', b), type: 'blocker', severity: 'blocker', title: b.title || '', criterion: b.criterion || '', seat: b.seat || '', where: b.where || '', why: b.why || '', suggestion: '' });
+    }
+    for (const g of summary.gaps || []) {
+      findings.push({ key: issueKey('gap', { seat: g.seat || '', criterion: g.criterion || '', text: g.text || '' }), type: 'gap', severity: 'gap', title: g.text || '', text: g.text || '', criterion: g.criterion || '', seat: g.seat || '' });
+    }
+    for (const pg of summary.patternGaps || []) {
+      findings.push({
+        key: issueKey('pattern', { patternId: pg.patternId || 'custom', title: pg.title || '' }), type: 'pattern', severity: pg.severity || 'P2',
+        title: pg.title || '', criterion: pg.indicator || '', patternId: pg.patternId || 'custom', seat: pg.seat || '',
+        where: pg.where || '', why: pg.why || '', suggestion: pg.suggestion || '',
+      });
+    }
+    const gate = readGate(rd);
+    if (gate) {
+      for (const f of gateAllFindings(gate)) {
+        if (f.overridden === true) continue;
+        findings.push({
+          key: issueKey('gate', { gateId: f.id }), type: 'gate', severity: f.severity, title: f.what || f.id, gateId: f.id,
+          criterion: '', seat: f.source || '', where: f.where || '', why: f.what || '', suggestion: f.fix || '',
+        });
+      }
+    }
+    const isBaseline = round === '00';
+    const keep = isBaseline || !!sr.kept;
+    const currentCandidate = !isBaseline && sr.role === 'candidate' && !sr.decided && summary.complete;
+    rounds.push({ round, role: sr.role || roundRole(round), effective: keep || currentCandidate, findings });
+  }
+  return rounds;
+}
+
+function computeLedgerForCouncil(dir, config, state) {
+  const manual = readManualIssues(dir).entries || {};
+  return computeIssueLedger({
+    rounds: buildIssueObservations(dir, config, state),
+    dismissedBlockers: state.dismissedBlockers || [],
+    dismissedGateFindings: state.dismissedGateFindings || [],
+    manual,
+  });
+}
+function syncIssuesFile(dir, config, state) {
+  const ledger = computeLedgerForCouncil(dir, config, state);
+  writeJson(pj(dir, 'issues.json'), ledger);
+  return ledger;
+}
+
+function cmdIssues(pos, flags) {
+  const dir = path.resolve(pos[1] || '');
+  if (!pos[1]) fail('استخدم: council.mjs issues <councilDir> [--json] [--set IS-1=accepted-debt --note "…"] [--import-review <review.json>]');
+  const { config, state } = loadCouncil(dir);
+  requireState(state);
+  const manualDoc = readManualIssues(dir);
+  let ledger = computeLedgerForCouncil(dir, config, state);
+  const updated = [];
+  const ALLOWED_MANUAL = ['open', 'in_fix', 'accepted-debt', 'dismissed'];
+  if (flags.set) {
+    for (const part of String(flags.set).split(',').map((x) => x.trim()).filter(Boolean)) {
+      const [id, st] = part.split('=');
+      if (!id || !st) fail('استخدم --set IS-1=accepted-debt (open|in_fix|accepted-debt|dismissed).');
+      if (!ALLOWED_MANUAL.includes(st)) fail(`حالة غير مسموحة "${st}" — استخدم: ${ALLOWED_MANUAL.join(' | ')}.`);
+      const item = ledger.items.find((x) => x.id === id);
+      if (!item) fail(`Issue غير موجود: ${id}`);
+      const prev = manualDoc.entries[item.key] || {};
+      manualDoc.entries[item.key] = {
+        ...prev, status: st,
+        note: flags.note !== undefined ? String(flags.note) : (prev.note || ''),
+        updatedAt: nowIso(),
+      };
+      updated.push({ id: item.id, key: item.key, status: st, title: item.title });
+    }
+    writeManualIssues(dir, manualDoc);
+    ledger = computeLedgerForCouncil(dir, config, state);
+  } else if (flags['import-review']) {
+    const file = path.resolve(String(flags['import-review']));
+    if (!exists(file)) fail(`ملف المراجعة مش موجود: ${file}`);
+    const rev = readJsonLoose(file);
+    const notes = Array.isArray(rev.issueNotes) ? rev.issueNotes : [];
+    const byId = new Map(ledger.items.map((x) => [x.id, x]));
+    for (const n of notes) {
+      const item = n && byId.get(String(n.id));
+      if (!item) continue;
+      const hasStatus = !!(n.status && ALLOWED_MANUAL.includes(n.status));
+      const hasNote = n.note !== undefined;
+      if (!hasStatus && !hasNote) continue;
+      const prev = manualDoc.entries[item.key] || {};
+      manualDoc.entries[item.key] = {
+        ...prev,
+        ...(hasStatus ? { status: n.status } : {}),
+        ...(hasNote ? { note: String(n.note) } : {}),
+        updatedAt: nowIso(),
+      };
+      updated.push({ id: item.id, status: hasStatus ? n.status : (prev.status || null), note: hasNote ? n.note : prev.note });
+    }
+    writeManualIssues(dir, manualDoc);
+    ledger = computeLedgerForCouncil(dir, config, state);
+  }
+  writeJson(pj(dir, 'issues.json'), ledger);
+  console.log(JSON.stringify({
+    ok: true, ...ledger, manualFile: manualIssuesPath(dir),
+    ...(updated.length ? { updated } : {}),
+    note: ledger.summary.open || ledger.summary.regressed ? 'فيه ملاحظات لسه مفتوحة/راجعة — دخّلها في fixbrief واتأكد إنها اتقفلت.' : 'مفيش ملاحظات مفتوحة.',
+  }, null, 2));
+}
+
+// ---- calibration ----
+function loadCalibrationRounds(dir, config, state) {
+  const rounds = [];
+  for (const sr of (state.rounds || [])) {
+    const round = sr.round;
+    if (round === '00b') continue;
+    const summary = readSummary(dir, round);
+    if (!summary) continue;
+    const rd = roundDir(dir, round);
+    const details = {};
+    const jd = pj(rd, 'judges');
+    if (exists(jd)) {
+      for (const f of fs.readdirSync(jd).filter((x) => x.endsWith('.json')).sort()) {
+        const id = f.replace(/\.json$/, '');
+        try {
+          let raw = readJsonLoose(pj(jd, f));
+          if (summary.legacy) raw = normalizeLegacyJudgeDetail(raw, config);
+          details[id] = cleanDetail(raw);
+        } catch { /* skip unreadable */ }
+      }
+    }
+    rounds.push({ round, summary, details });
+  }
+  return rounds;
+}
+function refreshCalibration(dir, config, state) {
+  const cal = computeCalibration({ config, rounds: loadCalibrationRounds(dir, config, state) });
+  writeJson(pj(dir, 'calibration.json'), cal);
+  return cal;
+}
+function cmdCalibration(pos, flags) {
+  const dir = path.resolve(pos[1] || '');
+  if (!pos[1]) fail('استخدم: council.mjs calibration <councilDir> [--json]');
+  const { config, state } = loadCouncil(dir);
+  requireState(state);
+  const cal = refreshCalibration(dir, config, state);
+  console.log(JSON.stringify({
+    ok: true, ...cal, file: pj(dir, 'calibration.json'),
+    note: cal.warnings.length ? '⚠ فيه حكام محتاجين مراجعة/معايرة — التفاصيل في warnings.' : 'الحكام متسقين مع اللجنة في حدود العتبات.',
+    privacy: 'المعايرة للعرض والقرار بس — ممنوع تتضاف الـ calibration أو الانحياز في حزم الحكام.',
+  }, null, 2));
+}
+
+// ---- coverage + shot-diff ----
+function cmdCoverage(pos, flags) {
+  const dir = path.resolve(pos[1] || '');
+  const round = pos[2];
+  if (!pos[1] || !validRoundId(round)) fail('استخدم: council.mjs coverage <councilDir> <round> [--recompute] [--save]');
+  const { config, state } = loadCouncil(dir);
+  requireState(state);
+  const rd = roundDir(dir, round);
+  let cov = null, source = 'stored';
+  if (!flags.recompute && exists(pj(rd, 'coverage.json'))) {
+    try { cov = readJsonLoose(pj(rd, 'coverage.json')); } catch { cov = null; }
+  }
+  if (!cov) {
+    const manPath = pj(rd, 'evidence', 'manifest.json');
+    if (!exists(manPath)) fail(`مفيش evidence manifest للجولة ${round}.`);
+    cov = computeCoverage(config, readJsonLoose(manPath));
+    source = 'computed';
+    if (flags.save || exists(pj(rd, 'round.json'))) writeJson(pj(rd, 'coverage.json'), cov);
+  }
+  console.log(JSON.stringify({
+    ok: true, round, source, ...cov, file: pj(rd, 'coverage.json'),
+    note: cov.ok ? 'تغطية الأدلة كاملة حسب النطاق.' : 'فيه نواقص تغطية — كمّلها قبل التحكيم أو سجّل gaps.',
+  }, null, 2));
+}
+
+function cmdShotDiff(pos, flags) {
+  const dir = path.resolve(pos[1] || '');
+  if (!pos[1]) fail('استخدم: council.mjs shot-diff <councilDir> [round] [--base <round>] [--threshold 0.02] [--no-save]');
+  const { config, state } = loadCouncil(dir);
+  requireState(state);
+  const round = pos[2] || state.keptRound;
+  if (!validRoundId(round)) fail('round غير صالح (مثل 01 أو 02).');
+  let base = flags.base ? String(flags.base) : null;
+  if (base && !/^00b?$|^\d+r?$/.test(base)) fail('--base لازم round صالح (مثل 00 أو 01).');
+  if (!base) {
+    const kept = ['00', ...(state.rounds || []).filter((r) => r.role === 'candidate' && r.kept).map((r) => r.round)].filter((r) => r !== round);
+    base = kept[kept.length - 1] || '00';
+  }
+  if (base === round) fail('مش ممكن تقارن الجولة بنفسها — حدد --base مختلف.');
+  const baseDir = pj(roundDir(dir, base), 'evidence');
+  const candDir = pj(roundDir(dir, round), 'evidence');
+  if (!exists(pj(baseDir, 'manifest.json'))) fail(`مفيش أدلة للجولة الأساس ${base}.`);
+  if (!exists(pj(candDir, 'manifest.json'))) fail(`مفيش أدلة للجولة ${round}.`);
+  const threshold = flags.threshold !== undefined ? Number(flags.threshold) : config.visualDiff.threshold;
+  if (!Number.isFinite(threshold) || threshold < 0 || threshold > 1) fail('--threshold لازم من 0 لـ 1.');
+  const diff = buildVisualDiff({ baseDir, candDir, round, baseRound: base, threshold });
+  const outFile = pj(roundDir(dir, round), 'visual-diff.json');
+  if (!flags['no-save']) writeJson(outFile, diff);
+  console.log(JSON.stringify({
+    ok: true, ...diff, file: flags['no-save'] ? null : outFile,
+    files: diff.files.map(({ grid, ...rest }) => rest),
+    note: diff.identical ? 'مفيش تغيير بصري عن الجولة الأساس.' : `فيه ${diff.changedFiles} ملف متغير — راجع الخريطة في visual-diff.json.`,
+  }, null, 2));
+}
+
+// ---- fix verification (commands) ----
+function tailText(s, n = 4000) {
+  const t = String(s || '');
+  return t.length > n ? t.slice(t.length - n) : t;
+}
+function cmdVerify(pos, flags) {
+  const dir = path.resolve(pos[1] || '');
+  const round = pos[2];
+  if (!pos[1] || !validRoundId(round)) fail('استخدم: council.mjs verify <councilDir> <round> [--file verify.json | --commands "npm test"] [--cwd path] [--timeout ms]');
+  const { config, state } = loadCouncil(dir);
+  requireState(state);
+  let cmds = [];
+  if (flags.file) {
+    const f = path.resolve(String(flags.file));
+    if (!exists(f)) fail(`ملف التحقق مش موجود: ${f}`);
+    const doc = readJsonLoose(f);
+    if (Array.isArray(doc)) cmds = doc;
+    else if (Array.isArray(doc.commands)) cmds = doc.commands;
+    else if (typeof doc.command === 'string') cmds = [doc.command];
+  } else if (flags.commands) {
+    const raw = String(flags.commands);
+    if (raw.trim().startsWith('[')) {
+      try { cmds = JSON.parse(raw); } catch { cmds = [raw]; }
+    } else cmds = [raw];
+  } else if (config.verify && Array.isArray(config.verify.commands) && config.verify.commands.length) {
+    cmds = config.verify.commands.slice();
+  }
+  cmds = (Array.isArray(cmds) ? cmds : []).map((x) => (typeof x === 'string' ? x.trim() : (x && typeof x.command === 'string' ? x.command.trim() : ''))).filter(Boolean);
+  if (!cmds.length) fail('مفيش أوامر تحقق — استخدم --file verify.json أو --commands "…" أو حط verify.commands في config.');
+  const cwd = flags.cwd ? path.resolve(String(flags.cwd)) : (config.project.root && exists(config.project.root) ? config.project.root : path.dirname(dir));
+  if (!exists(cwd)) fail(`cwd مش موجود: ${cwd}`);
+  const timeout = Number(flags.timeout) > 0 ? Number(flags.timeout) : 300000;
+  const results = [];
+  for (const command of cmds) {
+    const started = Date.now();
+    const r = spawnSync(command, { cwd, shell: true, encoding: 'utf8', timeout, maxBuffer: 20 * 1024 * 1024 });
+    const exitCode = typeof r.status === 'number' ? r.status : 1;
+    const ok = exitCode === 0 && !r.error;
+    results.push({
+      command, exitCode, ok, durationMs: Date.now() - started,
+      ...(r.error ? { error: String(r.error.message || r.error) } : {}),
+      stdoutTail: tailText(r.stdout), stderrTail: tailText(r.stderr),
+    });
+  }
+  const status = results.every((r) => r.ok) ? 'pass' : 'fail';
+  const doc = { schema: 'oumara-ui-rating/verify@1', round, ranAt: nowIso(), cwd, timeoutMs: timeout, status, commands: results };
+  const file = pj(roundDir(dir, round), 'verify.json');
+  writeJson(file, doc);
+  console.log(JSON.stringify({
+    ok: true, round, status, file,
+    passed: results.filter((r) => r.ok).length, failed: results.filter((r) => !r.ok).length,
+    commands: results.map(({ command, exitCode, ok, durationMs, error }) => ({ command, exitCode, ok, durationMs, ...(error ? { error } : {}) })),
+    note: status === 'pass' ? 'كل أوامر التحقق نجحت — اتسجلت في verify.json.' : '⚠ فيه أمر فشل — صلّحه وأعد verify قبل target (فشل verify بيمنع achieved).',
+  }, null, 2));
+}
+
+// ---- worktrees (isolated fix transactions) ----
+function worktreesPath(dir) { return pj(dir, 'worktrees.json'); }
+function readWorktrees(dir) {
+  const p = worktreesPath(dir);
+  if (!exists(p)) return { schema: 'oumara-ui-rating/worktrees@1', entries: [] };
+  try { const d = readJsonLoose(p); return { schema: 'oumara-ui-rating/worktrees@1', entries: Array.isArray(d.entries) ? d.entries : [] }; }
+  catch { return { schema: 'oumara-ui-rating/worktrees@1', entries: [] }; }
+}
+function writeWorktrees(dir, doc) { doc.updatedAt = nowIso(); writeJson(worktreesPath(dir), doc); }
+function gitRun(root, args) {
+  return spawnSync('git', ['-C', root, ...args], { encoding: 'utf8', maxBuffer: 10 * 1024 * 1024 });
+}
+function cmdWorktrees(pos, flags) {
+  const dir = path.resolve(pos[1] || '');
+  if (!pos[1]) fail('استخدم: council.mjs worktrees <councilDir> [--list] [--create <label>] [--merge <label>] [--discard <label> --yes]');
+  const { config, state } = loadCouncil(dir);
+  requireState(state);
+  const doc = readWorktrees(dir);
+  const ctx = findGitContext(dir);
+  if (!ctx) fail('المشروع مش git repo — worktrees محتاجة git. كمّل بدونها أو اعمل git init بعد موافقة المستخدم.');
+  const labelArg = flags.create || flags.merge || flags.discard;
+  if (flags.create) {
+    const label = String(flags.create).trim().toLowerCase();
+    if (!/^[a-z0-9][a-z0-9-_]{1,40}$/.test(label)) fail('اسم worktree لازم أحرف صغيرة/أرقام/شرطات (2–41).');
+    if (doc.entries.some((e) => e.label === label && e.status === 'active')) fail(`فيه worktree نشط بالاسم "${label}" — استخدمه أو discard الأول.`);
+    ensureOumaraGitExcluded(dir);
+    ensureDir(pj(dir, 'worktrees'));
+    const wtPath = pj(dir, 'worktrees', label);
+    if (exists(wtPath)) fail(`المسار موجود بالفعل: ${wtPath}`);
+    const branch = `oumara/${config.slug}/${label}`;
+    const base = flags.from ? String(flags.from) : 'HEAD';
+    const r = gitRun(ctx.root, ['worktree', 'add', '-b', branch, wtPath, base]);
+    if (r.status !== 0) fail(`git worktree add فشل:\n${(r.stderr || r.stdout || '').trim()}`);
+    const entry = { label, branch, path: wtPath, base, status: 'active', createdAt: nowIso(), ...(flags.round ? { round: String(flags.round) } : {}) };
+    doc.entries.push(entry);
+    writeWorktrees(dir, doc);
+    console.log(JSON.stringify({
+      ok: true, created: entry, worktreesFile: worktreesPath(dir),
+      hint: `شغّل الـ worker جوه ${wtPath} على branch ${branch}. بعد نجاح verify: worktrees <dir> --merge ${label} (أو --discard ${label} --yes).`,
+    }, null, 2));
+    return;
+  }
+  if (flags.merge) {
+    const label = String(flags.merge).trim().toLowerCase();
+    const entry = doc.entries.find((e) => e.label === label);
+    if (!entry) fail(`مفيش worktree بالاسم "${label}".`);
+    if (entry.status !== 'active') fail(`الـ worktree "${label}" حالته ${entry.status} — مش active.`);
+    const r = gitRun(ctx.root, ['merge', '--no-ff', '-m', `oumara: integrate ${label} (${config.slug})`, entry.branch]);
+    if (r.status !== 0) fail(`git merge فشل — حل التعارضات بنفسك أو ادمج يدويًا:\n${(r.stderr || r.stdout || '').trim()}`);
+    entry.status = 'merged';
+    entry.mergedAt = nowIso();
+    writeWorktrees(dir, doc);
+    const cleanup = flags.cleanup ? gitRun(ctx.root, ['worktree', 'remove', '--force', entry.path]) : null;
+    console.log(JSON.stringify({ ok: true, merged: entry, ...(cleanup ? { cleanupStatus: cleanup.status } : {}) }, null, 2));
+    return;
+  }
+  if (flags.discard) {
+    if (flags.yes !== true) fail('discard محتاج --yes (بيشيل worktree الـ worker وbranch اللي أنشأه الأمر ده).');
+    const label = String(flags.discard).trim().toLowerCase();
+    const entry = doc.entries.find((e) => e.label === label);
+    if (!entry) fail(`مفيش worktree بالاسم "${label}".`);
+    gitRun(ctx.root, ['worktree', 'remove', '--force', entry.path]);
+    gitRun(ctx.root, ['branch', '-D', entry.branch]);
+    entry.status = 'discarded';
+    entry.discardedAt = nowIso();
+    writeWorktrees(dir, doc);
+    console.log(JSON.stringify({ ok: true, discarded: entry }, null, 2));
+    return;
+  }
+  console.log(JSON.stringify({
+    ok: true, gitRoot: ctx.root, worktreesFile: worktreesPath(dir),
+    worktrees: doc.entries,
+    active: doc.entries.filter((e) => e.status === 'active').length,
+    hint: '--create <label> ينشئ worktree+branch معزول للـ worker، --merge يدمجه بعد verify، --discard label --yes يلغيه.',
+  }, null, 2));
+}
+
+// ---- integrity audit ----
+function cmdIntegrity(pos, flags) {
+  const dir = path.resolve(pos[1] || '');
+  if (!pos[1]) fail('استخدم: council.mjs integrity <councilDir> [--json]');
+  const errors = [], warnings = [], checks = {};
+  let config = null, state = null;
+  try { const loaded = loadCouncil(dir); config = loaded.config; state = loaded.state; checks.configValid = true; }
+  catch (e) { errors.push(`config: ${e.message}`); }
+  if (!state) {
+    if (config) errors.push('state.json مش موجود — المجلس مش مهيأ بالكامل.');
+  } else {
+    checks.stateValid = true;
+    if (config) {
+      const stateRounds = state.rounds || [];
+      let evidenceChecked = 0, evidenceMissing = 0, evidenceMismatch = 0;
+      const roundDirs = exists(pj(dir, 'rounds')) ? fs.readdirSync(pj(dir, 'rounds')).filter((x) => x.startsWith('round-')) : [];
+      for (const sr of stateRounds) {
+        const rd = roundDir(dir, sr.round);
+        const metaP = pj(rd, 'round.json');
+        const sumP = pj(rd, 'summary.json');
+        if (!exists(metaP)) {
+          if (sr.complete) errors.push(`round ${sr.round}: state بيقول complete بس round.json مش موجود.`);
+          else warnings.push(`round ${sr.round}: متسجل في state بدون round.json (prepare ناقص؟).`);
+          continue;
+        }
+        if (sr.complete && !exists(sumP)) errors.push(`round ${sr.round}: state بيقول complete بس summary.json مش موجود.`);
+        if (sr.complete && ['skill', 'dual'].includes(config.panel) && !exists(pj(rd, 'gate', 'gate.json'))) warnings.push(`round ${sr.round}: gate.json مش موجود (مطلوب لوضع المهارات قبل ingest).`);
+        let meta = null;
+        try { meta = readJsonLoose(metaP); } catch (e) { errors.push(`round ${sr.round}: round.json تالف — ${e.message}`); }
+        if (meta && Array.isArray(meta.evidenceHashes) && exists(pj(rd, 'evidence'))) {
+          for (const h of meta.evidenceHashes) {
+            const fp = pj(rd, 'evidence', h.file);
+            if (!exists(fp)) { evidenceMissing++; continue; }
+            evidenceChecked++;
+            try { if (sha256File(fp) !== h.sha256) { evidenceMismatch++; errors.push(`round ${sr.round}: evidence/${h.file} hash مش مطابق — الدليل اتغيّر بعد prepare.`); } } catch { /* ignore */ }
+          }
+        }
+      }
+      for (const dn of roundDirs) {
+        const rn = dn.replace(/^round-/, '');
+        if (!stateRounds.some((r) => r.round === rn)) warnings.push(`rounds/${dn} موجود على القرص ومش مسجل في state.rounds.`);
+      }
+      checks.evidence = { checked: evidenceChecked, missing: evidenceMissing, mismatch: evidenceMismatch };
+      checks.rounds = stateRounds.map((r) => ({ round: r.round, complete: !!r.complete, kept: !!r.kept, decided: !!r.decided }));
+      checks.keptRound = state.keptRound || null;
+      try {
+        const ledger = computeLedgerForCouncil(dir, config, state);
+        checks.issues = ledger.summary;
+        if (exists(pj(dir, 'issues.json'))) {
+          try { const stored = readJsonLoose(pj(dir, 'issues.json')); if (JSON.stringify(stored.summary) !== JSON.stringify(ledger.summary)) warnings.push('issues.json مش متزامن مع الـ rounds — شغّل issues <dir> لتحديثه.'); } catch { warnings.push('issues.json تالف.'); }
+        }
+      } catch (e) { warnings.push(`issues: تعذّر الحساب — ${e.message}`); }
+      try {
+        const sum = budgetForCouncil(dir, config);
+        checks.budget = { configured: sum.configured, status: sum.status, used: sum.used, limits: sum.limits };
+        if (sum.exhausted) warnings.push('الميزانية خلصت (budget.exhausted) — ممنوع submit جديد بدون موافقة.');
+      } catch { /* ignore */ }
+      checks.calibration = exists(pj(dir, 'calibration.json')) ? (() => { try { const c = readJsonLoose(pj(dir, 'calibration.json')); return { warnings: (c.warnings || []).length, seats: (c.seats || []).length }; } catch { return null; } })() : null;
+      checks.report = exists(pj(dir, 'report', 'index.html')) ? 'present' : 'missing';
+      if (exists(pj(dir, '.council.lock'))) warnings.push('ملف .council.lock موجود — لو مفيش أمر شغال حاليًا امسحه.');
+      checks.usageEntries = readUsageEntries(dir).length;
+    }
+  }
+  console.log(JSON.stringify({
+    ok: errors.length === 0, council: dir, errors, warnings, checks,
+    note: errors.length ? 'فيه أخطاء سلامة لازم تتصلح.' : 'سلامة المجلس تمام (مفيش كسر في البيانات أو الأدلة).',
+  }, null, 2));
+}
+
+// ---- cross-council compare + project memory ----
+function buildCouncilSnapshot(dir) {
+  const { config, state } = loadCouncil(dir);
+  requireState(state);
+  const lastRound = state.keptRound || '00';
+  const summary = readSummary(dir, lastRound);
+  let target = null;
+  try { target = evaluateTarget({ config, state, dir, round: lastRound }); } catch { target = null; }
+  const ledger = computeLedgerForCouncil(dir, config, state);
+  const approved = [], rejected = [];
+  for (const r of state.rounds || []) {
+    const ps = loadPatternState(dir, r.round);
+    if (!ps || !Array.isArray(ps.proposals)) continue;
+    const after = patternDecisionsFor(dir, r.round);
+    for (const p of after.approved) approved.push({ round: r.round, id: p.id, patternId: p.patternId, title: p.title });
+    for (const p of after.rejected) rejected.push({ round: r.round, id: p.id, patternId: p.patternId, title: p.title });
+  }
+  const gate = readGate(roundDir(dir, lastRound));
+  const calibration = exists(pj(dir, 'calibration.json')) ? readJsonLoose(pj(dir, 'calibration.json')) : null;
+  const budget = budgetBrief(budgetForCouncil(dir, config));
+  const snapshot = {
+    dir, slug: config.slug, title: config.title, mode: config.mode || 'deep', quickVariant: config.quickVariant || null,
+    panel: config.panel, runType: config.runType, keptRound: lastRound,
+    roundsUsed: (state.rounds || []).filter((r) => r.role === 'candidate' && r.decided).length,
+    achieved: !!(target && target.achieved), headline: summary ? summary.headline : null,
+    indicators: Object.fromEntries(Object.entries((summary && summary.indicators) || {}).map(([k, v]) => [k, v.mean])),
+    gate: gate ? { audit: gate.audit && gate.audit.score, critique: gate.critique && gate.critique.score } : null,
+    issues: ledger.summary,
+    patterns: { approved: approved.map((x) => x.patternId), rejected: rejected.map((x) => x.patternId) },
+    budget: { configured: budget.configured, status: budget.status, used: budget.used, limits: budget.limits },
+    calibrationWarnings: calibration ? (calibration.warnings || []).length : null,
+    target: config.target,
+  };
+  return { snapshot, ledger, approved, rejected };
+}
+
+function cmdCompare(pos, flags) {
+  const dirA = path.resolve(pos[1] || ''), dirB = path.resolve(pos[2] || '');
+  if (!pos[1] || !pos[2]) fail('استخدم: council.mjs compare <councilDirA> <councilDirB> — يقارن مجلسين (مثلاً قبل التحسين وبعده أو إصدارين من المنتج).');
+  const a = buildCouncilSnapshot(dirA).snapshot;
+  const b = buildCouncilSnapshot(dirB).snapshot;
+  const keys = [...new Set([...Object.keys(a.indicators || {}), ...Object.keys(b.indicators || {})])];
+  const indicatorDeltas = {};
+  for (const k of keys) {
+    const av = a.indicators[k], bv = b.indicators[k];
+    indicatorDeltas[k] = typeof av === 'number' && typeof bv === 'number' ? R4(bv - av) : null;
+  }
+  console.log(JSON.stringify({
+    ok: true, a, b,
+    delta: {
+      headline: typeof a.headline === 'number' && typeof b.headline === 'number' ? R4(b.headline - a.headline) : null,
+      indicators: indicatorDeltas,
+      roundsUsed: b.roundsUsed - a.roundsUsed,
+      issuesOpen: (b.issues.open + b.issues.regressed) - (a.issues.open + a.issues.regressed),
+      gateAudit: a.gate && b.gate ? b.gate.audit - a.gate.audit : null,
+      gateCritique: a.gate && b.gate ? b.gate.critique - a.gate.critique : null,
+    },
+  }, null, 2));
+}
+
+function memoryFilePath(dir, config) {
+  if (config.project && config.project.root && exists(config.project.root)) return pj(config.project.root, '.oumara', 'ui-rating', 'memory.json');
+  return pj(dir, 'memory.json');
+}
+function recomputeLearned(councils) {
+  const rec = {}, app = {}, rej = {}, modes = {}, panels = {};
+  for (const c of Object.values(councils || {})) {
+    for (const t of c.openIssueTitles || []) rec[t] = (rec[t] || 0) + 1;
+    for (const p of c.approvedPatterns || []) app[p] = (app[p] || 0) + 1;
+    for (const p of c.rejectedPatterns || []) rej[p] = (rej[p] || 0) + 1;
+    if (c.mode) modes[c.mode] = (modes[c.mode] || 0) + 1;
+    if (c.panel) panels[c.panel] = (panels[c.panel] || 0) + 1;
+  }
+  const top = (o, n) => Object.entries(o).sort((x, y) => y[1] - x[1]).slice(0, n).map(([value, count]) => ({ value, count }));
+  return { recurringIssues: top(rec, 12), approvedPatterns: top(app, 20), rejectedPatterns: top(rej, 20), modes, panels };
+}
+function syncMemory(dir, { write = true } = {}) {
+  const { config, state } = loadCouncil(dir);
+  requireState(state);
+  const { snapshot, ledger, approved, rejected } = buildCouncilSnapshot(dir);
+  const file = memoryFilePath(dir, config);
+  let memory = exists(file) ? (() => { try { return readJsonLoose(file); } catch { return null; } })() : null;
+  if (!memory || memory.schema !== 'oumara-ui-rating/memory@1') {
+    memory = { schema: 'oumara-ui-rating/memory@1', updatedAt: nowIso(), projectRoot: config.project.root || '', councils: {}, learned: {} };
+  }
+  memory.councils = memory.councils && typeof memory.councils === 'object' ? memory.councils : {};
+  const entry = {
+    slug: config.slug, title: config.title, dir, updatedAt: nowIso(),
+    mode: config.mode || 'deep', panel: config.panel, runType: config.runType, language: config.language,
+    target: config.target, achieved: snapshot.achieved, headline: snapshot.headline, keptRound: snapshot.keptRound, roundsUsed: snapshot.roundsUsed,
+    issues: snapshot.issues,
+    openIssueTitles: ledger.items.filter((i) => ['open', 'regressed', 'in_fix'].includes(i.status)).map((i) => i.title).slice(0, 20),
+    approvedPatterns: [...new Set(approved.map((x) => x.patternId))],
+    rejectedPatterns: [...new Set(rejected.map((x) => x.patternId))],
+    budget: snapshot.budget, calibrationWarnings: snapshot.calibrationWarnings,
+  };
+  memory.councils[config.slug] = entry;
+  memory.learned = recomputeLearned(memory.councils);
+  memory.updatedAt = nowIso();
+  memory.projectRoot = config.project.root || memory.projectRoot || '';
+  if (write) writeJson(file, memory);
+  return { file, entry, memory };
+}
+function cmdMemory(pos, flags) {
+  const dir = path.resolve(pos[1] || '');
+  if (!pos[1]) fail('استخدم: council.mjs memory <councilDir> [--sync] [--json]');
+  const sync = flags.sync === true || pos[2] === 'sync';
+  const out = syncMemory(dir, { write: sync });
+  console.log(JSON.stringify({
+    ok: true, synced: sync, memoryFile: out.file, entry: out.entry,
+    ...(sync ? { memory: out.memory } : { existing: exists(out.file) ? (() => { try { return readJsonLoose(out.file); } catch { return null; } })() : null }),
+    note: sync ? 'اتحدثت ذاكرة المشروع — استخدمها في الـ intake (تفضيلات/ملاحظات متكررة/أنماط معتمدة) من غير ما تعرضها كأوامر على الحكام.' : 'دي معاينة بدون كتابة — زوّد --sync للتحديث.',
   }, null, 2));
 }
 
@@ -5253,7 +6320,39 @@ const COMMANDS = {
   init: cmdInit, inventory: cmdInventory, prepare: cmdPrepare, expand: cmdExpand, measure: cmdMeasure, gate: cmdGate, progress: cmdProgress, overall: cmdOverall, ingest: cmdIngest, noise: cmdNoise, diff: cmdDiff, decide: cmdDecide,
   migrate: cmdMigrate, behavior: cmdBehavior, dismiss: cmdDismiss, target: cmdTarget, fixbrief: cmdFixbrief, patterns: cmdPatterns, status: cmdStatus, councils: cmdCouncils, reset: cmdReset, doctor: cmdDoctor, report: cmdReport,
   'cleanup-info': cmdCleanupInfo, cleanup: cmdCleanup,
+  // v4 systems
+  tasks: cmdTasks, submit: cmdSubmit, budget: cmdBudget, issues: cmdIssues, coverage: cmdCoverage, 'shot-diff': cmdShotDiff,
+  calibration: cmdCalibration, worktrees: cmdWorktrees, verify: cmdVerify, integrity: cmdIntegrity, compare: cmdCompare, memory: cmdMemory,
 };
+const LOCKED_COMMANDS = new Set(['prepare', 'expand', 'measure', 'gate', 'overall', 'ingest', 'noise', 'decide', 'migrate', 'behavior', 'dismiss', 'target', 'fixbrief', 'patterns', 'reset', 'report', 'cleanup', 'submit', 'coverage', 'shot-diff', 'calibration', 'worktrees', 'verify', 'issues', 'budget', 'memory']);
+function lockDirFor(cmd, pos, flags) {
+  if (!LOCKED_COMMANDS.has(cmd)) return null;
+  const dir = pos[1] ? path.resolve(pos[1]) : null;
+  if (!dir) return null;
+  // Read-only forms skip the lock (budget summary, issues listing, memory preview, coverage without save).
+  if (cmd === 'budget' && !(pos[2] === 'add' || flags.add === true)) return null;
+  if (cmd === 'issues' && !flags.set && !flags['import-review']) return null;
+  if (cmd === 'memory' && !(flags.sync === true || pos[2] === 'sync')) return null;
+  if (cmd === 'coverage' && !flags.save && !flags.recompute) return null;
+  return dir;
+}
+function runPostHooks(cmd, pos, flags) {
+  const dir = pos[1] ? path.resolve(pos[1]) : null;
+  if (!dir || !exists(pj(dir, 'state.json'))) return;
+  try {
+    if (['ingest', 'dismiss', 'decide', 'migrate', 'issues'].includes(cmd)) {
+      const { config, state } = loadCouncil(dir);
+      if (state) {
+        if (cmd === 'ingest') refreshCalibration(dir, config, state);
+        syncIssuesFile(dir, config, state);
+      }
+    }
+    if (cmd === 'gate' && pos[2] && validRoundId(pos[2])) {
+      const { config, state } = loadCouncil(dir);
+      if (state) recordGateUsage(dir, pos[2], config);
+    }
+  } catch { /* post hooks are best-effort and must never mask a successful command */ }
+}
 
 function main() {
   const { pos, flags } = parseArgs(process.argv.slice(2));
@@ -5267,8 +6366,9 @@ function main() {
   councils [projectRoot]                              قراءة فقط: المجالس الموجودة في .oumara/ui-rating (للسؤال: استكمال / إعادة / نسخة جديدة)
   init <dir> --config <file> [--force | --new-copy]  تهيئة مجلس جديد (--force يمسح القديم ويعيد، --new-copy يسيب القديم وينشئ <dir>-2)
   inventory <dir> [--root <projectRoot>]             فحص المشروع (ستاك/راوتس/مكونات/توكنز) → inventory.json
-  prepare <dir> <round> --evidence <dir>             تجهيز حزمة حكام عمياء (00 / 00b / 01 / 01r) — الوضع السريع: choiceTasks + scoreTasks (صور)
-  expand <dir> <round>                               الوضع السريع فقط: تحويل اختيار كل مؤشر (مهارة/أكتر) لطلبات مهارات مستقلة معزولة
+  prepare <dir> <round> --evidence <dir>             تجهيز حزمة حكام عمياء (00 / 00b / 01 / 01r) — سريع standard: choiceTasks + scoreTasks (صور)؛ Super Quick: scoreTasks مباشرة. بيحسب تغطية الأدلة وvisual-diff مقابل آخر جولة محفوظة.
+  overall <dir> <round>                              توليد حزم حكام الشكل العام (بعد الحكام العاديين وقبل ingest) — task.md فيه أرقام وملاحظات الـ9 مؤشرات inline
+  expand <dir> <round>                               الوضع السريع standard فقط: تحويل اختيار كل مؤشر (مهارة/أكتر) لطلبات مهارات مستقلة معزولة
   measure <dir> <round> --kind a11y|behavior --file <json> [--source "…"] [--summary "…"]
                                                       إرفاق أدلة مقاسة آلية بحزمة الحكام (لحكام المهارات)
   gate <dir> <round> --file <gate.json> [--critique-md <md>] [--detect-raw <json>]
@@ -5281,8 +6381,8 @@ function main() {
   behavior <dir> <round> --file <checks.json>        تسجيل Behavior pass
   fixbrief <dir> [round] [--role worker|overall-lead] [--criteria a,b,c] [--worker label] [--out file] [--no-commits]
                                                     توليد worker prompt كامل من الجولة المحقونة (ملاحظات/اقتراحات/أدلة/rubric/بوابة/قياسات/سجل/مهارات/تحقق + إصلاحات مكتبة الأنماط المعتمدة) — ابعته كنص الـ prompt للـ worker/الـ Overall Lead
-  patterns <dir> [round] [--approve PG1,PG2 | --reject PG3] [--note "…"]
-                                                    تجميع patternGaps من الحكام كمقترحات مكتبة أنماط، وعرضها على المستخدم بجولات Grilling وتسجيل قراراته (المعتمد يدخل fixbrief الجولة الجاية)
+  patterns <dir> [round] [--approve PG1,PG2 | --reject PG3] [--note "…"] [--add-local <file>] [--import-review <review.json>]
+                                                    تجميع patternGaps من الحكام كمقترحات مكتبة أنماط، وعرضها على المستخدم بجولات Grilling وتسجيل قراراته (المعتمد يدخل fixbrief الجولة الجاية)، إضافة أنماط محلية/override، واستيراد قرارات تقرير المراجعة
   dismiss <dir> --round R --seat S --criterion C --title "…" --reason "…"
   target <dir> [--round R]                           فحص تحقق الهدف والأرضية والـ blockers
   status <dir>                                       حالة المجلس + stage/next للاستكمال من مكان التوقف بالظبط
@@ -5291,12 +6391,37 @@ function main() {
                                                       --open يعلّم إن التقرير مفتوح (يتفتح/يتعمل reload تلقائياً بعد كل جولة)؛ --no-auto-open يلغي
   cleanup-info <dir>                                 (آخر خطوة) حجم/مكان/عدد الصور والكاش القابل للمسح
   cleanup <dir> --scope temp|evidence|all --yes      مسح الملفات المؤقتة بعد موافقة المستخدم الصريحة فقط
+
+أنظمة v4 (اختيارية — بتشتغل مع أي مجلس):
+  tasks <dir> <round> [--json]                       طابور مهام الحكام (pending/complete/invalid) لكل الأنماط مع الـ taskId والـ model والباكدج
+  submit <dir> <round> --task <taskId> --file <result.json> [--tokens-in N --tokens-out N --cost X --duration-ms N]
+                                                    تسليم رد حاكم: تحقق schema فوري + كتابة الناتج + تسجيل الاستهلاك + احترام الميزانية (exit 2 لو غير صالح/الميزانية خلصت)
+  budget <dir> [--json]  |  budget <dir> add --kind judge|overall|compare|gate|worker|other --model <m> [--tokens-in N --tokens-out N --cost X --duration-ms N --round R --task ID --note "…"]
+                                                    عرض/إضافة سجل الاستهلاك (usage.jsonl) وحساب الميزانية والتكلفة (pricesPerMTok)
+  issues <dir> [--set IS-1=accepted-debt --note "…"] [--import-review <file>]   سجل الملاحظات (open → resolved → regressed / dismissed / in_fix / accepted-debt)
+  coverage <dir> <round> [--recompute] [--save]      فحص تغطية الأدلة (سطح × مقاس × ثيم × حالة + شرائط السلوك)
+  shot-diff <dir> [round] [--base <round>] [--threshold 0.02]   فرق بصري PNG بدون dependencies مع heatmap للمناطق المتغيرة
+  calibration <dir> [--json]                         موثوقية الحكام: الانحياز عن وسيط اللجنة، التشتت، الثقة، والاتفاق مع المقارنة العمياء
+  worktrees <dir> [--list] [--create <label>] [--merge <label>] [--discard <label> --yes]   إدارة worktrees/branches معزولة للـ workers
+  verify <dir> <round> [--file verify.json | --commands "npm test"] [--cwd path] [--timeout ms]   تشغيل أوامر التحقق بعد الإصلاح وتسجيلها (فشلها يمنع target)
+  integrity <dir>                                    تدقيق سلامة المجلس: config/state/rounds/evidence hashes/issues/budget
+  compare <dirA> <dirB>                              مقارنة مجلسين: الدرجة، المؤشرات، الملاحظات، الأنماط، البوابة
+  memory <dir> [--sync]                              ذاكرة المشروع (.oumara/ui-rating/memory.json): ملاحظات متكررة، أنماط معتمدة/مرفوضة، تفضيلات
 `);
     return;
   }
   const fn = COMMANDS[cmd];
   if (!fn) fail(`أمر غير معروف: ${cmd}. شوف --help.`);
-  fn(pos, flags);
+  const lockDir = lockDirFor(cmd, pos, flags);
+  if (lockDir && exists(pj(lockDir, 'state.json'))) {
+    withCouncilLock(lockDir, { cmd }, () => {
+      fn(pos, flags);
+      runPostHooks(cmd, pos, flags);
+    });
+  } else {
+    fn(pos, flags);
+    runPostHooks(cmd, pos, flags);
+  }
 }
 
 try {

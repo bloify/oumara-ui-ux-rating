@@ -127,7 +127,7 @@ function buildHero() {
   }
   // right block
   const rx = 1238
-  body.push(T(rx, 72, 'AGENT SKILL  ·  RUBRIC 3.0  ·  v3.2.0', { cls: 'mono', size: 11.5, fill: C.accentSoft, anchor: 'end', ls: 1.2 }))
+  body.push(T(rx, 72, 'AGENT SKILL  ·  RUBRIC 3.0  ·  v4.0.0', { cls: 'mono', size: 11.5, fill: C.accentSoft, anchor: 'end', ls: 1.2 }))
   body.push(T(rx + 6, 172, 'OUMARA', { cls: 'en', size: 96, weight: 800, fill: C.accent, anchor: 'end', ls: -1.5 }))
   body.push(T(rx, 212, 'UI & UX RATING', { cls: 'en', size: 27, weight: 700, fill: C.text, anchor: 'end', ls: 6.2 }))
   body.push(L(rx - 250, 234, rx, 234, { stroke: '#2a3c56', sw: 1.4 }))
@@ -148,7 +148,7 @@ function buildRubricModel() {
   const w = 1280, h = 820
   const b = [shell(w, h)]
   b.push(targetMark(84, 74, 16))
-  b.push(T(116, 70, 'SCORING MODEL  ·  v3.2.0', { cls: 'mono', size: 11, fill: C.faint, ls: 1.2 }))
+  b.push(T(116, 70, 'SCORING MODEL  ·  v4.0.0', { cls: 'mono', size: 11, fill: C.faint, ls: 1.2 }))
   b.push(T(1232, 62, 'نموذج التقييم — Rubric 3.0', { size: 28, weight: 800, anchor: 'end' }))
   b.push(T(1232, 92, '10 مؤشرات ثابتة · overall_look بوزن ×2 يُقيَّم بعد اللجنة بـ impeccable فقط · هدف مركّب', { size: 14, anchor: 'end', fill: C.muted }))
 
@@ -260,7 +260,7 @@ function buildRoundLoop() {
   const w = 1280, h = 610
   const b = [shell(w, h)]
   b.push(targetMark(84, 72, 16))
-  b.push(T(116, 68, 'ROUND LOOP  ·  v3.2.0', { cls: 'mono', size: 11, fill: C.faint, ls: 1.2 }))
+  b.push(T(116, 68, 'ROUND LOOP  ·  v4.0.0', { cls: 'mono', size: 11, fill: C.faint, ls: 1.2 }))
   b.push(T(1232, 62, 'دورة التحسين — جولة واحدة', { size: 28, weight: 800, anchor: 'end' }))
   b.push(T(1232, 92, 'بدون baseline مزدوج مفيش قرار: 00 و00b على نفس الأدلة، والضوضاء = أكبر فرق بينهم', { size: 14, anchor: 'end', fill: C.muted }))
 
@@ -347,9 +347,9 @@ function buildReportWireframe() {
   const w = 1280, h = 790
   const b = [shell(w, h)]
   b.push(targetMark(84, 72, 16))
-  b.push(T(116, 68, 'REPORT APP  ·  v3.2.0', { cls: 'mono', size: 11, fill: C.faint, ls: 1.2 }))
+  b.push(T(116, 68, 'REPORT APP  ·  v4.0.0', { cls: 'mono', size: 11, fill: C.faint, ls: 1.2 }))
   b.push(T(1232, 62, 'خريطة التقرير التفاعلي', { size: 28, weight: 800, anchor: 'end' }))
-  b.push(T(1232, 92, 'خمس صفحات · وضع مختصر افتراضي + زرار للوضع الكامل · عربي RTL / إنجليزي LTR · داكن/فاتح · يفتح أوفلاين من report/index.html', { size: 13.5, anchor: 'end', fill: C.muted }))
+  b.push(T(1232, 92, 'ست صفحات · وضع مختصر افتراضي + زرار للوضع الكامل · عربي RTL / إنجليزي LTR · داكن/فاتح · يفتح أوفلاين من report/index.html', { size: 13.5, anchor: 'end', fill: C.muted }))
 
   // app frame
   const fx = 64, fy = 118, fw = 1152, fh = 590
@@ -362,7 +362,7 @@ function buildReportWireframe() {
   b.push(targetMark(sx + sw - 34, fy + 42, 16))
   b.push(T(sx + sw - 62, fy + 40, 'OUMARA', { cls: 'en', size: 14, weight: 800, anchor: 'end', fill: C.text }))
   b.push(T(sx + sw - 62, fy + 58, 'تقرير تقييم الواجهة', { size: 11, anchor: 'end', fill: C.muted }))
-  const nav = ['نظرة عامة', 'قبل / في النص / بعد', 'الحكام والملاحظات', 'الأدلة والفحوصات', 'الإعداد والنطاق']
+  const nav = ['نظرة عامة', 'قبل / في النص / بعد', 'الحكام والملاحظات', 'الأدلة والفحوصات', 'المراجعة والقرارات', 'الإعداد والنطاق']
   nav.forEach((n, i) => {
     const yy = fy + 88 + i * 40
     const active = i === 0
@@ -466,20 +466,75 @@ function buildReportWireframe() {
   // pages strip below app frame
   const py = fy + fh + 18
   const pages = [
-    ['نظرة عامة', 'KPIs · المنحنى · dumbbell · شروط الهدف'],
-    ['قبل / في النص / بعد', 'سلايدر قبل/بعد · فلاتر · شرائط سلوك'],
-    ['الحكام والملاحظات', 'درجات · ملاحظات · أدلة · overall ×2'],
-    ['الأدلة والفحوصات', 'فحص /40 و/20 · Behavior pass · قياسات'],
+    ['نظرة عامة', 'KPIs · صحة الأنظمة · منحنى · شروط الهدف'],
+    ['قبل / في النص / بعد', 'سلايدر قبل/بعد · فلاتر · سلوك'],
+    ['الحكام والملاحظات', 'درجات · ملاحظات · معايرة · overall ×2'],
+    ['الأدلة والفحوصات', 'فحص · Behavior · تغطية · فرق بصري'],
+    ['المراجعة والقرارات', 'قضايا · أنماط · تصدير review JSON'],
     ['الإعداد والنطاق', 'الأسطح · الثيمات · المحمي · التجاوزات'],
   ]
-  const pw = (fw - 4 * 12) / 5
+  const pw = (fw - 5 * 12) / 6
   pages.forEach((p, i) => {
-    const x = fx + (4 - i) * (pw + 12)
+    const x = fx + (5 - i) * (pw + 12)
     b.push(R(x, py, pw, 46, { rx: 10, fill: C.panel2, stroke: C.line, sw: 1 }))
-    b.push(T(x + pw - 12, py + 20, p[0], { size: 11.8, weight: 700, anchor: 'end', fill: C.soft }))
-    b.push(T(x + pw - 12, py + 37, p[1], { size: 8.9, anchor: 'end', fill: C.muted }))
+    b.push(T(x + pw - 11, py + 20, p[0], { size: 11.2, weight: 700, anchor: 'end', fill: C.soft }))
+    b.push(T(x + pw - 11, py + 37, p[1], { size: 8.2, anchor: 'end', fill: C.muted }))
   })
-  return openSvg(w, h, 'Map of the interactive report app: overview, gallery before/after, judges, evidence & quality gate, setup, compact/full mode, bilingual RTL/LTR, offline', b.join('\n'))
+  return openSvg(w, h, 'Map of the interactive report app: overview with health strip, gallery before/after, judges with calibration, evidence with coverage/visual diff/verify, review & decisions with review JSON export, setup, compact/full mode, bilingual RTL/LTR, offline', b.join('\n'))
+}
+
+// =====================================================================
+// 5) SYSTEMS V4 (Council OS)
+// =====================================================================
+function buildSystemsV4() {
+  const w = 1280, h = 690
+  const b = [shell(w, h)]
+  b.push(targetMark(84, 72, 16))
+  b.push(T(116, 68, 'COUNCIL OS  ·  v4.0.0', { cls: 'mono', size: 11, fill: C.faint, ls: 1.2 }))
+  b.push(T(1232, 62, 'أنظمة v4.0 — طبقة تشغيل فوق Rubric 3.0', { size: 28, weight: 800, anchor: 'end' }))
+  b.push(T(1232, 92, 'كل الأنظمة اختيارية (additive) ومتوافقة مع المجالس القديمة · Zero dependencies · Rubric 3.0 ثابت', { size: 13.5, anchor: 'end', fill: C.muted }))
+  const cards = [
+    { k: '01', t: 'Task Runner', cmd: 'tasks · submit', lines: ['طابور مهام موحّد لكل الحكام:', 'تحقق schema فوري + كتابة الناتج', 'وإعادة المحاولة بنفس الحاكم.'] },
+    { k: '02', t: 'Budget & Usage', cmd: 'budget · usage.jsonl', lines: ['سجل نداءات وتوكنز وتكلفة', 'من pricesPerMTok مع تحذير', 'ومَنع submit بعد الحد.'] },
+    { k: '03', t: 'Issue Lifecycle', cmd: 'issues · issues.json', lines: ['open ثم resolved ثم regressed', 'مع حالات المالك: in_fix،', 'accepted-debt، dismissed', 'وترتبط بـ fixbrief.'] },
+    { k: '04', t: 'Coverage & Visual Diff', cmd: 'coverage · shot-diff', lines: ['تغطية سطح × مقاس × ثيم × حالة', 'وشرائط السلوك في coverage.json', 'وفرق PNG بدون dependencies', 'بـ heatmap 12×8.'] },
+    { k: '05', t: 'Judge Calibration', cmd: 'calibration', lines: ['انحياز الحاكم عن وسيط اللجنة،', 'التشتت، الثقة، واتفاق', 'المقارنة العمياء — للعرض فقط.'] },
+    { k: '06', t: 'Fix Transactions', cmd: 'worktrees · verify', lines: ['عزل كل worker في worktree', 'وbranch مستقل + أوامر تحقق', 'فعلية؛ فشل verify يمنع target.'] },
+    { k: '07', t: 'Project Memory', cmd: 'memory · compare', lines: ['ذاكرة المشروع: ملاحظات', 'متكررة، أنماط معتمدة/مرفوضة،', 'ومقارنة مجلسين أو إصدارين.'] },
+    { k: '08', t: 'Patterns & Review', cmd: 'patterns.local · review@1', lines: ['أنماط محلية وoverrides', 'للمكتبة + صفحة مراجعة تصدّر', 'قرارات المالك بصيغة review@1.'] },
+  ]
+  const cols = 4, gapX = 16, gapY = 16, cw = (w - 128 - gapX * (cols - 1)) / cols, ch = 200
+  cards.forEach((c, i) => {
+    const col = i % cols, row = Math.floor(i / cols)
+    const x = w - 64 - cw - col * (cw + gapX)
+    const y = 120 + row * (ch + gapY)
+    b.push(R(x, y, cw, ch, { rx: 16, fill: C.panel, stroke: i === 0 ? '#5a3a22' : C.line, sw: i === 0 ? 1.5 : 1.2 }))
+    b.push(T(x + cw - 18, y + 30, c.k, { cls: 'mono', size: 11, weight: 700, fill: C.accent }))
+    b.push(T(x + cw - 44, y + 31, c.t, { cls: 'en', size: 15, weight: 800, anchor: 'end', fill: C.text }))
+    b.push(R(x + cw - 18 - 178, y + 44, 178, 24, { rx: 7, fill: C.panel2, stroke: C.line, sw: 1 }))
+    b.push(T(x + cw - 28, y + 60, c.cmd, { cls: 'mono', size: 9.6, anchor: 'end', fill: C.accentSoft }))
+    c.lines.forEach((ln, li) => b.push(T(x + cw - 18, y + 94 + li * 21, ln, { size: 11.9, anchor: 'end', fill: C.soft })))
+  })
+  const fy = 120 + 2 * ch + gapY + 20
+  b.push(R(64, fy, w - 128, 62, { rx: 14, fill: C.panel3, stroke: C.line }))
+  b.push(T(w - 84, fy + 23, 'التسلسل الموصى به:', { size: 12.5, weight: 700, anchor: 'end', fill: C.text }))
+  b.push(T(w - 250, fy + 23, 'prepare → tasks → submit → overall → ingest → decide / verify → fixbrief → report', { cls: 'mono', size: 10.6, anchor: 'end', fill: C.accentSoft }))
+  b.push(T(w - 84, fy + 44, 'ملفات v4 وضمانات:', { size: 11.8, weight: 700, anchor: 'end', fill: C.soft }))
+  b.push(T(w - 260, fy + 44, 'usage.jsonl · issues.json · calibration.json · worktrees.json · memory.json · review@1 — atomic + .council.lock + integrity', { cls: 'mono', size: 9.5, anchor: 'end', fill: C.muted }))
+  return openSvg(w, h, 'Systems v4 Council OS: task runner, budget/usage ledger, issue lifecycle, coverage and visual diff, judge calibration, fix worktrees and verify, project memory and compare, local patterns and review export', b.join('\n'))
+}
+
+function wrapAr(text, maxChars) {
+  const words = String(text).split(/\s+/)
+  const lines = []
+  let cur = ''
+  for (const w of words) {
+    if (!cur) cur = w
+    else if ((cur + ' ' + w).length <= maxChars) cur += ' ' + w
+    else { lines.push(cur); cur = w }
+  }
+  if (cur) lines.push(cur)
+  return lines
 }
 
 const outputs = {
@@ -487,6 +542,7 @@ const outputs = {
   'rubric-model.svg': buildRubricModel(),
   'round-loop.svg': buildRoundLoop(),
   'report-wireframe.svg': buildReportWireframe(),
+  'systems-v4.svg': buildSystemsV4(),
 }
 for (const [name, svg] of Object.entries(outputs)) {
   fs.writeFileSync(path.join(OUT, name), svg, 'utf8')

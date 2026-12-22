@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue"
-import { Activity, ArrowUpRight, ArrowDownRight, Minus, Target, Gauge, Layers, Trophy, CircleCheck, CircleX, Flag, Grid3X3 } from "lucide-vue-next"
+import { Activity, ArrowUpRight, ArrowDownRight, Minus, Target, Gauge, Layers, Trophy, CircleCheck, CircleX, Flag, Grid3X3, ListChecks, Wallet, ShieldAlert } from "lucide-vue-next"
 import PageHeader from "@/components/PageHeader.vue"
 import PanelFilter from "@/components/PanelFilter.vue"
 import ScoreChart from "@/components/ScoreChart.vue"
@@ -27,6 +27,8 @@ import {
   latestRoundWith,
   roundsForChart,
   activeGateBlockers,
+  issuesNeedingAttention,
+  budgetPrimaryPercent,
 } from "@/lib/report"
 
 const { t, locale, dir } = useI18n()
@@ -184,6 +186,30 @@ const summaryFacts = computed(() => {
   }
 })
 
+// Optional v4.0 health strip — every value guards for missing data.
+const issueAttention = computed(() => issuesNeedingAttention(data))
+const calibWarnings = computed(() => data.calibration?.warnings?.length ?? 0)
+const hasHealthStrip = computed(() => Boolean(data.issues || data.budget || data.calibration))
+
+const budgetCard = computed(() => {
+  const b = data.budget
+  if (!b) return null
+  const cur = b.currency ?? ""
+  const costUsed = typeof b.used?.cost === "number" ? b.used.cost : null
+  const costLimit = typeof b.limits?.maxCost === "number" ? b.limits.maxCost : null
+  // Keep the percentage and the caption on the same metric: cost when a cost cap exists (and
+  // cost data is present), otherwise judge calls.
+  const money = Boolean(cur && costLimit !== null && costUsed !== null)
+  const fallbackPct = budgetPrimaryPercent(b)
+  const rawPct = money ? (b.percent?.cost ?? fallbackPct) : (b.percent?.calls ?? b.percent?.workerCalls ?? fallbackPct)
+  const pct = typeof rawPct === "number" && Number.isFinite(rawPct) ? Math.round(Math.max(0, Math.min(100, rawPct)) * 10) / 10 : null
+  const fmtMoney = (n: number) => String(Math.round(n * 10000) / 10000)
+  const used = money ? `${cur} ${fmtMoney(costUsed as number)}` : String(b.used?.calls ?? 0)
+  const limit = money && costLimit !== null ? `${cur} ${fmtMoney(costLimit)}` : b.limits?.maxCalls != null ? String(b.limits.maxCalls) : "—"
+  const tone = b.status === "exhausted" ? "tone-bad" : b.status === "warning" ? "tone-warn" : b.configured ? "tone-good" : "tone-muted"
+  return { pct, used, limit, tone, configured: b.configured, exhausted: b.exhausted === true }
+})
+
 const facts = computed(() => {
   const out: { label: string; value: string; primary?: boolean }[] = []
   const f = first.value
@@ -264,6 +290,49 @@ const prettyGenerated = computed(() => {
       <UISetStat :label="t('statTarget')" :value="kpi.targetValue" :description="t('statTargetFloor', { floor: fmt(data.meta.floor) })" />
       <UISetStat :label="t('statNoise')" :value="kpi.noiseValue" :description="kpi.noiseHint" />
       <UISetStat :label="t('statRounds')" :value="kpi.roundsValue" :description="t('statRoundsOf', { max: data.meta.maxRounds })" />
+    </section>
+
+    <!-- Optional health strip: issues needing attention, budget, calibration warnings -->
+    <section v-if="hasHealthStrip" class="mt-4 grid gap-3 sm:grid-cols-3" :aria-label="t('quickFactsTitle')">
+      <div v-if="data.issues" class="surface animate-rise rounded-2xl border-0 ring-0 p-4">
+        <div class="flex items-center gap-2 text-xs font-bold text-muted-foreground">
+          <ListChecks class="size-4 text-primary" />
+          <span>{{ t("overviewIssueAttention") }}</span>
+        </div>
+        <p class="num mt-1.5 text-3xl font-extrabold" :class="issueAttention ? 'text-[var(--bad)]' : 'text-[var(--good)]'" dir="ltr">{{ issueAttention }}</p>
+        <p class="mt-1 text-xs leading-relaxed text-muted-foreground">
+          <template v-if="issueAttention">
+            {{ data.issues?.summary.open ?? 0 }} {{ t("issueOpen") }} · {{ data.issues?.summary.regressed ?? 0 }} {{ t("issueRegressed") }}
+          </template>
+          <template v-else>{{ t("overviewIssueNone") }}</template>
+        </p>
+      </div>
+
+      <div v-if="budgetCard" class="surface animate-rise rounded-2xl border-0 ring-0 p-4">
+        <div class="flex items-center gap-2 text-xs font-bold text-muted-foreground">
+          <Wallet class="size-4 text-primary" />
+          <span>{{ t("overviewBudgetUsed") }}</span>
+        </div>
+        <p class="num mt-1.5 text-3xl font-extrabold text-foreground" dir="ltr">{{ budgetCard.pct !== null ? `${budgetCard.pct}%` : "—" }}</p>
+        <p class="mt-1 text-xs leading-relaxed text-muted-foreground">
+          {{ budgetCard.configured ? t("overviewBudgetOf", { used: budgetCard.used, limit: budgetCard.limit }) : t("overviewBudgetNone") }}
+        </p>
+        <div v-if="!compact && budgetCard.pct !== null" class="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-muted" :class="budgetCard.tone" role="presentation">
+          <div class="h-full rounded-full bg-primary transition-[width] duration-300" :style="{ width: `${budgetCard.pct}%` }" />
+        </div>
+      </div>
+
+      <div v-if="data.calibration" class="surface animate-rise rounded-2xl border-0 ring-0 p-4">
+        <div class="flex items-center gap-2 text-xs font-bold text-muted-foreground">
+          <ShieldAlert class="size-4 text-primary" />
+          <span>{{ t("overviewCalibrationWarnings") }}</span>
+        </div>
+        <p class="num mt-1.5 text-3xl font-extrabold" :class="calibWarnings ? 'text-[var(--warn)]' : 'text-[var(--good)]'" dir="ltr">{{ calibWarnings }}</p>
+        <p class="mt-1 text-xs leading-relaxed text-muted-foreground">
+          <template v-if="calibWarnings">{{ data.calibration?.rounds?.length ?? 0 }} {{ t("calibRounds") }}</template>
+          <template v-else>{{ t("overviewCalibrationNone") }}</template>
+        </p>
+      </div>
     </section>
 
     <!-- Score chart -->

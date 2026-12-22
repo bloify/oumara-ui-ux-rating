@@ -4,6 +4,7 @@ import PageHeader from "@/components/PageHeader.vue"
 import BehaviorPassCard from "@/components/BehaviorPassCard.vue"
 import QualityReview from "@/components/QualityReview.vue"
 import MeasuredEvidence from "@/components/MeasuredEvidence.vue"
+import EvidenceExtras from "@/components/EvidenceExtras.vue"
 import { useI18n } from "@/lib/i18n"
 import { compact } from "@/lib/viewMode"
 import { report, roundByNo } from "@/lib/report"
@@ -64,12 +65,14 @@ const measuredInfo = computed(() => {
           </p>
         </div>
       </div>
+      <EvidenceExtras class="mt-4" :compact="true" />
     </div>
 
     <div v-else class="flex flex-col gap-5">
       <BehaviorPassCard />
       <QualityReview />
       <MeasuredEvidence />
+      <EvidenceExtras :compact="false" />
     </div>
   </div>
 </template>

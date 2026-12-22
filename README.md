@@ -1,22 +1,23 @@
-![OUMARA: UI & UX Rating — Rubric 3.0](docs/assets/hero.svg)
+![OUMARA: UI & UX Rating — Rubric 3.0 + Council OS](docs/assets/hero.svg)
 
 # OUMARA: UI & UX Rating
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-ff7a1a.svg)](LICENSE) [![Version 3.2.0](https://img.shields.io/badge/Version-3.2.0-ff7a1a.svg)](CHANGELOG.md) [![Node 18+](https://img.shields.io/badge/Node-18%2B-34d399.svg)](https://nodejs.org) [![Agent Skill](https://img.shields.io/badge/Agent-Skill-ff7a1a.svg)](#install) [![Arabic First](https://img.shields.io/badge/Arabic-RTL-0ea5e9.svg)](#arabic)
+[![License: MIT](https://img.shields.io/badge/License-MIT-ff7a1a.svg)](LICENSE) [![Version 4.0.0](https://img.shields.io/badge/Version-4.0.0-ff7a1a.svg)](CHANGELOG.md) [![Node 18+](https://img.shields.io/badge/Node-18%2B-34d399.svg)](https://nodejs.org) [![Agent Skill](https://img.shields.io/badge/Agent-Skill-ff7a1a.svg)](#install) [![Arabic First](https://img.shields.io/badge/Arabic-RTL-0ea5e9.svg)](#arabic)
 
 مهارة للـ AI coding agents (زي Claude Code وOpenCode وCodex وأي agent بيقرأ `SKILL.md`) بتقيّم واجهة منتجك وتحسّنها **بجولات عمياء موثوقة**: لجنة حكام جداد ومستقلين كل جولة بيقيّموا الصور والكود، والإيجنت بيصلّح اللي لقوه، والتغيير ما بيتقبلش غير لو الأغلبية فضّلته ومفيش حاجة رجعت لورا أكتر من هامش الضوضاء. في الآخر بتاخد **تقرير تفاعلي ثنائي اللغة (عربي RTL افتراضي + إنجليزي LTR)** بثيم داكن/فاتح، فيه قبل / في النص / بعد، والدرجات، وملاحظات كل حاكم.
 
-**الإصدار الحالي 3.2.0 (Rubric 3.0):**
+**الإصدار الحالي 4.0.0 (Rubric 3.0 + Council OS):**
 
 - **10 مؤشرات ثابتة:** `overall_look` (الشكل العام) بوزن **×2** بيقيّمه حكام مستقلون بـ `impeccable` فقط بعد اللجنة، + 9 مؤشرات (منهم `layout` المدموج). المتوسط الموزون `(2 × overall_look + مجموع الـ9) ÷ 11`.
-- **مكتبة 518 نمطًا في 31 تصنيفًا و61 مصدرًا** (70 must): الحكام بيسجّلوا `patternGaps`، وأمر `patterns` بيحوّلها لمقترحات تعرضها عليك **جولات Grilling سؤال ورا التاني** — والمعتمد بس يدخل `fixbrief`.
+- **مكتبة 518 نمطًا في 31 تصنيفًا و61 مصدرًا** (70 must): الحكام بيسجّلوا `patternGaps`، وأمر `patterns` بيحوّلها لمقترحات تعرضها عليك **جولات Grilling سؤال ورا التاني** — والمعتمد بس يدخل `fixbrief`، مع **أنماط محلية** لنظام تصميم المشروع و`overrides: true` للمكتبة العامة.
 - **بوابة `impeccable` إلزامية** لأي لجنة مهارات أو مزدوجة: `detect` + `audit /20` + `critique /40`، وfindings الـ P0/P1 المفتوحة بتمنع الهدف لحد الحل أو `dismiss` بسبب موثّق.
-- **تقرير Vue 3 أوفلاين** بوضع مختصر افتراضي + زرار للوضع الكامل، وحكام `overall_look` بشارة ×2 في كل مكان.
+- **Council OS (جديد 4.0‏ — كله اختياري additive):** task runner (`tasks`/`submit`) بتحقق schema فوري، ميزانية واستهلاك وتكلفة (`budget`/`usage.jsonl`)، دورة حياة ملاحظات (`issues`: open → resolved → regressed)، تغطية أدلة + فرق بصري PNG بدون dependencies (`coverage`/`shot-diff`)، معايرة موثوقية الحكام (`calibration`)، worktrees معزولة + `verify` بيمنع الهدف لو فشل، ذاكرة مشروع ومقارنة مجالس (`memory`/`compare`)، وكتابة atomic مع `.council.lock` و`integrity`.
+- **تقرير Vue 3 أوفلاين (6 صفحات)** بوضع مختصر افتراضي + زرار للوضع الكامل، وحكام `overall_look` بشارة ×2 في كل مكان، وصفحة **المراجعة والقرارات** (`#/review`) اللي بتصدّر قرارات المالك `review@1` JSON للـ CLI.
 - **استكمال وترقية:** `status` يكمّل من نفس الخطوة، و`migrate <dir>` يرقّي المجالس القديمة (قبل 3.0) في نفس المكان.
 
 المهارة شغّالة على أي لغة برمجة وواجهة، ومحتاجة **Node 18+ بس**. مفيش `npm install` ولا أي dependencies للمستخدم — واجهة التقرير (Vue 3 + shadcn-vue + UISet + UI SDK + Lucide Vue + Vue Router 4) مبنية وجاهزة جوه `report-app/dist`. سجل التغييرات الكامل في [`CHANGELOG.md`](CHANGELOG.md).
 
-**فهرس الصفحة:** [بتعمل إيه](#what) · [أوضاع الحكم](#modes) · [بوابة impeccable](#impeccable) · [مكتبة الأنماط وGrilling](#patterns) · [نموذج التقييم](#indicators) · [إزاي بتشتغل](#loop) · [التقرير](#report) · [التثبيت](#install) · [أول تشغيل](#usage) · [أوامر الـ CLI](#cli) · [الإعدادات](#config) · [المهارات والـ MCPs](#companions) · [العربي والمصري](#arabic) · [مشاكل شائعة](#faq) · [المساهمة](#contribute) · [English](#english)
+**فهرس الصفحة:** [بتعمل إيه](#what) · [أوضاع الحكم](#modes) · [بوابة impeccable](#impeccable) · [مكتبة الأنماط وGrilling](#patterns) · [نموذج التقييم](#indicators) · [أنظمة v4.0 (Council OS)](#systems) · [إزاي بتشتغل](#loop) · [التقرير](#report) · [التثبيت](#install) · [أول تشغيل](#usage) · [أوامر الـ CLI](#cli) · [الإعدادات](#config) · [المهارات والـ MCPs](#companions) · [العربي والمصري](#arabic) · [مشاكل شائعة](#faq) · [المساهمة](#contribute) · [English](#english)
 
 <a id="what"></a>
 
@@ -133,6 +134,41 @@
 > [!NOTE]
 > مؤشر السلوك محتاج **شرائط سلوك** (إطارين على الأقل: قبل الفعل، أثناءه، بعده). لو المؤشر مالوش دليل، الحاكم يسجّل `gap` وما يخمّنش، والهدف ما يتحققش وفي gap شغال.
 
+<a id="systems"></a>
+
+## أنظمة v4.0 — Council OS (اختيارية وقابلة للتدرّج)
+
+![أنظمة v4.0 — Council OS: Task Runner، الميزانية، دورة حياة الملاحظات، تغطية الأدلة والفرق البصري، معايرة الحكام، معاملات الإصلاح، ذاكرة المشروع، الأنماط المحلية والمراجعة](docs/assets/systems-v4.svg)
+
+جديد 4.0 مش بيغيّر Rubric 3.0 ولا قواعده — ده **طبقة تشغيل** فوق الـ CLI والتقرير، وكل جزء فيها **additive**: المجالس القديمة تكمل عادي من غير أي migration، وأي نظام مش مستخدم بيسكت بهدوء. التفاصيل الكاملة في [`references/systems-v4.md`](references/systems-v4.md) والقرار المعماري في [`references/adr-004-systems-v4.md`](references/adr-004-systems-v4.md).
+
+| النظام | الأوامر / الملفات | بيحل إيه |
+|---|---|---|
+| **Task Runner** | `tasks` · `submit` | بدل التسليم اليدوي: طابور مهام موحّد (`score:`/`choice:`/`skill:`/`image:`/`compare:`/`overall:`)، تحقق schema فوري، كتابة الناتج في مكانه، وتسجيل الاستهلاك. الرد الغلط بيرجع `VALIDATION_FAILED` (exit 2) يتصلّح مع نفس الحاكم؛ الميزانية الزايدة بترجع `BUDGET_EXHAUSTED` |
+| **Budget & Usage** | `budget [add]` · `usage.jsonl` · `config.budget` | متابعة النداءات/التوكنز/التكلفة (من `pricesPerMTok` أو `--cost`) والوقت، تحذير عند `warnAtPercent`، ومنع `submit` بعد الحد إلا بـ `--allow-over-budget`؛ `gate` بيسجل 3 نداءات تلقائيًا والـ workers تتسجل بـ `budget add --kind worker` |
+| **Issue Lifecycle** | `issues` · `issues.json` · `issues-manual.json` | الملاحظات بأرقام `IS-1…`: `open` → `resolved` (لما تغيب عن جولة فعالة لاحقة) → `regressed` (لو رجعت)، مع حالات المالك `in_fix` / `accepted-debt` / `dismissed`؛ `fixbrief` بيدخل الـ Issue IDs في البرومت |
+| **Coverage + Visual Diff** | `coverage` · `shot-diff` · `coverage.json` · `visual-diff.json` | تغطية مصفوفة `سطح × مقاس × ثيم × حالة` + شرائط السلوك (`evidence.strict`/`--strict-evidence` يمنع الناقص)، وفرق PNG بدون dependencies (`scripts/lib/png.mjs`) مع نسبة تغيير وheatmap 12×8 وbounding box مقابل آخر جولة محفوظة |
+| **Judge Calibration** | `calibration` · `calibration.json` | موثوقية كل حاكم: الانحياز عن وسيط اللجنة، الانحراف المطلق، التشتت، الثقة، اتفاق المقارنة العمياء، وflags (`lenient`/`severe`/`inconsistent`/`wide-spread`/`low-confidence`) — للعرض والقرار فقط وممنوع تدخل حزم الحكام |
+| **Fix Transactions** | `worktrees` · `verify` | worker في worktree/branch معزولة (`--create`/`--merge`/`--discard --yes`)، وتشغيل أوامر تحقق حقيقية بعد الإصلاح (`verify.json`) — **فشل `verify` بيمنع `target`** |
+| **Project Memory + Compare** | `memory [--sync]` · `compare` · `.oumara/ui-rating/memory.json` | ذاكرة المشروع (ملاحظات متكررة، أنماط معتمدة/مرفوضة، الأوضاع المفضلة، الميزانية) ومقارنة مجلسين/إصدارين مؤشر-بمؤشر |
+| **Patterns 2.0 + Review** | `patterns --add-local` · `review@1` · صفحة `#/review` | أنماط تصميم محلية للمشروع مع `overrides: true` للمكتبة العامة، تعلم الرفض السابق (`previouslyRejected`)، وصفحة مراجعة للمالك تصدّر قراراتها JSON للاستيراد بـ `patterns --import-review` و`issues --import-review` |
+
+**تسلسل تشغيل مختصر (كله اختياري):**
+
+```bash
+node scripts/council.mjs tasks  .oumara/ui-rating/checkout 00
+node scripts/council.mjs submit .oumara/ui-rating/checkout 00 --task score:sq-skill-1 --file result.json \
+  --tokens-in 2000 --tokens-out 500 --duration-ms 1200
+node scripts/council.mjs budget   .oumara/ui-rating/checkout
+node scripts/council.mjs issues   .oumara/ui-rating/checkout
+node scripts/council.mjs verify   .oumara/ui-rating/checkout 01 --commands "npm run build"
+node scripts/council.mjs worktrees .oumara/ui-rating/checkout --create worker-a --round 01
+node scripts/council.mjs report   .oumara/ui-rating/checkout
+```
+
+> [!TIP]
+> كل كتابة JSON/نص بقت **atomic** (tmp ثم rename)، والأوامر المعدّلة بتاخد `.council.lock` (PID + وقت + صلاحية 15 دقيقة) فمش ممكن أمرين يخربطوا نفس المجلس. `integrity <dir>` بيفحص سلامة config/state/rounds/evidence hashes/issues/budget. الدروس المستفادة من المهارات والمشاريع المشابهة (إيه اللي اتطبّق وإيه اللي اترفض) في [`references/similar-skills-lessons.md`](references/similar-skills-lessons.md).
+
 <a id="loop"></a>
 
 ## إزاي بتشتغل؟
@@ -225,13 +261,14 @@
 
 [![لقطة من التقرير التفاعلي الحقيقي — نظرة عامة مختصرة، عربي RTL، ثيم داكن](docs/assets/report-overview.png)](docs/assets/report-overview.png)
 
-*لقطة حقيقية من التقرير اللي بتولده المهارة (الوضع المختصر الافتراضي · عربي RTL · ثيم داكن): مجلس تجريبي بالوضع Super Quick على شاشة إتمام الطلب لمتجر «لمّة» (بيانات تجريبية) — 3 جولات، آخر درجة **8.50 / 10** والهدف اتحقق. اضغط على الصورة تفتح بالحجم الكامل.*
+*لقطة حقيقية من التقرير اللي بتولده المهارة (الوضع المختصر الافتراضي · عربي RTL · ثيم داكن): مجلس تجريبي بالوضع Super Quick على شاشة إتمام الطلب لمتجر «لمّة» (بيانات تجريبية) — 3 جولات، آخر درجة **8.50 / 10** والهدف اتحقق. باينة كروت صحة v4 (قضايا تحتاج متابعة / الميزانية المستخدمة / تحذيرات المعايرة) في الوضع المختصر. اضغط على الصورة تفتح بالحجم الكامل.*
 
-التقرير بيتولد في `report/index.html` ومعاه `report/app/` (الحزمة المبنية والخطوط والأصول) و`report/assets/` و`report/report-data.js` (وكمان `report-data.json` و`favicon.svg`)، ويفضل شغال لوحده أوفلاين من غير إنترنت. دي واجهة **Vue 3** كاملة مبنية بـ **shadcn-vue + UISet (Web Components) + UI SDK + Lucide Vue + Vue Router 4**، وفيها خمس صفحات: نظرة عامة، قبل / في النص / بعد، الحكام والملاحظات، الأدلة والفحوصات، الإعداد والنطاق.
+التقرير بيتولد في `report/index.html` ومعاه `report/app/` (الحزمة المبنية والخطوط والأصول) و`report/assets/` و`report/report-data.js` (وكمان `report-data.json` و`favicon.svg`)، ويفضل شغال لوحده أوفلاين من غير إنترنت. دي واجهة **Vue 3** كاملة مبنية بـ **shadcn-vue + UISet (Web Components) + UI SDK + Lucide Vue + Vue Router 4**، وفيها ست صفحات: نظرة عامة، قبل / في النص / بعد، الحكام والملاحظات، الأدلة والفحوصات، **المراجعة والقرارات**، الإعداد والنطاق.
 
 - **لغتين واتجاهين**: عربي RTL افتراضي وإنجليزي LTR كامل من قائمة اللغة في الهيدر، مع ثيم داكن/فاتح — والاختيار بيتحفظ. عناوين الصفحات والمؤشرات والقوائم كلها مترجمة؛ كلام الحكام وملاحظاتهم بيفضل بلغته الأصلية.
-- **وضع مختصر افتراضيًا + زرار للوضع الكامل (Rubric 3.0):** التقرير بيفتح مختصر (Overview: KPIs + المنحنى + dumbbell + الهدف؛ Judges: الدرجات + الحكم + blockers؛ Gallery: قبل/بعد بدون series/changelog؛ Setup: ميتا؛ Evidence: ملخص 3 أرقام) والزرار في الهيدر (44px، `aria-pressed`، محفوظ في `localStorage` بمفتاح `oumara-report-compact`) بيرجّع كل التفاصيل والملاحظات الكاملة. الحركة شغالة دايمًا — `prefers-reduced-motion` متجاهل بقرار المالك
-- **نظرة عامة**: الدرجة الحالية (المتوسط الموزون ×2 للشكل العام)، الهدف، هل اتحقق، والجولات في كروت KPI، وملخص سريع للهدف والتقنيات
+- **وضع مختصر افتراضيًا + زرار للوضع الكامل (Rubric 3.0):** التقرير بيفتح مختصر (Overview: KPIs + شريط صحة v4 + المنحنى + dumbbell + الهدف؛ Judges: الدرجات + الحكم + blockers + شيبس المعايرة؛ Gallery: قبل/بعد بدون series/changelog؛ Setup: ميتا؛ Evidence: ملخص 3 أرقام + ملخص التغطية/الفرق البصري/التحقق؛ Review: القضايا والمقترحات) والزرار في الهيدر (44px، `aria-pressed`، محفوظ في `localStorage` بمفتاح `oumara-report-compact`) بيرجّع كل التفاصيل والملاحظات الكاملة. الحركة شغالة دايمًا — `prefers-reduced-motion` متجاهل بقرار المالك
+- **نظرة عامة**: الدرجة الحالية (المتوسط الموزون ×2 للشكل العام)، الهدف، هل اتحقق، والجولات في كروت KPI، وملخص سريع للهدف والتقنيات + **شريط صحة v4**: قضايا تحتاج متابعة (open/regressed)، الميزانية المستخدمة (نسبة + progress bar في الوضع الكامل)، وتحذيرات المعايرة
+- **المراجعة والقرارات (`#/review`) — جديد v4:** دورة حياة الـ issues بفلاتر حالة (`all`/`open`/`resolved`/`regressed`/`dismissed`/`accepted-debt`/`in_fix`) وتفاصيل where/why/suggestion وملاحظة المالك، ومراجعة مقترحات الأنماط لكل جولة (approve/reject + ملاحظة)، وتصدير `oumara-review-<slug>.json` (`review@1`) واستيراده + حفظ محلي (`oumara-report-review`) + طباعة/PDF، مع أوامر `patterns/issues --import-review` جاهزة للنسخ
 - **الدرجة في كل جولة**: خط برتقالي للمتوسط وشريط شفاف لمدى الحكام، مع tooltip فيه درجة كل حاكم، وفلتر للجنة (الكل / صور / مهارات)
 - **كل مؤشر في أول وآخر جولة**: dumbbell لكل مؤشر من العشرة، مع تمييز `overall_look ×2`
 - **كل حاكم في أول وآخر جولة**: كارت لكل حاكم بتغييره
@@ -241,6 +278,8 @@
 - **فحص الجودة الشامل** (جوه صفحة الأدلة والفحوصات): مراجعة تجربة المستخدم /40 بمعايير Nielsen العشرة، تدقيق تقني /20 بأبعاد خمسة، نتائج الفحص الآلي، والملاحظات P0–P3 مع حالة كل ملاحظة (مفتوحة/مستبعدة بالتجاوزات/مستبعدة بموافقة) — من غير بروز اسم المحرك في العناوين + كارت صغير «فحص الجودة» في Overview
 - **أدلة مقاسة آلية**: جداول checks وmeasurements بأسماء الأدوات والقياسات، مع JSON خام قابل للفتح
 - **Behavior pass**: جدول فحوصات آخر جولة محفوظة
+- **تغطية الأدلة + الانحدار البصري + تحقق الإصلاح (جديد v4 — جوه الأدلة والفحوصات):** تغطية كل جولة مقابل مصفوفة النطاق (سطح × مقاس × ثيم × حالة + شرائط السلوك) مع الخلايا الناقصة، وخريطة حرارية CSS من شبكة `visualDiff.files[*].grid` مع جدول الملفات المتغيرة/النسب، وجدول أوامر `verify` (نجاح/فشل + exit code + المدة + stdout/stderr في details)
+- **الموثوقية والمعايرة (جديد v4 — جوه الحكام والملاحظات):** جدول لكل حاكم: عدد التقييمات، متوسط الانحياز عن وسيط اللجنة، الانحراف المطلق، التشتت، توزيع الثقة (high/medium/low)، اتفاقه مع أغلبية المقارنة العمياء، وflags + تحذيرات
 - **تفاصيل الحكام**: تابات للجولات وفلتر للجنة؛ لكل حاكم درجاته وملاحظاته ومقترحاته وأدلته وblockers وgaps، وسبب اختياره في المقارنة العمياء. **حاكم/حكام الشكل العام (`overall_look`)** بيظهروا بكارت مستقل وشارة ×2 في كل مكان
 - **الإعداد والنطاق**: الأسطح والمقاسات والثيمات والحالات، القرارات المحمية، تجاوزات المالك، هامش الضوضاء، وقاعدة الهدف
 - **لو المجلس في الوضع السريع (standard)**: الدرجات بمنزلتين عشريتين (متوسط عشري)، المصفوفة بتبقى **المؤشرات × المهارات المستقلة**، وكارت كل مؤشر فيه **النصائح المدموجة بعد إزالة المتكرر** (مع مصدر كل نصيحة) و**نتائج كل مهارة لوحدها** (درجة + ملاحظة + مقترح + دليل + ثقة)
@@ -249,13 +288,17 @@
 | قبل / في النص / بعد | الحكام والملاحظات |
 |---|---|
 | [![سلايدر قبل / بعد في التقرير التفاعلي](docs/assets/report-gallery.png)](docs/assets/report-gallery.png) | [![صفحة الحكام والملاحظات مع كارت overall_look ×2](docs/assets/report-judges.png)](docs/assets/report-judges.png) |
-| **قبل / في النص / بعد** — سلايدر قابل للسحب وأسهم الكيبورد على شاشة إتمام الطلب (موبايل)، مع فلاتر العنصر والحالة | **الحكام والملاحظات** — الحاكم الشامل للـ9 مؤشرات، وتحته كارت مستقل لحاكم الشكل العام `overall_look ×2` بنفس الجولة |
+| **قبل / في النص / بعد** — سلايدر قابل للسحب وأسهم الكيبورد على شاشة إتمام الطلب (موبايل)، مع فلاتر العنصر والحالة | **الحكام والملاحظات** — قسم الموثوقية/المعايرة (v4) وبداية كارت الحاكم الشامل للـ9 مؤشرات؛ كارت حاكم الشكل العام `overall_look ×2` تحتهم في نفس الصفحة |
 
 والسلايدر شغال فعليًا: اسحب الخط البرتقالي أو استخدم أسهم الكيبورد، وبدّل بين `قبل` و`بعد` — والصور دي من نفس التقرير التجريبي (بيانات تجريبية).
 
+[![صفحة المراجعة والقرارات: دورة حياة القضايا ومراجعة مقترحات الأنماط وتصدير القرارات](docs/assets/report-review.png)](docs/assets/report-review.png)
+
+*صفحة «المراجعة والقرارات» (`#/review`) من نفس التقرير التجريبي في الوضع الكامل: دورة حياة الـ issues (IS-1 وIS-2 مع where/why/suggestion وملاحظة المالك)، ومراجعة مقترحات الأنماط (PG1/PG2 بأزرار موافقة/رفض وملاحظة لكل مقترح)، وبعدها قسم تصدير/استيراد `review@1` JSON وطباعة/PDF. تعديلات المالك بتتحفظ محليًا في المتصفح وتتصدّر JSON يتغذّى بـ `patterns/issues --import-review`.*
+
 ### خريطة التقرير التفاعلي
 
-![خريطة التقرير التفاعلي: خمس صفحات، وضع مختصر افتراضي + زرار للوضع الكامل، عربي RTL / إنجليزي LTR، داكن/فاتح، أوفلاين من report/index.html](docs/assets/report-wireframe.svg)
+![خريطة التقرير التفاعلي: ست صفحات، وضع مختصر افتراضي + زرار للوضع الكامل، عربي RTL / إنجليزي LTR، داكن/فاتح، أوفلاين من report/index.html](docs/assets/report-wireframe.svg)
 
 <a id="install"></a>
 
@@ -324,7 +367,7 @@ node scripts/selftest.mjs
 ```
 
 - `doctor` بيقول لك Node شغال ولا لأ وإيه المهارات المساعدة المتاحة عندك
-- `selftest.mjs` اختبار كامل بيعمل كل حاجة في مجلد مؤقت ويسيبه نضيف. لو عدّى هيطبع: `SELFTEST PASSED (… checks)` (حاليًا 38 check)
+- `selftest.mjs` اختبار كامل بيعمل كل حاجة في مجلد مؤقت ويسيبه نضيف. لو عدّى هيطبع: `SELFTEST PASSED (… checks)` (حاليًا 42 check — 38 للـ CLI الأصلي و4 سيناريوهات لأنظمة v4)
 
 > [!NOTE]
 > المهارة مش محتاجة أي MCP أو skill تاني عشان تشتغل. تقدر تبدأ بلجنة صور بس، وبعدين تضيف المهارات والأدوات المتاحة عندك.
@@ -391,27 +434,34 @@ node scripts/council.mjs <command> [args]
 | `init <dir> --config <file> [--force \| --new-copy]` | التحقق من الإعدادات وإنشاء الحالة والـ briefs؛ `--force` يمسح مجلس قديم في نفس المجلد ويعيد من الأول (بعد موافقة صريحة)، `--new-copy` يسيب القديم وينشئ `<dir>-2` فاضية |
 | `reset <dir> --yes` | مسح المجلس بالكامل للبدء من الأول (بعد موافقة صريحة فقط؛ يرفض المجلدات اللي مش مجلس) |
 | `inventory <dir> [--root <project_root>]` | فحص المشروع (ستاك، راوتس، مكونات مصنّفة، ملفات توكنز، سكربتات، أسطح مقترحة) ← `inventory.json` |
-| `prepare <dir> <round> --evidence <dir>` | أدلة محايدة + حزمة عمياء معزولة لكل حاكم + حزمة مقارنة A/B مستقلة لكل حاكم صور + حزم حكام الشكل العام (`patterns/` معزولة). **الوضع السريع standard:** حزم اختيار لكل مجموعة (`choiceTasks`) + حزم حكام الصور (`scoreTasks`). **Super Quick:** `scoreTasks` مباشرة (حاكم/حكام شاملين لكل لجنة على الـ9 مؤشرات، بدون choice/expand؛ الصور بتاخد `compare/` جوه حزمتها في جولات المرشحين) |
+| `prepare <dir> <round> --evidence <dir>` | أدلة محايدة + حزمة عمياء معزولة لكل حاكم + حزمة مقارنة A/B مستقلة لكل حاكم صور + حزم حكام الشكل العام (`patterns/` معزولة، ومعاها `relevant.json` + `local-patterns.json` لو فيه أنماط محلية). **الوضع السريع standard:** حزم اختيار لكل مجموعة (`choiceTasks`) + حزم حكام الصور (`scoreTasks`). **Super Quick:** `scoreTasks` مباشرة. **v4:** بيحسب `coverage.json` (تغطية مصفوفة النطاق + شرائط السلوك؛ `--strict-evidence`/`evidence.strict` يرفض الناقص) و`visual-diff.json` للجولات المرشحة مقابل آخر جولة محفوظة |
 | `migrate <dir> [--force]` | **ترقية مجلس قديم (قبل Rubric 3.0) في نفس المكان:** Backup للإعدادات/الحالة + تحويل config + تجهيز Backfill لحكام الشكل العام على أدلة الجولات القديمة (بملاحظات الحكام القديمة inline + مكتبة الأنماط) → شغّل حكام الشكل العام ثم `migrate <dir>` تاني يتحقق ويكتب `summary-v3.json` + `noise` جديد. Idempotent. |
 | `overall <dir> <round>` | **بعد ما الحكام العاديين يكتبوا نتائجهم وقبل `ingest`:** يولّد حزم حكام الشكل العام (fresh، read-only، `impeccable` فقط) بـ `task.md` فيه أرقام وملاحظات المؤشرات التانية **inline** + `other-indicators.md` + الصور الكاملة + الكود + البوابة/المقاسات + مكتبة الأنماط 518، ويرجّع `overallTasks[]` بموديلهم |
 | `expand <dir> <round>` | **الوضع السريع standard فقط:** تحويل اختيار كل مجموعة مؤشرات (مهارة واحدة أو أكتر) إلى `skillTasks` — حزم معزولة لكل (مجموعة × مهارة) + `pendingChoices`. **بيترفض في Super Quick** |
 | `measure <dir> <round> --kind a11y\|behavior --file <json>` | إرفاق دليل مقاس لحزم كراسي/طلبات المهارات بس |
-| `gate <dir> <round> --file <gate.json> [--critique-md <md>]` | **إلزامي لوضع المهارات:** تسجيل بوابة الجودة المشتركة (detect + audit /20 + critique /40) ونسخها لحزم حكام المهارات؛ 00b ينسخها من 00 |
+| `gate <dir> <round> --file <gate.json> [--critique-md <md>]` | **إلزامي لوضع المهارات:** تسجيل بوابة الجودة المشتركة (detect + audit /20 + critique /40) ونسخها لحزم حكام المهارات؛ 00b ينسخها من 00. **v4:** بيسجل 3 نداءات في `usage.jsonl` تلقائيًا |
 | `progress <dir> <round>` | قراءة فقط: مين خلص ومين لسه من الحكام (للتحديث اللحظي المختصر) |
 | `ingest <dir> <round>` | التحقق من ردود الحكام وحساب الملخص وحل المقارنة العمياء |
 | `noise <dir>` | حساب هامش الضوضاء من `00` و`00b` |
 | `diff <dir> <round>` | فرق الدرجات مقابل آخر نسخة محفوظة |
 | `decide <dir> <round> --changes "…" --note "…"` | تطبيق قاعدة Keep / Revert وتحديث الحالة |
 | `behavior <dir> <round> --file <json>` | تسجيل Behavior pass |
-| `fixbrief <dir> [round] [--role worker\|overall-lead] [--criteria ...] [--worker label] [--out file] [--no-commits]` | يبني **worker prompt كامل** من الجولة المحقونة: كل ملاحظات واقتراحات الحكام وأدلتهم كما هي + الـ rubric الكامل + بوابة `impeccable` (findings P0–P3) + الأدلة المقاسة + Behavior pass + سجل الجولات السابقة + المهارات + **إصلاحات مكتبة الأنماط المعتمدة من المستخدم فقط** + أوامر وفخاخ التحقق، في `fixes/round-<r>/exec-prompt-<label>.md` — ابعته كنص الـ prompt للـ worker (مش ملخص). `--role overall-lead` = برومت الـ Overall Lead (`impeccable` فقط، كل الـ10 مؤشرات، بعد الـ workers العاديين) |
-| `patterns <dir> [round] [--approve PG1,PG2 \| --reject PG3] [--note "…"]` | يجمّع `patternGaps` من الحكام في `pattern-proposals.json` (مقترحات مرتبة بالأهمية مع ترشيح وسبب). بدون flags = اعرضها على المستخدم بجولات Grilling سؤالًا وراء الآخر؛ مع `--approve/--reject` = سجّل قراراته. المعتمد يدخل `fixbrief` الجولة الجاية؛ الـ pending ممنوع يتنفّذ |
+| `fixbrief <dir> [round] [--role worker\|overall-lead] [--criteria ...] [--worker label] [--out file] [--no-commits]` | يبني **worker prompt كامل** من الجولة المحقونة: كل ملاحظات واقتراحات الحكام وأدلتهم كما هي + الـ rubric الكامل + بوابة `impeccable` (findings P0–P3) + الأدلة المقاسة + Behavior pass + سجل الجولات السابقة + المهارات + **إصلاحات مكتبة الأنماط المعتمدة من المستخدم فقط** + أوامر وفخاخ التحقق، في `fixes/round-<r>/exec-prompt-<label>.md` — ابعته كنص الـ prompt للـ worker (مش ملخص). `--role overall-lead` = برومت الـ Overall Lead (`impeccable` فقط، كل الـ10 مؤشرات، بعد الـ workers العاديين). **v4:** بيضيف كمان Issue IDs المفتوحة/الراجعة، الـ worktrees النشطة، وأوامر `config.verify.commands` |
+| `patterns <dir> [round] [--approve PG1,PG2 \| --reject PG3] [--note "…"] [--add-local <file>] [--import-review <review.json>]` | يجمّع `patternGaps` من الحكام في `pattern-proposals.json` (مقترحات مرتبة بالأهمية مع ترشيح وسبب + تعليم المقترحات المرفوضة سابقًا `previouslyRejected`). بدون flags = اعرضها على المستخدم بجولات Grilling سؤالًا وراء الآخر؛ مع `--approve/--reject` = سجّل قراراته. **v4:** `--add-local` يضيف أنماط مشروع محلية أو `overrides: true` للمكتبة العامة؛ `--import-review` يستورد قرارات `review@1` من التقرير. المعتمد يدخل `fixbrief` الجولة الجاية؛ الـ pending ممنوع يتنفّذ |
 | `dismiss <dir> --round R --seat S --criterion C --title "…" --reason "…"` | استبعاد blocker غلط بعد التحقق منه |
 | `dismiss <dir> --round R --gate <findingId> --reason "…"` | استبعاد finding P0/P1 من بوابة الجودة بسبب موثّق |
 | `target <dir> [--round R]` | فحص الهدف والأرضية والـ blockers والـ gaps والـ behavior والسقف |
 | `status <dir>` | فين وقفت بالظبط (`stage` + `inProgress`) والخطوة الجاية (`next`) للاستكمال من غير إعادة |
-| `report <dir> [--open \| --no-auto-open]` | بناء/تحديث تقرير Vue تفاعلي ثنائي اللغة (عربي RTL / إنجليزي LTR، داكن/فاتح) من `report-app/dist` ونسخ الصور. `--open` يسجّل إن التقرير مفتوح عشان بعد كل جولة يتحدّث ويتفتح/يتعمل reload تلقائيًا؛ `--no-auto-open` يلغي الفتح التلقائي |
+| `report <dir> [--open \| --no-auto-open]` | بناء/تحديث تقرير Vue تفاعلي ثنائي اللغة (6 صفحات: نظرة عامة، قبل/في النص/بعد، الحكام والملاحظات، الأدلة والفحوصات، **المراجعة والقرارات**، الإعداد والنطاق) من `report-app/dist` ونسخ الصور. `--open` يسجّل إن التقرير مفتوح عشان بعد كل جولة يتحدّث ويتفتح/يتعمل reload تلقائيًا؛ `--no-auto-open` يلغي الفتح التلقائي. **v4:** بيكتب `issues.json`/`calibration.json`، بيبعت حقول `issues`/`calibration`/`budget`/`localPatterns` + بيانات v4 للجولات في `report-data`، وبيعمل sync لـ `memory.json` |
 | `cleanup-info <dir>` | قراءة فقط: حجم/مكان/عدد الملفات المؤقتة القابلة للمسح + حجم صور التقرير |
 | `cleanup <dir> --scope temp\|evidence\|all --yes` | مسح الصور والكاش المؤقت بعد موافقتك الصريحة فقط |
+| `tasks <dir> [round]` · `submit <dir> <round> --task <id> --file <result.json>` | **v4 — Task Runner:** طابور مهام الحكام (`score:`/`choice:`/`skill:`/`image:`/`compare:`/`overall:`) مع `nextTask` و`budget`؛ و`submit` بيتحقق من schema ويكتب الناتج ويسجل الاستهلاك (exit 2 لـ `VALIDATION_FAILED` أو `BUDGET_EXHAUSTED`؛ `--allow-over-budget` بموافقة) |
+| `budget <dir> [add --kind judge\|overall\|compare\|gate\|worker\|other --model <m> --tokens-in N --tokens-out N --cost X --duration-ms N --round R --task ID --note "…"]` | **v4:** ملخص `usage.jsonl` والميزانية (حدود/متبقي/نِسب/تحذيرات/تكلفة) أو إضافة سجل استهلاك يدوي (مثلاً workers) |
+| `issues <dir> [--set IS-1=accepted-debt --note "…"] [--import-review <file>]` | **v4:** سجل الملاحظات (`open` ثم `resolved` ثم `regressed` واليدوي `dismissed` / `accepted-debt` / `in_fix`) مع تاريخ كل ملاحظة وربطها بالجولات؛ `--set` قرار مالك يدوي و`--import-review` يستورد `issueNotes` من `review@1` |
+| `coverage <dir> <round> [--recompute] [--save]` · `shot-diff <dir> [round] [--base <round>]` | **v4:** عرض/إعادة حساب تغطية الأدلة ومقارنة PNG البصرية (heatmap 8×12 + bbox) |
+| `calibration <dir>` | **v4:** إحصائيات موثوقية الحكام (انحياز/انحراف/تشتت/ثقة/اتفاق A/B/flags) — للعرض والقرار فقط |
+| `worktrees <dir> [--create <label>\|--merge <label>\|--discard <label> --yes]` · `verify <dir> <round> [--file verify.json \| --commands "…"]` | **v4:** worktrees/branches معزولة للـ workers، وتشغيل أوامر التحقق وتسجيلها في `verify.json` (فشلها يمنع `target`) |
+| `integrity <dir>` · `compare <dirA> <dirB>` · `memory <dir> [--sync]` | **v4:** تدقيق سلامة المجلس، مقارنة مجلسين/إصدارين، وذاكرة المشروع (`.oumara/ui-rating/memory.json`) |
 
 مثال تسلسل جولة مرشحة (بعد الـ baseline و`noise`):
 
@@ -472,6 +522,11 @@ node scripts/council.mjs ingest .oumara/ui-rating/checkout 00
 | `protected` | قائمة نصوص | قرارات محسومة ممنوع الحكام يعيدوا فتحها |
 | `overrides` | قائمة نصوص | استثناءات من الخصم (زي ملاحظات الأداء) |
 | `seats` | قائمة حكام | لكل حاكم `id` و`kind` (`image` أو `skill`) و`label` و`connector` و`model`/`maker` و`skills` و`owns` |
+| `budget` (v4) | `{ maxCalls: 24, maxCost: 5, warnAtPercent: 70, pricesPerMTok: {…} }` | حدود اختيارية للنداءات/workers/التوكنز/التكلفة/الدقائق + `currency` + جدول أسعار لكل مليون توكن؛ `submit` بيمنع التعدي إلا `--allow-over-budget`، و`budget` بيعرض الاستهلاك من `usage.jsonl` (بدون `budget` السجل شغال بدون حدود) |
+| `evidence` (v4) | `{ "strict": false }` | `strict: true` (أو `prepare --strict-evidence`) بيرفض `prepare` لو تغطية مصفوفة النطاق أو شرائط السلوك ناقصة |
+| `verify` (v4) | `{ "commands": ["npm run build"] }` | أوامر تحقق افتراضية لأمر `verify`؛ النتيجة في `verify.json` وفشلها بيمنع `target` |
+| `calibration` (v4) | `{ "biasThreshold": 0.5, "deviationThreshold": 0.75 }` | عتبات تصنيف الحكام في `calibration.json` (`lenient/severe/inconsistent/...`) — للعرض فقط |
+| `visualDiff` (v4) | `{ "threshold": 0.02 }` | نسبة التغيير اللي تحتّها الملف يتحسب `same` في `visual-diff.json` |
 
 أقل إعداد صالح للجنة مزدوجة (حاكم صور واحد + كرسي مهارة واحد). غيّر `project.root` لمسار موجود عندك، لأن الـ CLI بيتحقق منه:
 
@@ -500,7 +555,7 @@ node scripts/council.mjs ingest .oumara/ui-rating/checkout 00
 }
 ```
 
-النسخة الكاملة (3 كراسي مهارة + صور) في [`assets/config.example.json`](assets/config.example.json).
+النسخة الكاملة (3 كراسي مهارة + صور + حقول v4 الاختيارية `budget`/`evidence`/`verify`/`calibration`/`visualDiff`) في [`assets/config.example.json`](assets/config.example.json)، وشرح تفصيلي لكل حقل في [`references/systems-v4.md`](references/systems-v4.md).
 
 <a id="companions"></a>
 
@@ -590,6 +645,11 @@ node scripts/council.mjs ingest .oumara/ui-rating/checkout 00
 | `prepare` بيقول surfaces مش موجودة في `scope.surfaces` | فيه `surface` في الـ manifest مش في الإعدادات | ضيفه في `scope.surfaces` أو صحّح الـ id في الـ manifest |
 | أدوات القياس مش متاحة | مفيش allyward ولا متصفح قياس في الجلسة | كمّل بشرائط السلوك وBehavior pass اليدوي، والحكام هيسجّلوا `gaps` بدل التخمين |
 | التقرير فتح من مكان تاني والصور اختفت | الصور في `report/assets/` جنب `index.html` | انقل مجلد `report/` كله مع بعضه |
+| `submit` رجع `VALIDATION_FAILED` | رد الحاكم مش مطابق للـ schema | ابعت الأخطاء لنفس الحاكم في نفس الجلسة/الحزمة وسلّم تاني؛ ممنوع تعدّل الرد بنفسك |
+| `submit` رجع `BUDGET_EXHAUSTED` | `budget` في `config.json` خلص (نداءات/تكلفة/توكنز/وقت) | اسأل المستخدم يزوّد الميزانية أو يوافق على `--allow-over-budget`؛ السجل في `usage.jsonl` |
+| `target` فشل بسبب `verify` | فيه `verify.json` مسجل نتيجته `fail` | صلّح سبب الفشل وأعد `verify <dir> <round> --file verify.json`؛ الفشل بيمنع `achieved` |
+| `prepare` رفض بسبب التغطية | `evidence.strict` أو `--strict-evidence` والتغطية ناقصة (خلايا أو شرائط سلوك) | صوّر الخلايا الناقصة (شوف `coverage <dir> <round>`) أو شيل strict وكمّل مع تسجيل gaps |
+| `worktrees` رفض «المشروع مش git repo» | worktrees محتاجة git | كمّل بدون worktrees وارجع commits الخاسرة عادي، أو اعمل `git init` بعد موافقة المستخدم |
 | المهارة وقفت بعد جولتين خسارة | وقفة إجبارية بعد جولتين بدون قبول | اقرأ سبب الخسارة والخطة المقترحة، وقرر تكمل بخطة مختلفة ولا توقف |
 | السقف خلص والهدف لسه مش متحقق | عدد الجولات وصل `maxRounds` | التقرير بيوضح الناقص؛ لو عايز تكمل زوّد `maxRounds` وكمّل من `status` |
 
@@ -622,25 +682,29 @@ node scripts/selftest.mjs
 7. ابعت PR واشرح فيه إيه اللي اتغير وليه
 
 ```text
-SKILL.md                 الخطوات اللي الإيجنت بيمشي عليها (version 3.2.0)
-CHANGELOG.md             سجل الإصدارات (3.0 Rubric، 3.1 migrate + UI SDK، 3.2 مكتبة 518 نمطًا)
-GLOSSARY.md              مصطلحات المجلس والـ Rubric 3.0 ومكتبة الأنماط
+SKILL.md                 الخطوات اللي الإيجنت بيمشي عليها (version 4.0.0)
+CHANGELOG.md             سجل الإصدارات (3.0 Rubric، 3.1 migrate + UI SDK، 3.2 مكتبة 518 نمطًا، 4.0 Council OS)
+GLOSSARY.md              مصطلحات المجلس والـ Rubric 3.0 ومكتبة الأنماط وأنظمة v4.0
 references/              rubric (3.0)، ui-pattern-library.json/.md + ui-patterns-top.md (مكتبة 518 نمطًا في 31 تصنيفًا
                          61 مصدرًا؛ منها 37 UI SDK و40 AI/agent UI)، ui-behaviors-libraries.md (دليل المكتبات
                          والمصادر والتراخيص)، adr-001-rubric-3-pattern-library.md،
                          adr-002-legacy-migration-ui-sdk-patterns.md، adr-003-ui-library-patterns-expansion.md،
+                         adr-004-systems-v4.md (قرار Council OS)، systems-v4.md (دليل التشغيل)،
+                         similar-skills-lessons.md (دروس من مهارات ومشاريع مشابهة)،
                          العربي والمصري، التصوير، الأدلة المقاسة،
                          المهارات، توجيه الإصلاح، مصادر المراجع البصرية، التشغيل، التقارير، أسئلة Grilling
 assets/                  قوالب briefs وprompts الحكام (بما فيهم judge-overall.md) ونموذج config
 scripts/council.mjs      الـ CLI الأساسي (بدون dependencies)
+scripts/lib/systems.mjs  أنظمة v4: budget/issues/coverage/calibration/patterns/atomic+lock
+scripts/lib/png.mjs      PNG decoder + pixel diff بدون dependencies (visual diff)
 scripts/inventory.mjs    فاحص المشروع
 scripts/pattern-library-doc.mjs  مولّد ملفات مكتبة الأنماط من الـ JSON
 scripts/build-docs-graphics.mjs  مولّد رسومات التوثيق (SVG بدون dependencies)
-scripts/selftest.mjs     اختبار end-to-end
+scripts/selftest.mjs     اختبار end-to-end (42 checks)
 report-app/              واجهة التقرير: Vue 3 + shadcn-vue + UISet + UI SDK + Lucide Vue + Vue Router 4
-                         (المصدر في src/ والـ dist المبني الجاهز للنسخ وقت report)
-docs/assets/             hero.svg، rubric-model.svg، round-loop.svg، report-wireframe.svg،
-                         ولقطات التقرير الحقيقية (report-overview.png، report-gallery.png، report-judges.png)
+                         (المصدر في src/ والـ dist المبني الجاهز للنسخ وقت report — 6 صفحات)
+docs/assets/             hero.svg، rubric-model.svg، round-loop.svg، report-wireframe.svg، systems-v4.svg،
+                         ولقطات التقرير الحقيقية (report-overview.png، report-gallery.png، report-judges.png، report-review.png)
 ```
 
 <a id="english"></a>
@@ -655,13 +719,15 @@ OUMARA UI & UX Rating is a zero-dependency agent skill for any `SKILL.md`-capabl
 
 **Impeccable gate and judging modes.** Impeccable (>= 4.13.16) is mandatory for any skill/dual panel: each evaluated round carries a shared gate (`detect` + `audit` /20 + `critique` /40 with two independent assessments), judge JSON must include an `impeccable` block, and open P0/P1 findings block the target until fixed or dismissed with a documented reason. Three judging modes are offered at intake: **Deep** (3–5 expert judges per panel), **Quick** (each judge handles a group of 2–5 related indicators, default 2 — the user is asked how many after choosing Quick; each group judge asks once per round whether to answer with one skill or more; each chosen skill answers in its own isolated request and scores every indicator in its group; indicator score = decimal mean of skill scores; the report shows every skill's result plus deduplicated merged advice), and **Super Quick** (`quickVariant: "super"`: 1–3 comprehensive judges per active panel, default 1, each scoring the 9 panel indicators in one call with a fixed skill bundle + Impeccable; image judges embed the blind A/B compare in the same call; `overall_look` is always a separate overall-judge call after them — 2 judge calls per evaluation for a skill panel, 3 for dual).
 
-**Process.** All user questions run as Grilling rounds (frontier-only decisions, each with a tailored recommendation, one round unlocks the next) through the agent's native choice tool when available, Arabic RTL first with light emoji. The skill captures full evidence (light/dark, mobile/tablet/web, states, overlays, behavior strips), measures judge noise with a double baseline (`00` + `00b`), keeps a candidate round only when a strict majority prefers it and nothing regresses beyond noise (otherwise reverts it), runs a real behavior pass after kept rounds, and ends with a bilingual interactive report app (Arabic RTL default, full English LTR, dark/light themes) built with Vue 3, shadcn-vue, UISet Web Components, UI SDK, Lucide Vue and Vue Router 4, shipped prebuilt offline in `report-app/dist` and copied into `report/` by `council.mjs report`. The report opens in compact mode by default with a header toggle for full detail, and shows before/after sliders, score charts, an overall ×2 card, a judge × indicator heatmap, measured evidence and judge notes.
+**Process.** All user questions run as Grilling rounds (frontier-only decisions, each with a tailored recommendation, one round unlocks the next) through the agent's native choice tool when available, Arabic RTL first with light emoji. The skill captures full evidence (light/dark, mobile/tablet/web, states, overlays, behavior strips), measures judge noise with a double baseline (`00` + `00b`), keeps a candidate round only when a strict majority prefers it and nothing regresses beyond noise (otherwise reverts it), runs a real behavior pass after kept rounds, and ends with a bilingual interactive report app (Arabic RTL default, full English LTR, dark/light themes) built with Vue 3, shadcn-vue, UISet Web Components, UI SDK, Lucide Vue and Vue Router 4, shipped prebuilt offline in `report-app/dist` and copied into `report/` by `council.mjs report`. The report has six pages (overview, gallery, judges, evidence, review & decisions, setup) and opens in compact mode by default with a header toggle for full detail; it shows before/after sliders, score charts, an overall ×2 card, a judge × indicator heatmap, measured evidence, judge notes, and v4 health/calibration/coverage/verify sections. The Review & Decisions page (`#/review`) lets the owner edit issue notes/statuses and approve or reject pattern proposals locally, export a `review@1` JSON file and import it with `patterns --import-review` / `issues --import-review`.
+
+**Council OS (v4.0, additive).** An optional systems layer on top of the CLI and report — old councils keep working unchanged. `tasks` / `submit` run a judge task queue with immediate schema validation, automatic output placement, usage logging and budget enforcement; `budget` + `usage.jsonl` track calls, tokens, cost (via `pricesPerMTok` or explicit cost) and time with warnings and a hard gate (`--allow-over-budget` requires user approval); `issues` maintains a fingerprint-based issue lifecycle (`open → resolved → regressed` plus manual `in_fix` / `accepted-debt` / `dismissed`) that `fixbrief` injects as Issue IDs; every `prepare` writes evidence coverage (`scope` matrix + behavior strips; `evidence.strict` can refuse incomplete captures) and a zero-dependency PNG visual diff against the last kept round (12×8 heatmap grid, bounding box, threshold; only PNGs are pixel-diffed and non-PNGs fall back to hash comparison); `calibration` reports per-judge bias, deviation, spread, confidence and blind-compare agreement with flags (display/orchestrator only — never injected into judge packs); `worktrees` isolates workers in git worktrees/branches and `verify` runs real verification commands (a failed `verify.json` blocks the target); `memory` stores project-level recurring issues, approved/rejected patterns and preferences in `.oumara/ui-rating/memory.json`, and `compare` diffs two councils; `patterns --add-local` adds project/design-system patterns (with `overrides: true` to replace a global pattern id) and rejected proposals are flagged `previouslyRejected`; atomic writes, a PID/staleness `.council.lock` and `integrity` harden state. Learnings borrowed from similar skills are documented in [`references/similar-skills-lessons.md`](references/similar-skills-lessons.md) and the architecture decision in [`references/adr-004-systems-v4.md`](references/adr-004-systems-v4.md).
 
 **Resume and legacy migration.** Existing councils resume from the exact step where work stopped (`status`), and the skill asks the user whether to continue, delete and start over (`reset --yes` / `init --force`, explicit confirmation only), or keep the old council and start a separate copy (`init --new-copy` → `<dir>-2`). Pre-3.0 councils are upgraded in place with `migrate <dir>`: it backs up config/state, folds `hierarchy` into `layout`, runs Impeccable-only overall judges to backfill `overall_look` + `patternGaps` on existing round evidence without recapturing, writes `summary-v3.json` next to the untouched raw summaries, recomputes noise, and keeps legacy rounds in the report. Read the Arabic sections above for the full guide, or start with [install](#install) and [usage](#usage).
 
 ## شكر وتقدير
 
-الفكرة اتبنت بإلهام من [`design-hillclimb`](https://github.com/amElnagdy/design-hillclimb) (MIT): لجنة من موديلات شركات مختلفة، baseline مزدوج لقياس الضوضاء، مقارنة عمياء Keep أو Revert، ممنوع الترقيع فوق الخسارة، وBehavior pass حقيقي بعد الجولات. المهارة دي طوّعت الأفكار دي لـ 10 مؤشرات ثابتة، حزم معزولة لكل حاكم، لجنة مهارات، أدلة مقاسة، هدف مركّب، شغل عربي ومصري، وتقرير تفاعلي.
+الفكرة اتبنت بإلهام من [`design-hillclimb`](https://github.com/amElnagdy/design-hillclimb) (MIT): لجنة من موديلات شركات مختلفة، baseline مزدوج لقياس الضوضاء، مقارنة عمياء Keep أو Revert، ممنوع الترقيع فوق الخسارة، وBehavior pass حقيقي بعد الجولات. المهارة دي طوّعت الأفكار دي لـ 10 مؤشرات ثابتة، حزم معزولة لكل حاكم، لجنة مهارات، أدلة مقاسة، هدف مركّب، شغل عربي ومصري، وتقرير تفاعلي. أنظمة v4.0 اتبنت بعد مراجعة مهارات ومشاريع مشابهة (jury, code-review, allyward, verification-before-completion, oumara-choose, claude-session-cost, webapp-testing, break-ui وغيرها) — التفاصيل في [`references/similar-skills-lessons.md`](references/similar-skills-lessons.md).
 
 ## الترخيص
 

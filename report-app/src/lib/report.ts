@@ -227,6 +227,233 @@ export interface GateData {
   }
 }
 
+// --- Optional v4.0 evidence / review data -----------------------------------
+// Everything below is optional: older reports may not carry it. Every consumer
+// must guard for missing fields.
+
+export interface IssueSummary {
+  total: number
+  open: number
+  resolved: number
+  regressed: number
+  dismissed: number
+  acceptedDebt: number
+}
+
+export interface IssueItem {
+  id: string
+  type: "blocker" | "gap" | "gate" | "pattern"
+  severity?: string
+  title: string
+  criterion?: string
+  patternId?: string
+  seat?: string
+  where?: string
+  why?: string
+  suggestion?: string
+  status: "open" | "resolved" | "regressed" | "dismissed" | "accepted-debt" | "in_fix"
+  firstRound: string
+  lastRound?: string
+  resolvedRound?: string
+  regressedRound?: string
+  rounds: string[]
+  note?: string
+}
+
+export interface IssuesData {
+  schema: string
+  updatedAt: string
+  round?: string
+  summary: IssueSummary
+  items: IssueItem[]
+}
+
+export interface CalibrationConfidence {
+  high: number
+  medium: number
+  low: number
+}
+
+export interface CalibrationSeat {
+  seat: string
+  label: string
+  kind: string
+  scores: number
+  meanBias: number
+  meanAbsDeviation: number
+  spread: number
+  confidence?: CalibrationConfidence
+  compareVotes?: number
+  compareAgreements?: number
+  flags: string[]
+}
+
+export interface CompareAgreement {
+  votes: number
+  agreements: number
+  rate: number
+}
+
+export interface CalibrationWarning {
+  seat: string
+  code: string
+  message: string
+}
+
+export interface CalibrationData {
+  schema: string
+  updatedAt: string
+  rounds: string[]
+  thresholds: { bias: number; deviation: number }
+  compareAgreement?: CompareAgreement | null
+  seats: CalibrationSeat[]
+  warnings: CalibrationWarning[]
+}
+
+export interface BudgetLimits {
+  maxCalls?: number | null
+  maxWorkerCalls?: number | null
+  maxTokens?: number | null
+  maxCost?: number | null
+  maxMinutes?: number | null
+  warnAtPercent?: number
+}
+
+export interface BudgetUsed {
+  calls: number
+  workerCalls: number
+  tokensIn: number
+  tokensOut: number
+  cost: number | null
+  minutes: number
+}
+
+export interface BudgetRemaining {
+  calls?: number | null
+  workerCalls?: number | null
+  cost?: number | null
+}
+
+export interface BudgetPercent {
+  calls?: number | null
+  workerCalls?: number | null
+  cost?: number | null
+}
+
+export interface BudgetEntry {
+  id?: string
+  at?: string
+  kind: string
+  calls?: number
+  model?: string
+  round?: string
+  taskId?: string
+  tokensIn?: number
+  tokensOut?: number
+  cost?: number | null
+  durationMs?: number
+  note?: string
+}
+
+export interface BudgetData {
+  schema: string
+  configured: boolean
+  currency?: string
+  limits: BudgetLimits
+  used: BudgetUsed
+  remaining?: BudgetRemaining
+  percent?: BudgetPercent
+  status?: "unconfigured" | "ok" | "warning" | "exhausted"
+  exhausted?: boolean
+  entries?: BudgetEntry[]
+}
+
+export interface LocalPatterns {
+  count: number
+  ids: string[]
+}
+
+export interface CoverageData {
+  schema?: string
+  ok: boolean
+  expected: number
+  covered: number
+  missing: string[]
+  extra?: string[]
+  behaviorStrips: number
+  requirements?: Record<string, unknown>
+  warnings?: string[]
+}
+
+export interface VisualDiffFile {
+  id: string
+  file?: string
+  baseFile?: string
+  status: string
+  ratio?: number
+  changedPixels?: number
+  totalPixels?: number
+  boundingBox?: { x: number; y: number; w: number; h: number } | null
+  grid?: number[][]
+}
+
+export interface VisualDiffData {
+  schema?: string
+  round: string
+  baseRound: string
+  overallRatio: number
+  changedFiles: number
+  identical: boolean
+  threshold: number
+  files: VisualDiffFile[]
+}
+
+export interface VerifyCommand {
+  command: string
+  exitCode: number
+  ok: boolean
+  durationMs?: number
+  stdoutTail?: string
+  stderrTail?: string
+}
+
+export interface VerifyData {
+  schema?: string
+  round: string
+  status: "pass" | "fail" | "missing"
+  ranAt?: string
+  cwd?: string
+  commands: VerifyCommand[]
+}
+
+export interface PatternProposal {
+  id: string
+  patternId: string
+  title: string
+  status: string
+  severity: string
+  indicator: string
+  where?: string
+  why?: string
+  suggestion?: string
+  decision?: string
+  recommended?: boolean
+  whyRecommended?: string
+}
+
+export interface PatternDecision {
+  decision: "approve" | "reject"
+  note?: string
+  decidedAt?: string
+  id?: string
+}
+
+export interface PatternProposalsData {
+  proposals: PatternProposal[]
+  decisions: Record<string, PatternDecision>
+  counts?: { total: number; approved: number; rejected: number; pending: number }
+}
+
 export interface RoundData {
   round: string
   label: string
@@ -246,6 +473,10 @@ export interface RoundData {
   measured: Record<string, MeasuredEnvelope> | null
   gate?: GateData | null
   gateMarkdown?: string | null
+  coverage?: CoverageData | null
+  visualDiff?: VisualDiffData | null
+  verify?: VerifyData | null
+  patternProposals?: PatternProposalsData | null
   changes: string
   note: string
 }
@@ -379,6 +610,68 @@ export interface ReportData {
   noise: NoiseInfo | null
   dismissedBlockers: { round?: string; seat?: string; criterion?: string; title?: string; reason?: string; at?: string }[]
   dismissedGateFindings?: { round?: string; id?: string; severity?: string; reason?: string; at?: string }[]
+  issues?: IssuesData
+  calibration?: CalibrationData
+  budget?: BudgetData
+  localPatterns?: LocalPatterns
+}
+
+/** Open + regressed issues that still need attention. Safe on old reports. */
+export function issuesNeedingAttention(data: ReportData | null | undefined): number {
+  const s = data?.issues?.summary
+  if (!s) return 0
+  return (s.open ?? 0) + (s.regressed ?? 0)
+}
+
+/** Pick the most useful budget usage percentage for a compact stat. */
+export function budgetPrimaryPercent(budget: BudgetData | null | undefined): number | null {
+  const p = budget?.percent
+  if (!p) return null
+  for (const v of [p.calls, p.workerCalls, p.cost]) {
+    if (typeof v === "number" && Number.isFinite(v)) return Math.max(0, Math.min(100, v))
+  }
+  return null
+}
+
+const ISSUE_STATUS_KEYS: Record<string, string> = {
+  open: "issueOpen",
+  resolved: "issueResolved",
+  regressed: "issueRegressed",
+  dismissed: "issueDismissed",
+  "accepted-debt": "issueAcceptedDebt",
+  in_fix: "issueInFix",
+}
+
+export function issueStatusKey(status: string): string {
+  return ISSUE_STATUS_KEYS[status] ?? status
+}
+
+export function issueStatusTone(status: string): string {
+  if (status === "resolved") return "tone-good"
+  if (status === "regressed" || status === "open") return "tone-bad"
+  if (status === "in_fix") return "tone-brand"
+  return "tone-muted"
+}
+
+const ISSUE_TYPE_KEYS: Record<string, string> = {
+  blocker: "issueTypeBlocker",
+  gap: "issueTypeGap",
+  gate: "issueTypeGate",
+  pattern: "issueTypePattern",
+}
+
+export function issueTypeKey(type: string): string {
+  return ISSUE_TYPE_KEYS[type] ?? type
+}
+
+/** Round ids that carry pattern proposals, newest first. */
+export function roundsWithProposals(data: ReportData): string[] {
+  const out: string[] = []
+  for (let i = data.rounds.length - 1; i >= 0; i--) {
+    const p = data.rounds[i]?.patternProposals
+    if (p && Array.isArray(p.proposals) && p.proposals.length) out.push(data.rounds[i].round)
+  }
+  return out
 }
 
 declare global {

@@ -2,6 +2,8 @@
 
 مرجع تشغيلي للـ CLI وبنية المجلس. كل الأوامر تتشغل من جذر المشروع (أو أي مكان) والمسار `<dir>` هو مجلد المجلس: `.oumara/ui-rating/<slug>/`.
 
+> **v4.0:** أنظمة `tasks`/`submit`، `budget`، `issues`، `coverage`/`shot-diff`، `calibration`، `worktrees`/`verify`، `memory`/`compare`، الأنماط المحلية، و`review@1` ليها دليل مستقل في [`systems-v4.md`](systems-v4.md) — وملفاتها الجديدة بجانب ملفات المجلس: `usage.jsonl`، `issues.json`، `issues-manual.json`، `calibration.json`، `worktrees.json`، `patterns.local.json`، `worktrees/`، وفي كل جولة `coverage.json`/`visual-diff.json`/`verify.json`؛ وذاكرة المشروع في `.oumara/ui-rating/memory.json`.
+
 ## 1) التخزين
 
 ```

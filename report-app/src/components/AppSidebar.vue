@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useRoute } from "vue-router"
-import { LayoutDashboard, Images, Gavel, ClipboardCheck, Settings2, Sparkles, CircleDot } from "lucide-vue-next"
+import { LayoutDashboard, Images, Gavel, ClipboardCheck, ClipboardList, Settings2, Sparkles, CircleDot } from "lucide-vue-next"
 import { useI18n } from "@/lib/i18n"
 import { report, fmt } from "@/lib/report"
 
@@ -12,6 +12,7 @@ const items = [
   { to: "/gallery", key: "navGallery", icon: Images },
   { to: "/judges", key: "navJudges", icon: Gavel },
   { to: "/evidence", key: "navEvidence", icon: ClipboardCheck },
+  { to: "/review", key: "navReview", icon: ClipboardList },
   { to: "/setup", key: "navSetup", icon: Settings2 },
 ]
 

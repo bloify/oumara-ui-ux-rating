@@ -38,6 +38,23 @@
   "checkpoint": "ask",
   "protected": ["اللوجو واللون الأساسي البرتقالي ممنوع يتغيروا"],
   "overrides": ["أي ملاحظة عن الأداء أو السيو خارج نطاق التقييم"],
+  "budget": {
+    "maxCalls": 24,
+    "maxWorkerCalls": 6,
+    "maxTokens": 250000,
+    "maxCost": 5,
+    "maxMinutes": 90,
+    "warnAtPercent": 70,
+    "currency": "USD",
+    "pricesPerMTok": {
+      "opencode-go/deepseek-v4.1-flash": { "input": 0.5, "output": 1.5 },
+      "default": { "input": 0, "output": 0 }
+    }
+  },
+  "evidence": { "strict": false },
+  "verify": { "commands": ["npm run build"] },
+  "calibration": { "biasThreshold": 0.5, "deviationThreshold": 0.75 },
+  "visualDiff": { "threshold": 0.02 },
   "seats": [
     {
       "id": "img-astra",

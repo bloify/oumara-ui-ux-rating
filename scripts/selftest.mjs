@@ -7,6 +7,8 @@ import os from 'node:os';
 import zlib from 'node:zlib';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { computeCalibration, checkBudgetForAddition, summarizeBudget } from './lib/systems.mjs';
+import { diffPngBuffers } from './lib/png.mjs';
 
 // ---------- paths (relative to this script) ----------
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -1404,6 +1406,308 @@ function scenarioLegacyMigration() {
   ok('legacy council migration: legacy status → migrate backups + backfill tasks → overall backfill → normalized summary-v3 (merged layout + overall_look) → new noise → patterns/status/report/fixbrief + idempotent');
 }
 
+// Complete matrix evidence for the v4 scenario: every surface × viewport cell + one behavior strip.
+function makeV4Evidence(name, palettes) {
+  const dir = pj(tmp, 'captures', name);
+  fs.mkdirSync(dir, { recursive: true });
+  const items = [
+    { id: 'home-mobile', kind: 'screen', surface: 'home', label: 'الرئيسية — موبايل', viewport: 'mobile', theme: 'light', state: 'default', files: ['m-home.png'], description: 'الرئيسية موبايل.' },
+    { id: 'home-web', kind: 'screen', surface: 'home', label: 'الرئيسية — ويب', viewport: 'web', theme: 'light', state: 'default', files: ['w-home.png'], description: 'الرئيسية ويب.' },
+    { id: 'cart-mobile', kind: 'screen', surface: 'cart', label: 'السلة — موبايل', viewport: 'mobile', theme: 'light', state: 'default', files: ['m-cart.png'], description: 'السلة موبايل.' },
+    { id: 'cart-web', kind: 'screen', surface: 'cart', label: 'السلة — ويب', viewport: 'web', theme: 'light', state: 'default', files: ['w-cart.png'], description: 'السلة ويب.' },
+    { id: 'cart-delete-behavior', kind: 'behavior', surface: 'cart', label: 'حذف عنصر', viewport: 'mobile', theme: 'light', state: 'delete-flow', files: ['b01.png', 'b02.png'], description: 'حذف → تأكيد.', trigger: 'اضغط حذف' },
+  ];
+  let k = 0;
+  for (const it of items) {
+    it.files.forEach((f, i) => {
+      const [r, g, b] = palettes[(k + i) % palettes.length];
+      fs.writeFileSync(pj(dir, f), makePng(80 + i * 8, 56, r, g, b, (k + i) % 2 === 0));
+    });
+    k++;
+  }
+  write(pj(dir, 'manifest.json'), { schema: 'oumara-ui-rating/manifest@1', items, coverage: { surfaces: ['home', 'cart'], missing: [] } });
+  return dir;
+}
+
+// ===========================================================================
+// Scenario 8 — v4 systems: task runner, budget ledger, issues lifecycle,
+// coverage/visual diff, calibration, local patterns, worktrees, verify,
+// integrity, compare, memory, report-data wiring
+// ===========================================================================
+function scenarioSystemsV4() {
+  // ---- pure helpers ----
+  const pngA = makePng(40, 30, 10, 20, 30, false);
+  const pngA2 = makePng(40, 30, 10, 20, 30, false);
+  const pngB = makePng(40, 30, 10, 20, 30, true);
+  const dSame = diffPngBuffers(pngA, pngA2);
+  const dChg = diffPngBuffers(pngA, pngB);
+  const dRes = diffPngBuffers(pngA, makePng(60, 30, 10, 20, 30, false));
+  assert(dSame.status === 'same' && dSame.ratio === 0, 'PNG diff: identical buffers -> same');
+  assert(dChg.status === 'changed' && dChg.ratio > 0.1 && Array.isArray(dChg.grid) && dChg.grid.length === 8 && dChg.boundingBox, 'PNG diff: changed pixels -> ratio + grid + bounding box');
+  assert(dRes.status === 'resized' && dRes.ratio === 1, 'PNG diff: size change -> resized');
+  const calSynth = computeCalibration({
+    config: { calibration: { biasThreshold: 0.5, deviationThreshold: 0.75 } },
+    rounds: [{
+      round: '00',
+      summary: {
+        complete: true,
+        seats: [{ id: 'a', label: 'A', kind: 'skill' }, { id: 'b', label: 'B', kind: 'skill' }],
+        indicators: { layout: { spread: 2, bySeat: [{ seat: 'a', kind: 'skill', label: 'A', score: 6 }, { seat: 'b', kind: 'skill', label: 'B', score: 8.5 }] } },
+        compare: null,
+      },
+      details: { a: { scores: { layout: { confidence: 'low' } } }, b: { scores: { layout: { confidence: 'high' } } } },
+    }],
+  });
+  const calA = calSynth.seats.find((s) => s.seat === 'a');
+  const calB = calSynth.seats.find((s) => s.seat === 'b');
+  assert(calA && calA.flags.includes('severe') && calA.flags.includes('inconsistent') && calA.flags.includes('wide-spread') && calA.flags.includes('low-confidence'), 'calibration flags severe/inconsistent/wide-spread/low-confidence');
+  assert(calB && calB.flags.includes('lenient') && calSynth.warnings.length >= 2, 'calibration flags lenient seat + emits warnings');
+  const bCfgPure = { budget: { maxCalls: 1, maxWorkerCalls: null, maxTokens: null, maxCost: null, maxMinutes: null, warnAtPercent: 70, currency: 'USD', pricesPerMTok: { m: { input: 1, output: 2 } } } };
+  const bAdd1 = checkBudgetForAddition(bCfgPure, [], { kind: 'judge', model: 'm', tokensIn: 1000000, tokensOut: 0 });
+  assert(bAdd1.ok && bAdd1.summary.used.cost === 1 && bAdd1.summary.exhausted === true, 'budget addition computes cost + reaches cap without blocking the allowed call');
+  const bAdd2 = checkBudgetForAddition(bCfgPure, [{ kind: 'judge', calls: 1, model: 'm', cost: 1 }], { kind: 'judge', model: 'm' });
+  assert(!bAdd2.ok && bAdd2.over.includes('calls') && summarizeBudget(bCfgPure, []).configured === true, 'budget addition blocks calls beyond the limit');
+
+  // ---- main e2e council ----
+  const proj = makeProject('shop-v4');
+  const ev00 = makeV4Evidence('v4-r00', [[20, 40, 70], [50, 70, 100]]);
+  const ev01 = makeV4Evidence('v4-r01', [[40, 90, 130], [60, 130, 160]]);
+  const ev02 = makeV4Evidence('v4-r02', [[70, 100, 40], [30, 120, 90]]);
+  const ev03 = makeV4Evidence('v4-r03', [[10, 30, 60], [90, 110, 130]]);
+  const dir = pj(tmp, 'councils', 'v4-super');
+  const cfgPath = pj(tmp, 'configs', 'v4-super.json');
+  write(cfgPath, quickConfig(proj, {
+    slug: 'v4-super', quickVariant: 'super', superQuickJudges: 1, superQuickSkills: ['ui-polish'], maxRounds: 5,
+    budget: { maxCalls: 20, maxCost: 10, warnAtPercent: 70, currency: 'USD', pricesPerMTok: { 'opencode-go/deepseek-v4.1-flash': { input: 0.5, output: 1.5 } } },
+  }));
+  const init = cli(['init', dir, '--config', cfgPath]);
+  assert(init.rubricVersion === '3.0', 'v4 init works');
+
+  // local patterns: duplicate global id without overrides is refused; valid local + override merged into judge packages
+  const badLocal = pj(tmp, 'v4-local-bad.json');
+  write(badLocal, { patterns: [{ id: 'theme-toggle', nameAr: 'x', nameEn: 'x', category: 'global-controls', usage: 'u', expectedPlacement: 'p', expectedBehavior: 'b', criticality: 'must', indicators: ['affordance'], commonMistakes: [] }] });
+  const badLocalErr = cli(['patterns', dir, '--add-local', badLocal], true);
+  assert(/overrides/.test(badLocalErr.err), 'local pattern reusing a global id without overrides:true is refused');
+  const localFile = pj(tmp, 'v4-local.json');
+  write(localFile, {
+    patterns: [
+      { id: 'local-shop-cta', nameAr: 'زر الشراء المحلي', nameEn: 'Local buy CTA', category: 'local-shop', categoryNameAr: 'أنماط المتجر', categoryNameEn: 'Shop patterns', usage: 'تأكيد الطلب', expectedPlacement: 'أسفل ملخص الطلب', expectedBehavior: 'يفتح الدفع ويوضح الحالة', criticality: 'must', indicators: ['affordance'], commonMistakes: ['زر صغير'] },
+      { id: 'theme-toggle', overrides: true, nameAr: 'مبدل الثيم (نسخة المشروع)', nameEn: 'Theme toggle (project)', category: 'global-controls', usage: 'تبديل الثيم', expectedPlacement: 'الهيدر', expectedBehavior: 'يحفظ الاختيار', criticality: 'must', indicators: ['affordance'], commonMistakes: ['وسط المحتوى'] },
+    ],
+  });
+  const lpOut = cli(['patterns', dir, '--add-local', localFile]);
+  assert(lpOut.ok && lpOut.count === 2 && lpOut.overrides.includes('theme-toggle'), 'patterns --add-local validates + saves local patterns/overrides');
+
+  // baseline round 00 through tasks + submit (invalid then valid) + overall + ingest
+  const prep00 = cli(['prepare', dir, '00', '--evidence', ev00]);
+  assert(prep00.coverage && prep00.coverage.ok === true && prep00.coverage.expected === 4 && prep00.coverage.covered === 4 && prep00.coverage.behaviorStrips === 1, 'prepare writes full evidence coverage for the scope matrix');
+  const pkg00 = prep00.scoreTasks[0].packageDir;
+  const lib00 = read(pj(pkg00, 'patterns', 'ui-pattern-library.json'));
+  assert(lib00.patterns.some((p) => p.id === 'local-shop-cta') && lib00.patterns.find((p) => p.id === 'theme-toggle').localOverride === true, 'judge package pattern library merges local patterns + overrides');
+  assert(fs.existsSync(pj(pkg00, 'patterns', 'local-patterns.json')) && fs.existsSync(pj(pkg00, 'patterns', 'relevant.json')), 'judge package gets local-patterns.json + relevant.json');
+  const t00 = cli(['tasks', dir, '00']);
+  assert(t00.counts.total === 1 && t00.counts.pending === 1 && t00.tasks[0].taskId === 'score:sq-skill-1' && t00.waitingOverall === true && t00.budget.configured === true && t00.budget.used.calls === 3, 'tasks lists pending judge task, waiting overall flag, and gate usage (3 calls)');
+  const badRes = pj(tmp, 'v4-bad-res.json');
+  const badObj = superSkillResult('sq-skill-1', 7.0);
+  badObj.scores.layout.score = 7.1;
+  write(badRes, badObj);
+  const rBad = spawnSync(process.execPath, [CLI, 'submit', dir, '00', '--task', 'score:sq-skill-1', '--file', badRes], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  const badJson = JSON.parse(rBad.stdout);
+  assert(rBad.status === 2 && badJson.ok === false && badJson.code === 'VALIDATION_FAILED' && badJson.errors.length > 0, 'submit rejects invalid result with structured errors (exit 2)');
+  const goodRes = pj(tmp, 'v4-00-skill.json');
+  write(goodRes, superSkillResult('sq-skill-1', 7.0));
+  const subSkill = cli(['submit', dir, '00', '--task', 'score:sq-skill-1', '--file', goodRes, '--tokens-in', '2000', '--tokens-out', '500', '--duration-ms', '1200']);
+  assert(subSkill.ok && subSkill.status === 'complete' && subSkill.usage.cost === 0.0018 && subSkill.budget.used.calls === 5, 'submit accepts valid result, computes cost from pricesPerMTok, and counts the invalid attempt');
+  const ov00 = cli(['overall', dir, '00']);
+  assert(ov00.overallTasks.length === 1, 'overall generates the overall_look task after normal judges');
+  const t00b = cli(['tasks', dir, '00']);
+  assert(t00b.counts.pending === 1 && t00b.nextTask.taskId === 'overall:ov-1', 'tasks now lists overall_look as next task');
+  const ovResFile = pj(tmp, 'v4-00-ov.json');
+  write(ovResFile, overallResult('ov-1', 7.0));
+  const subOv = cli(['submit', dir, '00', '--task', 'overall:ov-1', '--file', ovResFile, '--tokens-in', '1000', '--tokens-out', '200', '--duration-ms', '900']);
+  assert(subOv.ok && subOv.budget.used.calls === 6, 'submit handles overall_look task and records usage');
+  const ing0 = cli(['ingest', dir, '00']);
+  assert(ing0.complete === true && ing0.headline === 7, 'ingest 00 succeeds on submitted outputs');
+  // 00b via tasks + submit
+  const prep00b = cli(['prepare', dir, '00b']);
+  assert(prep00b.scoreTasks.length === 1 && prep00b.coverage && prep00b.coverage.ok === true, '00b prepare inherits coverage');
+  const r0bSkill = pj(tmp, 'v4-00b-skill.json');
+  write(r0bSkill, superSkillResult('sq-skill-1', 7.0));
+  cli(['submit', dir, '00b', '--task', 'score:sq-skill-1', '--file', r0bSkill]);
+  cli(['overall', dir, '00b']);
+  const r0bOv = pj(tmp, 'v4-00b-ov.json');
+  write(r0bOv, overallResult('ov-1', 7.0));
+  const sub0bOv = cli(['submit', dir, '00b', '--task', 'overall:ov-1', '--file', r0bOv]);
+  assert(sub0bOv.budget.used.calls === 8, '00b submissions bring usage to 8 calls');
+  const ing0b = cli(['ingest', dir, '00b']);
+  assert(ing0b.complete === true && cli(['noise', dir]).noise === 1.0, '00b ingest + noise computed after submitted outputs');
+
+  const blocker = { criterion: 'affordance', title: 'زر الشراء المحلي مش واضح', where: 'f01.png', why: 'الزر صغير ومش ظاهر' };
+  const patternGap = { patternId: 'local-shop-cta', title: 'زر الشراء المحلي مش ظاهر', status: 'missing', where: 'f01.png', why: 'المستخدم مش لاقي الإجراء الأساسي', suggestion: 'أضف زر واضح', severity: 'P1', indicator: 'affordance' };
+
+  // candidate 01: blocker + pattern gap -> open issues; reject pattern proposal
+  const prep01 = cli(['prepare', dir, '01', '--evidence', ev01]);
+  assert(prep01.visualDiff && prep01.visualDiff.baseRound === '00' && prep01.visualDiff.changedFiles > 0 && prep01.visualDiff.overallRatio > 0, 'candidate prepare computes visualDiff against kept round');
+  const vd01 = read(pj(dir, 'rounds', 'round-01', 'visual-diff.json'));
+  assert(vd01.files.some((f) => Array.isArray(f.grid) && f.grid.length === 8), 'visual-diff.json stores 8-row grid heatmaps');
+  const s01 = superSkillResult('sq-skill-1', 8.5);
+  s01.blockers = [blocker];
+  s01.patternGaps = [patternGap];
+  write(prep01.scoreTasks[0].output, s01);
+  fillOverall(dir, '01', 8.5);
+  assert(cli(['ingest', dir, '01']).complete === true, 'candidate 01 ingest completes with blocker + pattern gap');
+  const iss01 = cli(['issues', dir]);
+  assert(iss01.summary.open === 2 && iss01.summary.total === 2 && iss01.items.some((i) => i.type === 'blocker') && iss01.items.some((i) => i.type === 'pattern'), 'issues ledger opens blocker + pattern issues');
+  const pats01 = cli(['patterns', dir, '01']);
+  assert(pats01.proposals.length === 1 && pats01.proposals[0].patternId === 'local-shop-cta', 'patterns turns pattern gap into proposal');
+  cli(['patterns', dir, '01', '--reject', pats01.proposals[0].id, '--note', 'مش دلوقتي']);
+  const dec01 = cli(['decide', dir, '01', '--changes', 'تحسين أول']);
+  assert(dec01.outcome === 'keep' && dec01.keptRound === '01', 'candidate 01 kept after improvement');
+
+  // candidate 02: clean -> issues resolved; behavior + verify fail/pass; target achieved
+  const prep02 = cli(['prepare', dir, '02', '--evidence', ev02]);
+  write(prep02.scoreTasks[0].output, superSkillResult('sq-skill-1', 9.0));
+  fillOverall(dir, '02', 9.0);
+  assert(cli(['ingest', dir, '02']).complete === true, 'candidate 02 ingest completes');
+  const iss02 = cli(['issues', dir]);
+  assert(iss02.summary.open === 0 && iss02.summary.resolved === 2, 'issues resolve only when absent in the next effective round');
+  const dec02 = cli(['decide', dir, '02', '--changes', 'تحسين تاني']);
+  assert(dec02.outcome === 'keep' && dec02.keptRound === '02', 'candidate 02 kept');
+  const behFile = pj(tmp, 'v4-behavior.json');
+  write(behFile, behaviorChecks());
+  const beh = cli(['behavior', dir, '02', '--file', behFile]);
+  assert(beh.ok && beh.status === 'pass', 'behavior pass recorded for 02');
+  const vBad = pj(tmp, 'v4-verify-bad.json');
+  write(vBad, { commands: ['node --definitely-not-a-real-flag'] });
+  const vb = cli(['verify', dir, '02', '--file', vBad]);
+  assert(vb.status === 'fail' && vb.failed === 1, 'verify records failing command');
+  const tFail = cli(['target', dir]);
+  assert(tFail.achieved === false && tFail.verify.status === 'fail' && tFail.failures.some((f) => /verify/.test(f)), 'failed verify blocks target');
+  const vOk = pj(tmp, 'v4-verify-ok.json');
+  write(vOk, { commands: ['node --version'] });
+  const vo = cli(['verify', dir, '02', '--file', vOk]);
+  assert(vo.status === 'pass' && vo.file.endsWith('verify.json'), 'verify records passing command');
+  const tOk = cli(['target', dir]);
+  assert(tOk.achieved === true && tOk.verify.status === 'pass', 'target achieved once verify passes');
+
+  // candidate 03: issues regress; local patterns present; review import
+  const prep03 = cli(['prepare', dir, '03', '--evidence', ev03]);
+  assert(fs.existsSync(pj(prep03.scoreTasks[0].packageDir, 'patterns', 'local-patterns.json')), 'new round packages still include local patterns');
+  const s03 = superSkillResult('sq-skill-1', 9.0);
+  s03.blockers = [blocker];
+  s03.patternGaps = [patternGap];
+  write(prep03.scoreTasks[0].output, s03);
+  fillOverall(dir, '03', 9.0);
+  assert(cli(['ingest', dir, '03']).complete === true, 'candidate 03 ingest completes');
+  const iss03 = cli(['issues', dir]);
+  assert(iss03.summary.regressed === 2, 'issues regress when the same blocker + pattern gap reappear');
+  const blockerIssue = iss03.items.find((i) => i.type === 'blocker');
+  assert(blockerIssue && blockerIssue.status === 'regressed' && blockerIssue.firstRound === '01' && blockerIssue.regressedRound === '03', 'issue lifecycle records first/regressed rounds');
+  const pats03 = cli(['patterns', dir, '03']);
+  assert(pats03.proposals.length === 1 && pats03.proposals[0].previouslyRejected === true && pats03.proposals[0].recommended === false, 'previously rejected proposals are flagged + not recommended again');
+  const setRes = cli(['issues', dir, '--set', `${blockerIssue.id}=accepted-debt`, '--note', 'دين تقني مؤقت']);
+  assert(setRes.summary.acceptedDebt === 1 && setRes.items.find((i) => i.id === blockerIssue.id).status === 'accepted-debt', 'issues --set records manual status + note');
+  const reviewFile = pj(tmp, 'v4-review.json');
+  write(reviewFile, {
+    schema: 'oumara-ui-rating/review@1', slug: 'v4-super', exportedAt: new Date().toISOString(),
+    patternDecisions: [{ round: '03', id: pats03.proposals[0].id, patternId: 'local-shop-cta', decision: 'approve', note: 'موافقة من صفحة المراجعة' }],
+    issueNotes: [{ id: blockerIssue.id, status: 'in_fix', note: 'شغال عليه' }],
+  });
+  const impPat = cli(['patterns', dir, '--import-review', reviewFile]);
+  assert(impPat.imported === 1 && impPat.updated[0].decision === 'approve', 'patterns --import-review applies report decisions');
+  const pats03b = cli(['patterns', dir, '03']);
+  assert(pats03b.counts.approved === 1 && pats03b.proposals[0].decision === 'approve', 'imported pattern decision persists');
+  const impIss = cli(['issues', dir, '--import-review', reviewFile]);
+  const blockerAfter = impIss.items.find((i) => i.id === blockerIssue.id);
+  assert(blockerAfter.status === 'in_fix' && /شغال/.test(blockerAfter.note), 'issues --import-review applies review status + note');
+
+  // coverage, shot-diff, calibration, integrity, compare, memory, report-data wiring
+  const cov01 = cli(['coverage', dir, '01']);
+  assert(cov01.ok === true && cov01.expected === 4 && cov01.behaviorStrips === 1 && Array.isArray(cov01.missing) && cov01.missing.length === 0, 'coverage command returns scope matrix coverage');
+  const sd = cli(['shot-diff', dir, '02', '--base', '00']);
+  assert(sd.ok && sd.baseRound === '00' && sd.changedFiles > 0 && sd.files.length >= 3 && !('grid' in sd.files[0]), 'shot-diff command compares rounds and omits heavy grid from stdout');
+  const cal = cli(['calibration', dir]);
+  assert(cal.schema === 'oumara-ui-rating/calibration@1' && cal.seats.length === 2 && cal.seats.some((s) => s.seat === 'sq-skill-1') && Array.isArray(cal.warnings), 'calibration command writes per-seat reliability stats');
+  const integ = cli(['integrity', dir]);
+  assert(integ.ok === true && integ.checks.rounds.length >= 4 && integ.checks.issues && integ.checks.evidence.mismatch === 0, 'integrity audit passes on a healthy council');
+  const cmp = cli(['compare', dir, dir]);
+  assert(cmp.ok && cmp.delta.headline === 0 && cmp.delta.issuesOpen === 0 && cmp.delta.indicators.layout === 0, 'compare computes zero deltas for identical councils');
+  const mem = cli(['memory', dir, '--sync']);
+  assert(mem.synced === true && fs.existsSync(mem.memoryFile) && mem.memory.schema === 'oumara-ui-rating/memory@1' && mem.memory.councils['v4-super'].approvedPatterns.includes('local-shop-cta'), 'memory --sync stores project memory with learned patterns');
+  const mem2 = cli(['memory', dir]);
+  assert(mem2.synced === false && mem2.entry.keptRound === '02' && mem2.entry.issues.regressed >= 1, 'memory preview returns entry without writing');
+  const budgetSum = cli(['budget', dir]);
+  assert(budgetSum.used.calls === 17 && budgetSum.status === 'warning' && budgetSum.percent.calls === 85 && budgetSum.remaining.calls === 3, 'budget summary tracks calls 15+2 and warns at 70%');
+  const budgetAdd = cli(['budget', dir, 'add', '--kind', 'worker', '--model', 'opencode-go/hy4-flash', '--duration-ms', '60000', '--note', 'worker 1']);
+  assert(budgetAdd.added.kind === 'worker' && budgetAdd.budget.used.workerCalls === 1 && budgetAdd.budget.remaining.calls === 3, 'budget add records worker usage without consuming judge calls');
+  const rep = cli(['report', dir]);
+  assert(rep.ok && rep.systems && rep.systems.issues && rep.systems.budget === 'warning', 'report output exposes v4 systems summary');
+  const rd = read(pj(dir, 'report', 'report-data.json'));
+  assert(rd.issues && rd.issues.summary.regressed === 1 && rd.issues.summary.inFix === 1 && rd.calibration && rd.calibration.seats.length === 2 && rd.budget && rd.budget.used.calls === 17 && rd.localPatterns.count === 2, 'report-data carries issues, calibration, budget, localPatterns');
+  const rd01 = rd.rounds.find((r) => r.round === '01');
+  const rd02 = rd.rounds.find((r) => r.round === '02');
+  assert(rd01 && rd01.coverage && rd01.visualDiff && Array.isArray(rd01.issues) && rd01.issues.length >= 1 && rd01.patternProposals && rd01.patternProposals.proposals[0].decision === 'reject' && rd02 && rd02.verify && rd02.verify.status === 'pass', 'report-data rounds carry coverage, visualDiff, verify, issues, patternProposals');
+  ok('v4 systems: tasks/submit runner + budget/cost ledger + issues lifecycle/regression + report review import + coverage/visual diff + calibration + local patterns + memory');
+
+  // ---- strict evidence coverage refuses incomplete matrix ----
+  const strictRaw = quickConfig(proj, { slug: 'v4-strict', quickVariant: 'super', superQuickJudges: 1, superQuickSkills: ['ui-polish'], evidence: { strict: true } });
+  strictRaw.scope = { ...strictRaw.scope, states: ['default', 'error'] };
+  const strictDir = pj(tmp, 'councils', 'v4-strict');
+  const strictCfg = pj(tmp, 'configs', 'v4-strict.json');
+  write(strictCfg, strictRaw);
+  cli(['init', strictDir, '--config', strictCfg]);
+  const strictErr = runScript(CLI, ['prepare', strictDir, '00', '--evidence', ev00], true);
+  assert(/تغطية|ناقص/.test(strictErr.err), 'strict evidence coverage refuses a missing matrix cell');
+  ok('coverage strict mode refuses incomplete evidence before spending judge calls');
+
+  // ---- budget hard gate blocks submit beyond the cap, allow-over-budget extends ----
+  const bDir = pj(tmp, 'councils', 'v4-budget');
+  const bCfg = pj(tmp, 'configs', 'v4-budget.json');
+  write(bCfg, quickConfig(proj, { slug: 'v4-budget', quickVariant: 'super', superQuickJudges: 1, superQuickSkills: ['ui-polish'], budget: { maxCalls: 1, maxCost: 5, warnAtPercent: 70, currency: 'USD', pricesPerMTok: { 'opencode-go/deepseek-v4.1-flash': { input: 1, output: 2 } } } }));
+  cli(['init', bDir, '--config', bCfg]);
+  runScript(CLI, ['prepare', bDir, '00', '--evidence', ev00]); // raw: no auto gate wrapper
+  const bRes = pj(tmp, 'v4-budget-res.json');
+  write(bRes, superSkillResult('sq-skill-1', 7.0));
+  const rawSubmit = (extra = []) => spawnSync(process.execPath, [CLI, 'submit', bDir, '00', '--task', 'score:sq-skill-1', '--file', bRes, ...extra], { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
+  const bs1 = rawSubmit(['--tokens-in', '1000000', '--tokens-out', '0']);
+  const bsj1 = JSON.parse(bs1.stdout);
+  assert(bs1.status === 0 && bsj1.ok && bsj1.usage.cost === 1 && bsj1.budget.used.calls === 1 && bsj1.budget.exhausted === true, 'budget allows the call that reaches the cap, records cost, marks exhausted');
+  const bs2 = rawSubmit();
+  const bsj2 = JSON.parse(bs2.stdout);
+  assert(bs2.status === 2 && bsj2.ok === false && bsj2.code === 'BUDGET_EXHAUSTED' && bsj2.budget.used.calls === 1, 'submit beyond budget is blocked with exit 2');
+  const bs3 = rawSubmit(['--allow-over-budget']);
+  const bsj3 = JSON.parse(bs3.stdout);
+  assert(bs3.status === 0 && bsj3.ok && bsj3.budget.used.calls === 2, 'allow-over-budget lets the call through and counts it');
+  ok('budget hard gate: reaching the cap is allowed, exceeding it blocks submit, --allow-over-budget records the overrun');
+
+  // ---- git worktrees: isolated fix branch, merge, discard ----
+  const git = (cwd, args) => spawnSync('git', args, { cwd, encoding: 'utf8' });
+  const gitProj = makeProject('shop-wt');
+  const gi = git(gitProj, ['init', '-q']);
+  assert(gi.status === 0, 'git init needed for worktree scenario: ' + (gi.stderr || ''));
+  git(gitProj, ['config', 'user.email', 'selftest@local']);
+  git(gitProj, ['config', 'user.name', 'Selftest']);
+  git(gitProj, ['add', '.']);
+  assert(git(gitProj, ['commit', '-qm', 'init']).status === 0, 'git initial commit failed');
+  const wtDir = pj(gitProj, '.oumara', 'ui-rating', 'wt-skill');
+  const wtCfg = pj(tmp, 'configs', 'wt-skill.json');
+  write(wtCfg, quickConfig(gitProj, { slug: 'wt-skill', quickVariant: 'super', superQuickJudges: 1, superQuickSkills: ['ui-polish'] }));
+  cli(['init', wtDir, '--config', wtCfg]);
+  const wtc = cli(['worktrees', wtDir, '--create', 'worker-a', '--round', '01']);
+  assert(wtc.created && fs.existsSync(wtc.created.path) && wtc.created.branch === 'oumara/wt-skill/worker-a' && wtc.created.status === 'active', 'worktrees create makes isolated worktree + branch');
+  fs.writeFileSync(pj(wtc.created.path, 'worker-note.txt'), 'hello from worker\n', 'utf8');
+  git(wtc.created.path, ['add', 'worker-note.txt']);
+  assert(git(wtc.created.path, ['commit', '-qm', 'worker fix']).status === 0, 'commit inside worktree failed');
+  const wtm = cli(['worktrees', wtDir, '--merge', 'worker-a']);
+  assert(wtm.merged && wtm.merged.status === 'merged' && fs.existsSync(pj(gitProj, 'worker-note.txt')), 'worktrees merge integrates worker commit into main tree');
+  cli(['worktrees', wtDir, '--create', 'worker-b']);
+  const wtd = cli(['worktrees', wtDir, '--discard', 'worker-b', '--yes']);
+  assert(wtd.discarded && wtd.discarded.status === 'discarded', 'worktrees discard removes worktree + branch after --yes');
+  const wtl = cli(['worktrees', wtDir]);
+  assert(wtl.worktrees.length === 2 && wtl.active === 0, 'worktrees list reports statuses');
+  ok('worktrees: isolated create, commit, merge into main tree, discard with --yes');
+}
+
 // ---------- driver ----------
 try {
   tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'oumara-rating-selftest-'));
@@ -1420,6 +1724,7 @@ try {
   scenarioSuperQuick();
   scenarioPatternPatterns();
   scenarioLegacyMigration();
+  scenarioSystemsV4();
   console.log(`\nSELFTEST PASSED (${checks} checks)`);
 } catch (e) {
   console.error(`\nSELFTEST FAILED: ${e && e.message ? e.message : String(e)}`);

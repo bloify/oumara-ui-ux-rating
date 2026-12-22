@@ -1,5 +1,20 @@
 # oumara-ui-ux-rating changelog
 
+## 4.0.0 — 2026-12-22
+- **Council OS (أنظمة v4.0) — additive فوق Rubric 3.0** مع الحفاظ على Zero dependencies وتوافق كامل مع مجالس 3.x:
+  - **Task runner:** أوامر `tasks` و`submit` بطابور مهام ثابت الـ IDs وتحقق schema فوري وكتابة `outputPath` + retry بنفس الحالة (exit 2 للأخطاء القابلة للتصحيح).
+  - **Budget/usage:** `budget [add]` + `usage.jsonl` + `config.budget` (calls/workers/tokens/cost/minutes + `pricesPerMTok` + `warnAtPercent`)؛ `submit` بيتحترم الحد و`--allow-over-budget` موثق؛ `gate` بيسجل 3 نداءات تلقائيًا.
+  - **Issue lifecycle:** `issues` + `issues.json` (`open → resolved → regressed` على الجولات الفعالة + `dismissed`/`accepted-debt`/`in_fix` يدوي + `--set` + `--import-review`)؛ `fixbrief` بيدخل Issue IDs في البرومت.
+  - **Coverage + visual diff:** `coverage` (سطح × مقاس × ثيم × حالة + شرائط السلوك، `evidence.strict`/`--strict-evidence`) و`shot-diff` بـ decoder/diff PNG بدون dependencies في `scripts/lib/png.mjs` (heatmap 8×12 + bbox + threshold) بيتحسب تلقائيًا في `prepare` مقابل آخر جولة محفوظة.
+  - **Judge calibration:** `calibration` + `calibration.json` (bias عن وسيط اللجنة، الانحراف، التشتت، الثقة، اتفاق المقارنة العمياء، flags + warnings) — للعرض والقرار فقط وممنوع تدخل حزم الحكام.
+  - **Fix transactions:** `worktrees` (create/merge/discard آمن بـ `--yes`) و`verify` (تشغيل أوامر التحقق وتسجيلها؛ فشلها يمنع `target`).
+  - **Project memory + compare:** `memory [--sync]` في `.oumara/ui-rating/memory.json` (ملاحظات متكررة + أنماط معتمدة/مرفوضة + تفضيلات) و`compare <dirA> <dirB>`.
+  - **Pattern library 2.0:** `patterns --add-local` (أنماط مشروع محلية مع `overrides: true` للأنماط العامة) + `local-patterns.json`/`relevant.json` في حزم الحكام + تعلم الرفض السابق (`previouslyRejected`) + `patterns --import-review`.
+  - **Report 4.0:** صفحة سادسة `/review` (المراجعة والقرارات: issues + قرارات الأنماط + ملاحظات المالك + تصدير/استيراد `review@1` JSON + طباعة/PDF + حفظ محلي)، كروت صحة في Overview (قضايا/ميزانية/معايرة)، وأقسام جديدة في Evidence (coverage/visual diff/verify) وJudges (calibration)؛ كل الحقول optional ومتوافقة مع البيانات القديمة.
+  - **Ops:** كتابة atomic لكل JSON/النصوص، `.council.lock` بقفل PID/staleness، `integrity <dir>` لتدقيق السلامة، تحديث `--help` بكل الأوامر، `scripts/lib/systems.mjs`.
+- توثيق: `references/systems-v4.md`، `references/adr-004-systems-v4.md`، `references/similar-skills-lessons.md` (الدروس المستفادة من مهارات ومشاريع مشابهة)، تحديث SKILL/README/GLOSSARY/config example.
+- `selftest.mjs`: **42 check** (38 قديمة + تغطية tasks/submit/budget/issues/regression/review import/coverage/visual diff/calibration/local patterns/worktrees/verify/memory/report-data + pure libs).
+
 ## 3.2.0 — 2026-12-16
 - **مكتبة الأنماط بقت 518 نمطًا في 31 تصنيفًا و61 مصدرًا** (70 must، 311 standard، 137 optional) عبر `scripts/pattern-library-doc.mjs`.
 - 7 تصنيفات جديدة (156 نمطًا):

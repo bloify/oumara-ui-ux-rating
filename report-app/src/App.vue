@@ -49,7 +49,7 @@ if (!report) {
 </script>
 
 <template>
-  <a href="#main" class="skip-link">{{ t("skipToContent") }}</a>
+  <a href="#main" class="skip-link no-print">{{ t("skipToContent") }}</a>
   <TooltipProvider :delay-duration="200">
     <div v-if="!report" class="grid min-h-screen place-items-center p-6" dir="rtl">
       <div class="surface w-full max-w-lg rounded-3xl p-8 text-center">
@@ -63,14 +63,14 @@ if (!report) {
 
     <div v-else class="min-h-screen text-foreground">
       <aside
-        class="fixed inset-y-0 start-0 z-30 hidden w-64 border-e border-sidebar-border bg-sidebar/95 text-sidebar-foreground backdrop-blur-xl lg:block"
+        class="no-print fixed inset-y-0 start-0 z-30 hidden w-64 border-e border-sidebar-border bg-sidebar/95 text-sidebar-foreground backdrop-blur-xl lg:block"
       >
         <AppSidebar />
       </aside>
 
       <div class="flex min-h-screen flex-col lg:ps-64">
         <header
-          class="sticky top-0 z-20 border-b border-border/70 bg-background/78 backdrop-blur-xl"
+          class="no-print sticky top-0 z-20 border-b border-border/70 bg-background/78 backdrop-blur-xl"
           style="padding-top: env(safe-area-inset-top, 0px)"
         >
           <div class="mx-auto flex h-16 w-full max-w-[1320px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-10">
@@ -165,7 +165,7 @@ if (!report) {
           </RouterView>
         </main>
 
-        <footer class="border-t border-border/60 py-5">
+        <footer class="no-print border-t border-border/60 py-5">
           <div
             class="mx-auto flex w-full max-w-[1320px] flex-col items-center justify-between gap-2 px-4 text-xs text-muted-foreground sm:flex-row sm:px-6 lg:px-10"
           >

@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 690" width="1280" height="690" role="img" aria-label="Systems v4 Council OS: task runner, budget/usage ledger, issue lifecycle, coverage and visual diff, judge calibration, fix worktrees and verify, project memory and compare, local patterns and review export">
+<defs><marker id="arrow-muted" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#5e7189"/></marker><marker id="arrow-accent" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#ff7a1a"/></marker><marker id="arrow-good" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#34d399"/></marker><marker id="arrow-bad" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#f87171"/></marker><style>
+  .ar{font-family:"Cairo","Segoe UI",Tahoma,Arial,sans-serif}
+  .en{font-family:"Segoe UI",Arial,Helvetica,sans-serif}
+  .mono{font-family:"JetBrains Mono","Cascadia Mono",Consolas,monospace}
+</style></defs>
+<defs></defs><rect x="0" y="0" width="1280" height="690" rx="24" fill="#070d18"/><rect x="1" y="1" width="1278" height="688" rx="23" fill="none" stroke="#223149" stroke-width="1"/>
+<circle cx="84" cy="72" r="16" fill="none" stroke="#1c2a40" stroke-width="1.4"/><line x1="84.00" y1="57.00" x2="84.00" y2="55.00" stroke="#ff7a1a" stroke-width="2.4" stroke-linecap="round"/><line x1="90.47" y1="63.10" x2="93.99" y2="58.25" stroke="#65768d" stroke-width="1.3" stroke-linecap="round"/><line x1="94.46" y1="68.60" x2="100.17" y2="66.75" stroke="#65768d" stroke-width="1.3" stroke-linecap="round"/><line x1="94.46" y1="75.40" x2="100.17" y2="77.25" stroke="#65768d" stroke-width="1.3" stroke-linecap="round"/><line x1="90.47" y1="80.90" x2="93.99" y2="85.75" stroke="#65768d" stroke-width="1.3" stroke-linecap="round"/><line x1="84.00" y1="83.00" x2="84.00" y2="89.00" stroke="#65768d" stroke-width="1.3" stroke-linecap="round"/><line x1="77.53" y1="80.90" x2="74.01" y2="85.75" stroke="#65768d" stroke-width="1.3" stroke-linecap="round"/><line x1="73.54" y1="75.40" x2="67.83" y2="77.25" stroke="#65768d" stroke-width="1.3" stroke-linecap="round"/><line x1="73.54" y1="68.60" x2="67.83" y2="66.75" stroke="#65768d" stroke-width="1.3" stroke-linecap="round"/><line x1="77.53" y1="63.10" x2="74.01" y2="58.25" stroke="#65768d" stroke-width="1.3" stroke-linecap="round"/><circle cx="84" cy="72" r="2.56" fill="#ff7a1a"/>
+<text x="116" y="68" class="mono" font-size="11" fill="#65768d" font-weight="400" text-anchor="start" direction="ltr" letter-spacing="1.2">COUNCIL OS  ·  v4.0.0</text>
+<text x="1232" y="62" class="ar" font-size="28" fill="#f1f5f9" font-weight="800" text-anchor="start" direction="rtl">أنظمة v4.0 — طبقة تشغيل فوق Rubric 3.0</text>
+<text x="1232" y="92" class="ar" font-size="13.5" fill="#8ea0b6" font-weight="400" text-anchor="start" direction="rtl">كل الأنظمة اختيارية (additive) ومتوافقة مع المجالس القديمة · Zero dependencies · Rubric 3.0 ثابت</text>
+<rect x="940" y="120" width="276" height="200" rx="16" fill="#0c1524" stroke="#5a3a22" stroke-width="1.5"/>
+<text x="1198" y="150" class="mono" font-size="11" fill="#ff7a1a" font-weight="700" text-anchor="start" direction="ltr">01</text>
+<text x="1172" y="151" class="en" font-size="15" fill="#f1f5f9" font-weight="800" text-anchor="end" direction="ltr">Task Runner</text>
+<rect x="1020" y="164" width="178" height="24" rx="7" fill="#101c2e" stroke="#1c2a40" stroke-width="1"/>
+<text x="1188" y="180" class="mono" font-size="9.6" fill="#ffb27a" font-weight="400" text-anchor="end" direction="ltr">tasks · submit</text>
+<text x="1198" y="214" class="ar" font-size="11.9" fill="#d6e0ee" font-weight="400" text-anchor="start" direction="rtl">طابور مهام موحّد لكل الحكام:</text>
+<text x="1198" y="235" class="ar" font-size="11.9" fill="#d6e0ee" font-weight="400" text-anchor="start" direction="rtl">تحقق schema فوري + كتابة الناتج</text>
+<text x="1198" y="256" class="ar" font-size="11.9" fill="#d6e0ee" font-weight="400" text-anchor="start" direction="rtl">وإعادة المحاولة بنفس الحاكم.</text>
+<rect x="648" y="120" width="276" height="200" rx="16" fill="#0c1524" stroke="#1c2a40" stroke-width="1.2"/>
+<text x="906" y="150" class="mono" font-size="11" fill="#ff7a1a" font-weight="700" text-anchor="start" direction="ltr">02</text>
+<text x="880" y="151" class="en" font-size="15" fill="#f1f5f9" font-weight="800" text-anchor="end" direction="ltr">Budget &amp; Usage</text>
+<rect x="728" y="164" width="178" height="24" rx="7" fill="#101c2e" stroke="#1c2a40" stroke-width="1"/>
+<text x="896" y="180" class="mono" font-size="9.6" fill="#ffb27a" font-weight="400" text-anchor="end" direction="ltr">budget · usage.jsonl</text>
+<text x="906" y="214" class="ar" font-size="11.9" fill="#d6e0ee" font-weight="400" text-anchor="start" direction="rtl">سجل نداءات وتوكنز وتكلفة</text>
+<text x="906" y="235" class="ar" font-size="11.9" fill="#d6e0ee" font-weight="400" text-anchor="start" direction="rtl">من pricesPerMTok مع تحذير</text>
+<text x="906" y="256" class="ar" font-size="11.9" fill="#d6e0ee" font-weight="400" text-anchor="start" direction="rtl">ومَنع submit بعد الحد.</text>
+<rect x="356" y="120" width="276" height="200" rx="16" fill="#0c1524" stroke="#1c2a40" stroke-width="1.2"/>
+<text x="614" y="150" class="mono" font-size="11" fill="#ff7a1a" font-weight="700" text-anchor="start" direction="ltr">03</text>
+<text x="588" y="151" class="en" font-size="15" fill="#f1f5f9" font-weight="800" text-anchor="end" direction="ltr">Issue Lifecycle</text>
+<rect x="436" y="164" width="178" height="24" rx="7" fill="#101c2e" stroke="#1c2a40" stroke-width="1"/>
+<text x="604" y="180" class="mono" font-size="9.6" fill="#ffb27a" font-weight="400" text-anchor="end" direction="ltr">issues · issues.json</text>
+<text x="614" y="214" class="ar" font-size="11.9" fill="#d6e0ee" font-weight="400" text-anchor="start" direction="rtl">open ثم resolved ثم regressed</text>
+<text x="614" y="235" class="ar" font-size="11.9" fill="#d6e0ee" font-weight="400" text-anchor="start" direction="rtl">مع حالات المالك: in_fix،</text>
+<text x="614" y="256" class="ar" font-size="11.9" fill="#d6e0ee" font-weight="400" text-anchor="start" direction="rtl">accepted-debt، dismissed</text>
+<text x="614" y="277" class="ar" font-size="11.9" fill="#d6e0ee" font-weight="400" text-anchor="start" direction="rtl">وترتبط بـ fixbrief.</text>
+<rect x="64" y="120" width="276" height="200" rx="16" fill="#0c1524" stroke="#1c2a40" stroke-width="1.2"/>
+<text x="322" y="150" class="mono" font-size="11" fill="#ff7a1a" font-weight="700" text-anchor="start" direction="ltr">04</text>
+<text x="296" y="151" class="en" font-size="15" fill="#f1f5f9" font-weight="800" text-anchor="end" direction="ltr">Coverage &amp; Visual Diff</text>
+<rect x="144" y="164" width="178" height="24" rx="7" fill="#101c2e" stroke="#1c2a40" stroke-width="1"/>
+<text x="312" y="180" class="mono" font-size="9.6" fill="#ffb27a" font-weight="400" text-anchor="end" direction="ltr">coverage · shot-diff</text>
+<text x="322" y="214" class="ar" font-size="11.9" fill="#d6e0ee" font-weight="400" text-anchor="start" direction="rtl">تغطية سطح × مقاس × ثيم × حالة</text>
+<text x="322" y="235" class="ar" font-size="11.9" fill="#d6e0ee" font-weight="400" text-anchor="start" direction="rtl">وشرائط السلوك في coverage.json</text>
+<text x="322" y="256" class="ar" font-size="11.9" fill="#d6e0ee" font-weight="400" text-anchor="start" direction="rtl">وفرق PNG بدون dependencies</text>
+<text x="322" y="277" class="ar" font-size="11.9" fill="#d6e0ee" font-weight="400" text-anchor="start" direction="rtl">بـ heatmap 12×8.</text>
+<rect x="940" y="336" width="276" height="200" rx="16" fill="#0c1524" stroke="#1c2a40" stroke-width="1.2"/>
+<text x="1198" y="366" class="mono" font-size="11" fill="#ff7a1a" font-weight="700" text-anchor="start" direction="ltr">05</text>
+<text x="1172" y="367" class="en" font-size="15" fill="#f1f5f9" font-weight="800" text-anchor="end" direction="ltr">Judge Calibration</text>
+<rect x="1020" y="380" width="178" height="24" rx="7" fill="#101c2e" stroke="#1c2a40" stroke-width="1"/>
+<text x="1188" y="396" class="mono" font-size="9.6" fill="#ffb27a" font-weight="400" text-anchor="end" direction="ltr">calibration</text>
+<text x="1198" y="430" class="ar" font-size="11.9" fill="#d6e0ee" font-weight="400" text-anchor="start" direction="rtl">انحياز الحاكم عن وسيط اللجنة،</text>
+<text x="1198" y="451" class="ar" font-size="11.9" fill="#d6e0ee" font-weight="400" text-anchor="start" direction="rtl">التشتت، الثقة، واتفاق</text>
+<text x="1198" y="472" class="ar" font-size="11.9" fill="#d6e0ee" font-weight="400" text-anchor="start" direction="rtl">المقارنة العمياء — للعرض فقط.</text>
+<rect x="648" y="336" width="276" height="200" rx="16" fill="#0c1524" stroke="#1c2a40" stroke-width="1.2"/>
+<text x="906" y="366" class="mono" font-size="11" fill="#ff7a1a" font-weight="700" text-anchor="start" direction="ltr">06</text>
+<text x="880" y="367" class="en" font-size="15" fill="#f1f5f9" font-weight="800" text-anchor="end" direction="ltr">Fix Transactions</text>
+<rect x="728" y="380" width="178" height="24" rx="7" fill="#101c2e" stroke="#1c2a40" stroke-width="1"/>
+<text x="896" y="396" class="mono" font-size="9.6" fill="#ffb27a" font-weight="400" text-anchor="end" direction="ltr">worktrees · verify</text>
+<text x="906" y="430" class="ar" font-size="11.9" fill="#d6e0ee" font-weight="400" text-anchor="start" direction="rtl">عزل كل worker في worktree</text>
+<text x="906" y="451" class="ar" font-size="11.9" fill="#d6e0ee" font-weight="400" text-anchor="start" direction="rtl">وbranch مستقل + أوامر تحقق</text>
+<text x="906" y="472" class="ar" font-size="11.9" fill="#d6e0ee" font-weight="400" text-anchor="start" direction="rtl">فعلية؛ فشل verify يمنع target.</text>
+<rect x="356" y="336" width="276" height="200" rx="16" fill="#0c1524" stroke="#1c2a40" stroke-width="1.2"/>
+<text x="614" y="366" class="mono" font-size="11" fill="#ff7a1a" font-weight="700" text-anchor="start" direction="ltr">07</text>
+<text x="588" y="367" class="en" font-size="15" fill="#f1f5f9" font-weight="800" text-anchor="end" direction="ltr">Project Memory</text>
+<rect x="436" y="380" width="178" height="24" rx="7" fill="#101c2e" stroke="#1c2a40" stroke-width="1"/>
+<text x="604" y="396" class="mono" font-size="9.6" fill="#ffb27a" font-weight="400" text-anchor="end" direction="ltr">memory · compare</text>
+<text x="614" y="430" class="ar" font-size="11.9" fill="#d6e0ee" font-weight="400" text-anchor="start" direction="rtl">ذاكرة المشروع: ملاحظات</text>
+<text x="614" y="451" class="ar" font-size="11.9" fill="#d6e0ee" font-weight="400" text-anchor="start" direction="rtl">متكررة، أنماط معتمدة/مرفوضة،</text>
+<text x="614" y="472" class="ar" font-size="11.9" fill="#d6e0ee" font-weight="400" text-anchor="start" direction="rtl">ومقارنة مجلسين أو إصدارين.</text>
+<rect x="64" y="336" width="276" height="200" rx="16" fill="#0c1524" stroke="#1c2a40" stroke-width="1.2"/>
+<text x="322" y="366" class="mono" font-size="11" fill="#ff7a1a" font-weight="700" text-anchor="start" direction="ltr">08</text>
+<text x="296" y="367" class="en" font-size="15" fill="#f1f5f9" font-weight="800" text-anchor="end" direction="ltr">Patterns &amp; Review</text>
+<rect x="144" y="380" width="178" height="24" rx="7" fill="#101c2e" stroke="#1c2a40" stroke-width="1"/>
+<text x="312" y="396" class="mono" font-size="9.6" fill="#ffb27a" font-weight="400" text-anchor="end" direction="ltr">patterns.local · review@1</text>
+<text x="322" y="430" class="ar" font-size="11.9" fill="#d6e0ee" font-weight="400" text-anchor="start" direction="rtl">أنماط محلية وoverrides</text>
+<text x="322" y="451" class="ar" font-size="11.9" fill="#d6e0ee" font-weight="400" text-anchor="start" direction="rtl">للمكتبة + صفحة مراجعة تصدّر</text>
+<text x="322" y="472" class="ar" font-size="11.9" fill="#d6e0ee" font-weight="400" text-anchor="start" direction="rtl">قرارات المالك بصيغة review@1.</text>
+<rect x="64" y="556" width="1152" height="62" rx="14" fill="#0a1322" stroke="#1c2a40" stroke-width="1.2"/>
+<text x="1196" y="579" class="ar" font-size="12.5" fill="#f1f5f9" font-weight="700" text-anchor="start" direction="rtl">التسلسل الموصى به:</text>
+<text x="1030" y="579" class="mono" font-size="10.6" fill="#ffb27a" font-weight="400" text-anchor="end" direction="ltr">prepare → tasks → submit → overall → ingest → decide / verify → fixbrief → report</text>
+<text x="1196" y="600" class="ar" font-size="11.8" fill="#d6e0ee" font-weight="700" text-anchor="start" direction="rtl">ملفات v4 وضمانات:</text>
+<text x="1020" y="600" class="mono" font-size="9.5" fill="#8ea0b6" font-weight="400" text-anchor="end" direction="ltr">usage.jsonl · issues.json · calibration.json · worktrees.json · memory.json · review@1 — atomic + .council.lock + integrity</text>
+</svg>

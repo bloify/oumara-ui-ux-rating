@@ -380,3 +380,46 @@
   display: block;
   width: 100%;
 }
+
+/* Clean print of the review summary (invoked from /review). */
+@media print {
+  .skip-link,
+  .no-print {
+    display: none !important;
+  }
+  html,
+  body {
+    background: #fff !important;
+    color: #111 !important;
+  }
+  body {
+    background-image: none !important;
+  }
+  aside,
+  header,
+  footer {
+    display: none !important;
+  }
+  main {
+    max-width: none !important;
+    padding: 0 !important;
+  }
+  .surface,
+  .surface *,
+  .rounded-xl,
+  article {
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+  .surface {
+    background: #fff !important;
+    border-color: #d4d4d8 !important;
+  }
+  .animate-fade,
+  .animate-rise {
+    animation: none !important;
+  }
+  details {
+    display: block !important;
+  }
+}

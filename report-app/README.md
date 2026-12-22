@@ -27,10 +27,11 @@ npm run build      # vue-tsc -b && vite build → dist/
 
 | المسار | الصفحة |
 |---|---|
-| `#/` | نظرة عامة: الهيرو، KPIs (UISet stat)، الدرجة في كل جولة (خط + شريط مدى + tooltip + فلتر لجنة)، dumbbell للمؤشرات، كروت الحكام، الهدف والشروط، ملخص سريع، مصفوفة الحكام × المؤشرات (UISet heatmap) |
+| `#/` | نظرة عامة: الهيرو، KPIs (UISet stat)، شريط صحة v4 (قضايا تحتاج متابعة / الميزانية المستخدمة / تحذيرات المعايرة)، الدرجة في كل جولة (خط + شريط مدى + tooltip + فلتر لجنة)، dumbbell للمؤشرات، كروت الحكام، الهدف والشروط، ملخص سريع، مصفوفة الحكام × المؤشرات (UISet heatmap) |
 | `#/gallery` | قبل / في النص / بعد: سلايدر مقارنة (`< >`) بالسحب والكيبورد، فلتر Select للعنصر/الحالة، صور الجولات الوسيطة، وتايملاين الـ changelog |
-| `#/judges` | الحكام والملاحظات: تابات للجولات + فلتر لجنة؛ verdict، ملاحظة/مقترح/دليل/ثقة لكل مؤشر، topFixes، blockers، gaps، والمقارنة العمياء |
-| `#/evidence` | الأدلة والفحوصات: Behavior pass + الأدلة المقاسة الآلية (a11y/behavior) بالجداول والـ JSON الخام |
+| `#/judges` | الحكام والملاحظات: الموثوقية/المعايرة (v4: انحياز/انحراف/تشتت/ثقة/اتفاق المقارنة/flags)، تابات للجولات + فلتر لجنة؛ verdict، ملاحظة/مقترح/دليل/ثقة لكل مؤشر، topFixes، blockers، gaps، والمقارنة العمياء |
+| `#/evidence` | الأدلة والفحوصات: Behavior pass + الأدلة المقاسة الآلية (a11y/behavior) بالجداول والـ JSON الخام + (v4) تغطية الأدلة، الانحدار البصري (heatmap + تغيير الملفات)، وتحقق الإصلاح (`verify`) |
+| `#/review` | **جديد v4 — المراجعة والقرارات:** دورة حياة الـ issues مع فلاتر حالة وملاحظات المالك، مراجعة مقترحات الأنماط (approve/reject + ملاحظة لكل جولة)، تصدير/استيراد `review@1` JSON، طباعة/PDF، حفظ محلي في `localStorage` (`oumara-report-review`) |
 | `#/setup` | الإعداد والنطاق: الأسطح والمقاسات والثيمات والحالات، القرارات المحمية، التجاوزات، هامش الضوضاء، قاعدة الهدف، الـ blockers المستبعدة |
 
 ## عقد البيانات
@@ -43,7 +44,8 @@ window.__OUMARA_REPORT__ = { /* buildReport() data from scripts/council.mjs */ }
 
 - `public/report-data.js` نسخة demo محلية للتطوير والمعاينة (`npm run dev`).
 - `node ../scripts/council.mjs report <councilDir>` بينسخ `dist/` لـ `<councilDir>/report/`، **بيكتب `report-data.js` الحقيقي فوق نسخة الـ demo**، بيكتب `report-data.json` للقراءة، و بينسخ الصور في `report/assets/rounds/...` (مش بينسخ مجلد demo اسمه `assets` من `dist`). الـ CSS بيتحقن جوه الـ JS bundle (مفيش ملف CSS خارجي)، والخطوط في `report/app/*.woff2`.
-- الشكل: نفس حقول `buildReport()` في `scripts/council.mjs` (`meta`, `criteria`, `seats`, `rounds`, `gallery`, `changelog`, `scope`, `protected`, `overrides`, `noise`, `dismissedBlockers`, `generatedAt` …).
+- الشكل: نفس حقول `buildReport()` في `scripts/council.mjs` (`meta`, `criteria`, `seats`, `rounds`, `gallery`, `changelog`, `scope`, `protected`, `overrides`, `noise`, `dismissedBlockers`, `generatedAt` …) + حقول v4 الاختيارية: `issues`، `calibration`، `budget`، `localPatterns`، و`rounds[]` بقى فيها `coverage`، `visualDiff`، `verify`، `patternProposals`، `issues`. كلها optional والواجهة تتعامل مع غيابها بهدوء مع التقارير القديمة.
+- **مراجعة المالك → CLI:** صفحة `#/review` بتصدّر `oumara-review-<slug>.json` (`schema: "oumara-ui-rating/review@1"` بحقول `patternDecisions[]` و`issueNotes[]`)؛ استوردها بـ `council.mjs patterns <dir> --import-review <file>` و`council.mjs issues <dir> --import-review <file>`. التصدير بيشمل فقط الـ issues اللي المالك عدّلها (عشان الاستيراد ميجمدش الحالات التلقائية).
 
 ## ملاحظات i18n و RTL
 
