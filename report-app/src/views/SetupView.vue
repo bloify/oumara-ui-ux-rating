@@ -14,6 +14,7 @@ import {
   panelName,
   targetRuleLabel,
   roundName,
+  formatDateTime,
 } from "@/lib/report"
 
 const { t, locale } = useI18n()
@@ -26,14 +27,8 @@ const themes = computed(() => (scope.value.themes ?? []).map(themeName))
 const states = computed(() => (scope.value.states ?? []).map(stateName))
 const locales = computed(() => scope.value.locales ?? [])
 
-const dateLocale = computed(() => (locale.value === "ar" ? "ar-EG" : "en-US"))
-function prettyDate(v?: string): string {
-  if (!v) return "—"
-  const d = new Date(v)
-  return Number.isNaN(d.getTime()) ? v : d.toLocaleString(dateLocale.value, { dateStyle: "medium", timeStyle: "short" })
-}
-const prettyGenerated = computed(() => prettyDate(data.generatedAt))
-const prettyCreated = computed(() => prettyDate(data.meta.createdAt))
+const prettyGenerated = computed(() => formatDateTime(data.generatedAt, locale.value))
+const prettyCreated = computed(() => formatDateTime(data.meta.createdAt, locale.value))
 
 const qualityEngineVersion = computed(() => data.rounds.map((r) => r.gate?.impeccableVersion).find(Boolean) || data.meta.impeccableMinVersion || "")
 

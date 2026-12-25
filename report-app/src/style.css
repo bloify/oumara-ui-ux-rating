@@ -436,7 +436,6 @@ html[dir="rtl"] thead tr {
     color: #111 !important;
   }
   aside,
-  header,
   footer {
     display: none !important;
   }

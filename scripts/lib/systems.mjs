@@ -66,29 +66,62 @@ function pidAlive(pid) {
   try { process.kill(n, 0); return true; } catch (e) { return e && e.code === 'EPERM'; }
 }
 
-export function acquireCouncilLock(dir, meta = {}, { staleMs = 15 * 60 * 1000, waitMs = 0 } = {}) {
+export function acquireCouncilLock(dir, meta = {}, { staleMs = 15 * 60 * 1000, waitMs = 0, corruptGraceMs = 3000 } = {}) {
   fs.mkdirSync(dir, { recursive: true });
   const lockPath = path.join(dir, '.council.lock');
-  const payload = JSON.stringify({ pid: process.pid, at: nowIso(), ...meta });
+  const nonce = crypto.randomBytes(8).toString('hex');
+  const payload = JSON.stringify({ pid: process.pid, at: nowIso(), nonce, ...meta });
   const deadline = Date.now() + waitMs;
+  const sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+  const claimStale = () => {
+    // Rename first: only one contender can move the old lock out of the way, so a fresh lock
+    // created by another process is never deleted by mistake.
+    const tmp = `${lockPath}.stale.${process.pid}.${crypto.randomBytes(4).toString('hex')}`;
+    try {
+      fs.renameSync(lockPath, tmp);
+      try { fs.rmSync(tmp, { force: true }); } catch { /* ignore */ }
+    } catch { /* someone else already claimed it */ }
+  };
   for (;;) {
     try {
       const fd = fs.openSync(lockPath, 'wx');
       try { fs.writeFileSync(fd, payload, 'utf8'); } finally { fs.closeSync(fd); }
-      return { lockPath, release() { try { fs.rmSync(lockPath, { force: true }); } catch { /* ignore */ } } };
+      return {
+        lockPath,
+        release() {
+          try {
+            const cur = JSON.parse(fs.readFileSync(lockPath, 'utf8'));
+            if (cur && cur.pid === process.pid && cur.nonce === nonce) fs.rmSync(lockPath, { force: true });
+          } catch { /* lock already gone or owned by another process */ }
+        },
+      };
     } catch (e) {
       if (!e || e.code !== 'EEXIST') throw e;
       let holder = null;
-      try { holder = JSON.parse(fs.readFileSync(lockPath, 'utf8')); } catch { /* corrupt lock */ }
-      const age = holder && holder.at ? Date.now() - Date.parse(holder.at) : Infinity;
-      const stalled = !holder || age > staleMs || !pidAlive(holder.pid);
+      let ageMs = Infinity;
+      try { ageMs = Date.now() - fs.statSync(lockPath).mtimeMs; } catch { continue; }
+      try { holder = JSON.parse(fs.readFileSync(lockPath, 'utf8')); } catch { /* empty/corrupt lock */ }
+      if (!holder || typeof holder !== 'object' || !holder.pid) {
+        // A concurrent creator may have opened the file but not finished writing the payload yet.
+        if (ageMs < corruptGraceMs) {
+          if (Date.now() < deadline) { sleep(100); continue; }
+          throw new CouncilLockError(
+            `المجلس مشغول بقفل قيد الإنشاء (${lockPath}). استنى ثانية أو امسح القفل لو العملية اتعلقت.`,
+            null, lockPath,
+          );
+        }
+        claimStale();
+        continue;
+      }
+      const age = holder.at ? Date.now() - Date.parse(holder.at) : Infinity;
+      const stalled = age > staleMs || !pidAlive(holder.pid);
       if (stalled) {
-        try { fs.rmSync(lockPath, { force: true }); } catch { /* ignore */ }
+        claimStale();
         continue;
       }
       if (Date.now() < deadline) {
         // Tiny synchronous backoff is enough for short overlapping commands; no polling loop by default.
-        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100);
+        sleep(100);
         continue;
       }
       throw new CouncilLockError(
@@ -334,6 +367,17 @@ export function buildVisualDiff({ baseDir, candDir, round, baseRound, threshold 
   if (!baseMan || !candMan) throw new Error('visual diff: manifest.json مش موجود في أدلة المقارنة.');
   const baseById = new Map((baseMan.items || []).map((it) => [it.id, it]));
   const candById = new Map((candMan.items || []).map((it) => [it.id, it]));
+  const safeJoin = (dir, f, label) => {
+    if (typeof f !== 'string' || !f || f === '.' || f === '..' || f !== path.basename(f) || /[\\/\0]/.test(f)) {
+      throw new Error(`visual diff: invalid ${label} file name in manifest.`);
+    }
+    const base = path.resolve(dir);
+    const full = path.resolve(base, f);
+    if (path.dirname(full) !== base) throw new Error(`visual diff: ${label} file escapes the evidence dir.`);
+    try { if (fs.lstatSync(full).isSymbolicLink()) throw new Error(`visual diff: symlink not allowed (${f}).`); }
+    catch (e) { if (e && e.code !== 'ENOENT') throw e; }
+    return full;
+  };
   const files = [];
   const comparePair = (item, baseItem, baseFile, candFile, idx) => {
     const entry = {
@@ -341,7 +385,7 @@ export function buildVisualDiff({ baseDir, candDir, round, baseRound, threshold 
       surface: item.surface || '', viewport: item.viewport || '', theme: item.theme || '', state: item.state || '',
       frame: idx, file: candFile, baseFile,
     };
-    const bp = path.join(baseDir, baseFile), cp = path.join(candDir, candFile);
+    const bp = safeJoin(baseDir, baseFile, 'base'), cp = safeJoin(candDir, candFile, 'candidate');
     if (!fs.existsSync(bp)) return { ...entry, status: 'added', ratio: 1, changedPixels: null, totalPixels: null, boundingBox: null, grid: null };
     if (!fs.existsSync(cp)) return { ...entry, status: 'removed', ratio: 1, changedPixels: null, totalPixels: null, boundingBox: null, grid: null };
     const bbuf = fs.readFileSync(bp), cbuf = fs.readFileSync(cp);

@@ -16,7 +16,7 @@ import {
 import AppSidebar from "@/components/AppSidebar.vue"
 import { useI18n } from "@/lib/i18n"
 import { theme, toggleTheme } from "@/lib/theme"
-import { report } from "@/lib/report"
+import { report, formatDateTime } from "@/lib/report"
 import { compact, toggleCompact } from "@/lib/viewMode"
 
 const route = useRoute()
@@ -175,7 +175,7 @@ function skipToMain() {
             class="mx-auto flex w-full max-w-[1320px] flex-col items-center justify-between gap-2 px-4 text-xs text-muted-foreground sm:flex-row sm:px-6 lg:px-10"
           >
             <span>{{ t("footerTech") }}</span>
-            <span class="num text-xs">{{ report.generatedAt }}</span>
+            <span class="num text-xs">{{ formatDateTime(report.generatedAt, locale) }}</span>
           </div>
         </footer>
       </div>

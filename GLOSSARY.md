@@ -1,4 +1,4 @@
-# GLOSSARY — مصطلحات OUMARA UI & UX Rating (Rubric 3.0)
+# GLOSSARY — مصطلحات OUMARA UI & UX Rating (Rubric 3.0 · v4.0.3)
 
 مصطلحات المجلس والمؤشرات ومكتبة الأنماط المستخدمة في `SKILL.md` والـ CLI والتقارير. المصطلح العربي هو الأساس، والإنجليزي بين قوسين عشان يطابق الـ JSON.
 
@@ -69,3 +69,11 @@
 - **نمط محلي (patterns.local.json):** أنماط يضيفها المشروع عبر `patterns --add-local`؛ id جديد يضاف للمكتبة، أو id عام موجود مع `overrides: true` يستبدله؛ بتتدمج في `patterns/ui-pattern-library.json` وتتضاف `local-patterns.json` + `relevant.json` جوه الحزم.
 - **Review mode / review@1:** صفحة `/review` في التقرير للمالك: تعديل حالات/ملاحظات الـ issues وقرارات الأنماط محليًا (localStorage `oumara-report-review`)، تصدير JSON واستيراده بـ `patterns --import-review` و`issues --import-review`.
 - **Integrity / atomic / lock:** `integrity <dir>` تدقيق سلامة؛ كل الكتابات atomic (tmp+rename) و`.council.lock` بيمنع أمرين معدّلين على نفس المجلس.
+
+## إضافات v4.0.1–4.0.3
+- **`rtl-audit` / فحص RTL في كل العناصر:** 12 مجموعة عناصر (هيكل، تنقل، أزرار وأيقونات اتجاهية، فورمز، جداول، طبقات، شارتات، عناصر تفاعلية وكيبورد، bidi، logical CSS، حالات/مقاسات، وصولية اتجاهية) — إلزامي على `copy_rtl` (`references/rtl-audit.md`).
+- **`craft-floor`:** الحد الأدنى لأي تعديل UI (تباين، مسافات، تايبوغرافي، حالات، RTL، حركة، نسخ) — `references/craft-floor.md`.
+- **`playbook-details`:** النسخة المطولة من خطوات وقواعد التشغيل بعد اختصار `SKILL.md` لـ router.
+- **`lint-skill`:** `scripts/lint-skill.mjs` — يتحقق من frontmatter (name/description ≤1024)، حجم SKILL.md ≤20KB، تزامن الإصدار، وجود المراجع، وتوثيق أوامر CLI.
+- **`workflowSkills` / `referenceSkills`:** حقول `doctor` لمهارات سير العمل (Superpowers) ومهارات المراجع (awesome-design-md/diagram-design) المتاحة.
+- **الحزم المدمجة:** `unslop`، `design-taste-frontend` (Taste 2.6)، `taste-copywriting`، `diagram-design`، `awesome-design-md` (134 brand DESIGN.md)، Superpowers workflow، وClaude-BugHunter (حزمة أمان منفصلة) — التوزيع في `references/skill-bench.md`.

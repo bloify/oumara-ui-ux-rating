@@ -860,3 +860,10 @@ export function statusKey(data: ReportData): string {
   if (data.meta.status === "stopped-budget" || data.meta.status === "stopped") return "statusStopped"
   return "statusNotYet"
 }
+
+export function formatDateTime(value: string | null | undefined, locale: string, fallback = "-"): string {
+  if (!value) return fallback
+  const d = new Date(value)
+  if (Number.isNaN(d.getTime())) return value
+  return d.toLocaleString(locale === "ar" ? "ar-EG-u-nu-latn" : "en-US", { dateStyle: "medium", timeStyle: "short" })
+}

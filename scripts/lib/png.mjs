@@ -22,10 +22,12 @@ export function decodePng(buffer) {
   const idat = [];
   while (off + 8 <= buf.length) {
     const len = buf.readUInt32BE(off);
+    if (len > buf.length - off - 12) throw new Error('PNG: chunk length exceeds file size.');
     const type = buf.toString('ascii', off + 4, off + 8);
     const data = buf.subarray(off + 8, off + 8 + len);
     off += 12 + len;
     if (type === 'IHDR') {
+      if (len !== 13) throw new Error('PNG: IHDR length must be 13.');
       ihdr = {
         width: data.readUInt32BE(0), height: data.readUInt32BE(4),
         bitDepth: data[8], colorType: data[9], compression: data[10], filter: data[11], interlace: data[12],
@@ -42,9 +44,20 @@ export function decodePng(buffer) {
   if (!idat.length) throw new Error('PNG: missing IDAT.');
   const channels = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 }[ihdr.colorType];
   const { width, height } = ihdr;
+  // Bound allocations before decompression (untrusted evidence can carry a PNG bomb).
+  const MAX_DIM = 16384, MAX_PIXELS = 40_000_000;
+  if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1 || width > MAX_DIM || height > MAX_DIM || width * height > MAX_PIXELS) {
+    throw new Error('PNG: dimensions too large (limit 16384px per side / 40MP).');
+  }
   const stride = width * channels;
-  const raw = zlib.inflateSync(Buffer.concat(idat));
-  if (raw.length < height * (stride + 1)) throw new Error('PNG: IDAT أقصر من المتوقع.');
+  const expectedRaw = height * (stride + 1);
+  let raw;
+  try {
+    raw = zlib.inflateSync(Buffer.concat(idat), { maxOutputLength: expectedRaw + 65536 });
+  } catch (e) {
+    throw new Error(`PNG: IDAT decompression failed or exceeds expected size (${e && e.code ? e.code : 'inflate'}).`);
+  }
+  if (raw.length < expectedRaw) throw new Error('PNG: IDAT أقصر من المتوقع.');
   const pixels = Buffer.alloc(height * stride);
   let prev = Buffer.alloc(stride);
   for (let y = 0; y < height; y++) {

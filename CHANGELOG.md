@@ -1,5 +1,20 @@
 # oumara-ui-ux-rating changelog
 
+## 4.0.3 — 2026-12-25
+- **صحة المهارة (writing-skills):** `description` اتقص من 5,816 لـ 443 حرف (≤1024)؛ `SKILL.md` بقى router مختصر 19KB (≤20KB) بدل 109KB، والنسخة المطولة محفوظة في `references/playbook-details.md`؛ أضيف `references/craft-floor.md` (المرجع اللي كان ناقص) و`scripts/lint-skill.mjs` + فحص جديد في `selftest` (44 checks).
+- **إصلاحات:**
+  - Super Quick image task: `OWNS_LIST`/`OWNS_KEYS` بقوا من `seat.owns` (9 مؤشرات) بدل 10 + توحيد نص `judge-super-image.md`.
+  - `BENCH_SKILLS`: شيل `verify-build` الوهمي (كان بيخلي `benchMissing` غير فاضي).
+  - `patterns --help` و`dismiss --gate` اتظبطوا؛ تصحيح أزواج quick والأرشيف في `playbook-details.md`؛ `reference/craft-floor.md` → `references/craft-floor.md`.
+- **تحصين أمان:**
+  - Evidence manifest: رفض path traversal/الملفات البسيطة فقط + رفض symlink في `prepare` و`buildVisualDiff` ونسخ صور التقرير.
+  - `reset --yes` و`init --force` مبقوش يمسحوا أي مجلد فيه `config.json` من غير `state.json`.
+  - `verify`: أوامر `config.verify.commands` محتاجة `--allow-config-verify` صريح + `source` في `verify.json`؛ وأخبار stdout/stderr (الـ tails) مستبعدة من بيانات التقرير القابلة للمشاركة.
+  - PNG decoder: حدود أبعاد (16384px/40MP) و`maxOutputLength` للـ inflate (منع PNG bombs).
+  - Round ID validation في dismiss/target/worktrees/report؛ worktrees: رفض `--from` اللي يبدأ بـ `-` + rev-parse + تحقق من branch/path المخزنين؛ inventory: منع workspaces خارج جذر المشروع؛ lock: ملكية nonce + claim ذري للقفل القديم + grace للقفل التالف.
+- **تقرير Vue:** تصحيح «Super Quick 9 مؤشرات»، وصف chart للـ weighted headline، تواريخ `ar-EG-u-nu-latn` موحدة في Overview/Setup/Footer، ملاحظة المراجعة لم تعد توافق ضمنيًا على النمط، `aria-label` لشريط صحة التقرير، إخفاء PageHeader في الطباعة فقط بدل كل header.
+- **Docs:** تحديث `README`/`GLOSSARY` لـ v4.0.3 + شجرة الملفات + 44 checks؛ تصحيح «شريط تقدم»، 12×8 heatmap، إملاءات.
+
 ## 4.0.2 — 2026-12-25
 - **دمج حزم المهارات المثبتة في بنك الكراسي والتوجيه والمراجع:**
   - `scripts/council.mjs`: إضافة `unslop`، `taste-copywriting`، `diagram-design`، `awesome-design-md` إلى `BENCH_SKILLS`؛ `WORKFLOW_SKILLS` (Superpowers 7.1.0) وطباعة `workflowSkills`/`workflowMissing` في `doctor` + `referenceSkills` تشمل `awesome-design-md`/`diagram-design`؛ تحديث `seatRecommended` (unslop لـ Craft، taste-copywriting لـ Arabic) و`FIX_SKILL_ROUTE` (unslop + awesome-design-md للمؤشرات البصرية، taste-copywriting + unslop لـ copy_rtl).
@@ -18,9 +33,9 @@
 ## 4.0.0 — 2026-12-22
 - **Council OS (أنظمة v4.0) — additive فوق Rubric 3.0** مع الحفاظ على Zero dependencies وتوافق كامل مع مجالس 3.x:
   - **Task runner:** أوامر `tasks` و`submit` بطابور مهام ثابت الـ IDs وتحقق schema فوري وكتابة `outputPath` + retry بنفس الحالة (exit 2 للأخطاء القابلة للتصحيح).
-  - **Budget/usage:** `budget [add]` + `usage.jsonl` + `config.budget` (calls/workers/tokens/cost/minutes + `pricesPerMTok` + `warnAtPercent`)؛ `submit` بيتحترم الحد و`--allow-over-budget` موثق؛ `gate` بيسجل 3 نداءات تلقائيًا.
+  - **Budget/usage:** `budget [add]` + `usage.jsonl` + `config.budget` (calls/workers/tokens/cost/minutes + `pricesPerMTok` + `warnAtPercent`)؛ `submit` بيحترم الحد و`--allow-over-budget` موثق؛ `gate` بيسجل 3 نداءات تلقائيًا.
   - **Issue lifecycle:** `issues` + `issues.json` (`open → resolved → regressed` على الجولات الفعالة + `dismissed`/`accepted-debt`/`in_fix` يدوي + `--set` + `--import-review`)؛ `fixbrief` بيدخل Issue IDs في البرومت.
-  - **Coverage + visual diff:** `coverage` (سطح × مقاس × ثيم × حالة + شرائط السلوك، `evidence.strict`/`--strict-evidence`) و`shot-diff` بـ decoder/diff PNG بدون dependencies في `scripts/lib/png.mjs` (heatmap 8×12 + bbox + threshold) بيتحسب تلقائيًا في `prepare` مقابل آخر جولة محفوظة.
+  - **Coverage + visual diff:** `coverage` (سطح × مقاس × ثيم × حالة + شرائط السلوك، `evidence.strict`/`--strict-evidence`) و`shot-diff` بـ decoder/diff PNG بدون dependencies في `scripts/lib/png.mjs` (heatmap 12×8 + bbox + threshold) بيتحسب تلقائيًا في `prepare` مقابل آخر جولة محفوظة.
   - **Judge calibration:** `calibration` + `calibration.json` (bias عن وسيط اللجنة، الانحراف، التشتت، الثقة، اتفاق المقارنة العمياء، flags + warnings) — للعرض والقرار فقط وممنوع تدخل حزم الحكام.
   - **Fix transactions:** `worktrees` (create/merge/discard آمن بـ `--yes`) و`verify` (تشغيل أوامر التحقق وتسجيلها؛ فشلها يمنع `target`).
   - **Project memory + compare:** `memory [--sync]` في `.oumara/ui-rating/memory.json` (ملاحظات متكررة + أنماط معتمدة/مرفوضة + تفضيلات) و`compare <dirA> <dirB>`.
@@ -45,7 +60,7 @@
   - Backfill لحكام الشكل العام على أدلة الجولات القديمة الموجودة (بدون إعادة تصوير) + كتابة `judges/ov-*.json` + `summary-v3.json` (الأصلي لا يُعدّل) + حساب `noise` جديد + `rubricVersion: "3.0"`.
   - تقرير الجولات القديمة مدعوم (`legacySeats` للوضع السريع القديم + دمج `layout` في تفاصيل الحكام)، و`fixbrief` يدمج ملاحظات hierarchy في layout، و`diff/decide` يستخدم `indicatorDeltas`/`panelDelta` عند اختلاف المجموعات.
 - إضافة **37 نمط UI SDK من Vercel Labs** (`vercel-ui-sdk`) — وقتها المكتبة بقت 362 نمطًا في 24 تصنيفًا.
-- تقرير التقرير (report-app) يدعم عرض الجولات القديمة المترقية.
+- التقرير (report-app) يدعم عرض الجولات القديمة المترقية.
 - ADR-002 + تحديثات التوثيق؛ selftest 38 check.
 
 ## 3.0.0 — 2026-12-16

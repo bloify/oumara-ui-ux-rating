@@ -2,11 +2,13 @@
 
 # OUMARA: UI & UX Rating
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-ff7a1a.svg)](LICENSE) [![Version 4.0.2](https://img.shields.io/badge/Version-4.0.2-ff7a1a.svg)](CHANGELOG.md) [![Node 18+](https://img.shields.io/badge/Node-18%2B-34d399.svg)](https://nodejs.org) [![Agent Skill](https://img.shields.io/badge/Agent-Skill-ff7a1a.svg)](#install) [![Arabic First](https://img.shields.io/badge/Arabic-RTL-0ea5e9.svg)](#arabic)
+[![License: MIT](https://img.shields.io/badge/License-MIT-ff7a1a.svg)](LICENSE) [![Version 4.0.3](https://img.shields.io/badge/Version-4.0.3-ff7a1a.svg)](CHANGELOG.md) [![Node 18+](https://img.shields.io/badge/Node-18%2B-34d399.svg)](https://nodejs.org) [![Agent Skill](https://img.shields.io/badge/Agent-Skill-ff7a1a.svg)](#install) [![Arabic First](https://img.shields.io/badge/Arabic-RTL-0ea5e9.svg)](#arabic)
 
 مهارة للـ AI coding agents (زي Claude Code وOpenCode وCodex وأي agent بيقرأ `SKILL.md`) بتقيّم واجهة منتجك وتحسّنها **بجولات عمياء موثوقة**: لجنة حكام جداد ومستقلين كل جولة بيقيّموا الصور والكود، والإيجنت بيصلّح اللي لقوه، والتغيير ما بيتقبلش غير لو الأغلبية فضّلته ومفيش حاجة رجعت لورا أكتر من هامش الضوضاء. في الآخر بتاخد **تقرير تفاعلي ثنائي اللغة (عربي RTL افتراضي + إنجليزي LTR)** بثيم داكن/فاتح، فيه قبل / في النص / بعد، والدرجات، وملاحظات كل حاكم.
 
-**الإصدار الحالي 4.0.2 (Rubric 3.0 + Council OS):**
+**الإصدار الحالي 4.0.3 (Rubric 3.0 + Council OS):**
+
+- **4.0.3 — صحة المهارة والأمان (2026-12-25):** `SKILL.md` اتصغّر من 109KB لـ ~19KB (router مختصر + `references/playbook-details.md` للتفاصيل)، والـ `description` بقت 443 حرف (≤1024 حسب Agent Skills spec)؛ `scripts/lint-skill.mjs` + فحص في `selftest` (44 checks)؛ `references/craft-floor.md` الجديد؛ إصلاح Super Quick image (9 مؤشرات)؛ تحصين أمان (evidence traversal/symlink، reset/init --force، verify config gate، إخفاء tails من التقرير، PNG limits، round/worktree validation، lock ownership، inventory containment)؛ تصحيحات تقرير (Super Quick 9 مؤشرات، weighted headline، تواريخ latn، ملاحظة المراجعة لا توافق تلقائيًا، RTL/print).
 
 - **4.0.2 — حزم مهارات مدمجة (2026-12-25):** `unslop`، Taste Skill 2.6 (`design-taste-frontend` + `taste-copywriting`)، `diagram-design` 2.6.283، `awesome-design-md` (134 brand DESIGN.md)، Superpowers 7.1.0 workflow، وClaude-BugHunter 2.1.1 كحزمة أمان منفصلة (مش مؤشر تقييم) — موزّعة على `references/skill-bench.md` و`fix-routing.md` و`reference-sources.md` و`impeccable-gate.md`، و`doctor` بيبلّغ بالمتاح منها في `referenceSkills`/`workflowSkills`.
 
@@ -271,7 +273,7 @@ node scripts/council.mjs report   .oumara/ui-rating/checkout
 
 - **لغتين واتجاهين**: عربي RTL افتراضي وإنجليزي LTR كامل من قائمة اللغة في الهيدر، مع ثيم داكن/فاتح — والاختيار بيتحفظ. عناوين الصفحات والمؤشرات والقوائم كلها مترجمة؛ كلام الحكام وملاحظاتهم بيفضل بلغته الأصلية.
 - **وضع مختصر افتراضيًا + زرار للوضع الكامل (Rubric 3.0):** التقرير بيفتح مختصر (Overview: KPIs + شريط صحة v4 + المنحنى + dumbbell + الهدف؛ Judges: الدرجات + الحكم + blockers + شيبس المعايرة؛ Gallery: قبل/بعد بدون series/changelog؛ Setup: ميتا؛ Evidence: ملخص 3 أرقام + ملخص التغطية/الفرق البصري/التحقق؛ Review: القضايا والمقترحات) والزرار في الهيدر (44px، `aria-pressed`، محفوظ في `localStorage` بمفتاح `oumara-report-compact`) بيرجّع كل التفاصيل والملاحظات الكاملة. الحركة شغالة دايمًا — `prefers-reduced-motion` متجاهل بقرار المالك
-- **نظرة عامة**: الدرجة الحالية (المتوسط الموزون ×2 للشكل العام)، الهدف، هل اتحقق، والجولات في كروت KPI، وملخص سريع للهدف والتقنيات + **شريط صحة v4**: قضايا تحتاج متابعة (open/regressed)، الميزانية المستخدمة (نسبة + progress bar في الوضع الكامل)، وتحذيرات المعايرة
+- **نظرة عامة**: الدرجة الحالية (المتوسط الموزون ×2 للشكل العام)، الهدف، هل اتحقق، والجولات في كروت KPI، وملخص سريع للهدف والتقنيات + **شريط صحة v4**: قضايا تحتاج متابعة (open/regressed)، الميزانية المستخدمة (نسبة + شريط تقدم)، وتحذيرات المعايرة
 - **المراجعة والقرارات (`#/review`) — جديد v4:** دورة حياة الـ issues بفلاتر حالة (`all`/`open`/`resolved`/`regressed`/`dismissed`/`accepted-debt`/`in_fix`) وتفاصيل where/why/suggestion وملاحظة المالك، ومراجعة مقترحات الأنماط لكل جولة (approve/reject + ملاحظة)، وتصدير `oumara-review-<slug>.json` (`review@1`) واستيراده + حفظ محلي (`oumara-report-review`) + طباعة/PDF، مع أوامر `patterns/issues --import-review` جاهزة للنسخ
 - **الدرجة في كل جولة**: خط برتقالي للمتوسط وشريط شفاف لمدى الحكام، مع tooltip فيه درجة كل حاكم، وفلتر للجنة (الكل / صور / مهارات)
 - **كل مؤشر في أول وآخر جولة**: dumbbell لكل مؤشر من العشرة، مع تمييز `overall_look ×2`
@@ -371,7 +373,7 @@ node scripts/selftest.mjs
 ```
 
 - `doctor` بيقول لك Node شغال ولا لأ وإيه المهارات المساعدة المتاحة عندك
-- `selftest.mjs` اختبار كامل بيعمل كل حاجة في مجلد مؤقت ويسيبه نضيف. لو عدّى هيطبع: `SELFTEST PASSED (… checks)` (حاليًا 42 check — 38 للـ CLI الأصلي و4 سيناريوهات لأنظمة v4)
+- `selftest.mjs` اختبار كامل بيعمل كل حاجة في مجلد مؤقت ويسيبه نضيف. لو عدّى هيطبع: `SELFTEST PASSED (… checks)` (حاليًا 44 check — 38 للـ CLI الأصلي و4 سيناريوهات لأنظمة v4)
 
 > [!NOTE]
 > المهارة مش محتاجة أي MCP أو skill تاني عشان تشتغل. تقدر تبدأ بلجنة صور بس، وبعدين تضيف المهارات والأدوات المتاحة عندك.
@@ -686,7 +688,7 @@ node scripts/selftest.mjs
 7. ابعت PR واشرح فيه إيه اللي اتغير وليه
 
 ```text
-SKILL.md                 الخطوات اللي الإيجنت بيمشي عليها (version 4.0.2)
+SKILL.md                 الخطوات اللي الإيجنت بيمشي عليها (version 4.0.3)
 CHANGELOG.md             سجل الإصدارات (3.0 Rubric، 3.1 migrate + UI SDK، 3.2 مكتبة 518 نمطًا، 4.0 Council OS)
 GLOSSARY.md              مصطلحات المجلس والـ Rubric 3.0 ومكتبة الأنماط وأنظمة v4.0
 references/              rubric (3.0)، ui-pattern-library.json/.md + ui-patterns-top.md (مكتبة 518 نمطًا في 31 تصنيفًا
@@ -704,7 +706,8 @@ scripts/lib/png.mjs      PNG decoder + pixel diff بدون dependencies (visual 
 scripts/inventory.mjs    فاحص المشروع
 scripts/pattern-library-doc.mjs  مولّد ملفات مكتبة الأنماط من الـ JSON
 scripts/build-docs-graphics.mjs  مولّد رسومات التوثيق (SVG بدون dependencies)
-scripts/selftest.mjs     اختبار end-to-end (42 checks)
+scripts/selftest.mjs     اختبار end-to-end (44 checks)
+scripts/lint-skill.mjs   فحص صحة المهارة (frontmatter ≤1024/≤20KB/نسخة/مراجع/أوامر)
 report-app/              واجهة التقرير: Vue 3 + shadcn-vue + UISet + UI SDK + Lucide Vue + Vue Router 4
                          (المصدر في src/ والـ dist المبني الجاهز للنسخ وقت report — 6 صفحات)
 docs/assets/             hero.svg، rubric-model.svg، round-loop.svg، report-wireframe.svg، systems-v4.svg،

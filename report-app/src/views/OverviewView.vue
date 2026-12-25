@@ -27,6 +27,7 @@ import {
   activeGateBlockers,
   issuesNeedingAttention,
   budgetPrimaryPercent,
+  formatDateTime,
 } from "@/lib/report"
 
 const { t, locale, dir } = useI18n()
@@ -226,11 +227,7 @@ const facts = computed(() => {
 })
 
 const chartRounds = computed(() => roundsForChart(data).map((r) => r.round))
-const dateLocale = computed(() => (locale.value === "ar" ? "ar-EG" : "en-US"))
-const prettyGenerated = computed(() => {
-  const d = new Date(data.generatedAt)
-  return Number.isNaN(d.getTime()) ? data.generatedAt : d.toLocaleString(dateLocale.value, { dateStyle: "medium", timeStyle: "short" })
-})
+const prettyGenerated = computed(() => formatDateTime(data.generatedAt, locale.value))
 </script>
 
 <template>
@@ -317,7 +314,7 @@ const prettyGenerated = computed(() => {
     </section>
 
     <!-- Report health: issues, budget, calibration -->
-    <section v-if="hasHealthStrip" class="surface mt-4 overflow-hidden rounded-xl" :aria-label="t('quickFactsTitle')">
+    <section v-if="hasHealthStrip" class="surface mt-4 overflow-hidden rounded-xl" :aria-label="t('reportHealthAria')">
       <dl class="grid gap-px bg-border sm:grid-cols-3">
         <div v-if="data.issues" class="bg-card p-4">
           <dt class="text-[11.5px] font-semibold text-muted-foreground">{{ t("overviewIssueAttention") }}</dt>

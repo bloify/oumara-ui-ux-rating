@@ -84,9 +84,9 @@ node scripts/council.mjs worktrees <dir> --merge worker-a      # git merge --no-
 node scripts/council.mjs worktrees <dir> --discard worker-b --yes
 ```
 
-- `verify`: يقبل `--file verify.json` (`{commands:[…]}` أو array)، `--commands "…"` أو `["…","…"]`، أو `config.verify.commands`. بينفذ في `project.root` (أو `--cwd`)، timeout افتراضي 5 دقايق، بيسجل `verify.json` بـ `{ status:"pass|fail", cwd, commands:[{command, exitCode, ok, durationMs, stdoutTail, stderrTail}] }`. لو الملف موجود و`status === "fail"` → `target` يفشل بسبب `verify`.
+- `verify`: يقبل `--file verify.json` (`{commands:[…]}` أو array)، `--commands "…"` أو `["…","…"]`، أو `config.verify.commands` (يتطلب `--allow-config-verify`) (يتطلب flag صريح `--allow-config-verify`). بينفذ في `project.root` (أو `--cwd`)، timeout افتراضي 5 دقايق، بيسجل `verify.json` بـ `{ status:"pass|fail", cwd, commands:[{command, exitCode, ok, durationMs, stdoutTail, stderrTail}] }`. لو الملف موجود و`status === "fail"` → `target` يفشل بسبب `verify`.
 - `worktrees` محتاج المجلس جوه git repo؛ بيسجل `worktrees.json`؛ `--merge` بيعمل merge للـ branch في الفرع الحالي (لو تعارض بيرجع خطأ)، و`--discard` بيشيل الـ worktree والـ branch بعد `--yes`.
-- `fixbrief` بيضيف قائمة الـ worktrees النشطة وأوامر `config.verify.commands` وقسم Issue IDs للبرومت.
+- `fixbrief` بيضيف قائمة الـ worktrees النشطة وأوامر `config.verify.commands` (يتطلب `--allow-config-verify`) وقسم Issue IDs للبرومت.
 
 ## 7) الأنماط المحلية والمراجعة — `patterns --add-local` / `--import-review`
 

@@ -301,14 +301,22 @@ export function buildInventory(root, opts = {}) {
   // If monorepo, read one level of workspace package.json files for extra signals.
   if (isMonorepo && workspaces.length) {
     const seenPkgDirs = new Set();
+    const invRoot = path.resolve(root);
+    const safeRel = (rel) => {
+      const abs = path.resolve(invRoot, rel);
+      return abs === invRoot || !abs.startsWith(invRoot + path.sep) ? null : abs;
+    };
     for (const glob of workspaces) {
       const clean = toSlash(glob).replace(/\/+$/, '');
+      if (!clean || clean === '.' || clean.startsWith('../') || path.isAbsolute(clean)) continue;
       const star = clean.indexOf('*');
       if (star < 0) {
-        if (!seenPkgDirs.has(clean) && isDir(rootPath(clean))) {
+        const abs = safeRel(clean);
+        if (!abs) continue;
+        if (!seenPkgDirs.has(clean) && isDir(abs)) {
           seenPkgDirs.add(clean);
           workspaceDirs.add(clean);
-          const wp = readJsonSafe(rootPath(clean, 'package.json'), ctx, `${clean}/package.json`);
+          const wp = readJsonSafe(path.join(abs, 'package.json'), ctx, `${clean}/package.json`);
           if (wp) for (const k of Object.keys({ ...(wp.dependencies || {}), ...(wp.devDependencies || {}) })) depSet.add(String(k));
         }
         continue;
@@ -316,16 +324,19 @@ export function buildInventory(root, opts = {}) {
       const parent = clean.slice(0, star).replace(/\/$/, '');
       const tail = clean.slice(star + 1).replace(/^\//, '');
       if (!parent || tail) continue; // only simple "dir/*" globs are expanded
+      const parentAbs = safeRel(parent);
+      if (!parentAbs) { ctx.warn(`مجلد workspace خارج المشروع: ${parent}`); continue; }
       let children;
-      try { children = fs.readdirSync(rootPath(parent), { withFileTypes: true }); }
+      try { children = fs.readdirSync(parentAbs, { withFileTypes: true }); }
       catch { ctx.warn(`مش قادر أقرأ المجلد: ${parent}`); continue; }
       for (const ch of children) {
         if (!ch.isDirectory() || ch.name.startsWith('.')) continue;
         const dirRel = `${parent}/${ch.name}`;
-        if (seenPkgDirs.has(dirRel)) continue;
+        const dirAbs = safeRel(dirRel);
+        if (!dirAbs || seenPkgDirs.has(dirRel)) continue;
         seenPkgDirs.add(dirRel);
         workspaceDirs.add(dirRel);
-        const wp = readJsonSafe(rootPath(dirRel, 'package.json'), ctx, `${dirRel}/package.json`);
+        const wp = readJsonSafe(path.join(dirAbs, 'package.json'), ctx, `${dirRel}/package.json`);
         if (wp) for (const k of Object.keys({ ...(wp.dependencies || {}), ...(wp.devDependencies || {}) })) depSet.add(String(k));
       }
     }

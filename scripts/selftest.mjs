@@ -7,7 +7,7 @@ import os from 'node:os';
 import zlib from 'node:zlib';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { computeCalibration, checkBudgetForAddition, summarizeBudget } from './lib/systems.mjs';
+import { computeCalibration, checkBudgetForAddition, summarizeBudget, acquireCouncilLock, buildVisualDiff } from './lib/systems.mjs';
 import { diffPngBuffers } from './lib/png.mjs';
 
 // ---------- paths (relative to this script) ----------
@@ -1708,6 +1708,79 @@ function scenarioSystemsV4() {
   ok('worktrees: isolated create, commit, merge into main tree, discard with --yes');
 }
 
+function scenarioSkillLint() {
+  const LINT = path.join(HERE, 'lint-skill.mjs');
+  const res = runScript(LINT, ['--json']);
+  assert(res.ok === true && Array.isArray(res.errors) && res.errors.length === 0, 'lint-skill must pass: ' + JSON.stringify(res.errors || []));
+  assert(res.stats.descriptionChars > 0 && res.stats.descriptionChars <= 1024, 'description must stay <= 1024 chars');
+  assert(res.stats.skillBytes <= 20000, 'SKILL.md must stay <= 20,000 bytes');
+  assert(res.stats.commandsChecked >= 30, 'lint-skill must check the CLI command documentation coverage');
+  ok('skill lint: frontmatter description <=1024, SKILL.md <=20KB, version synced, references/commands documented');
+}
+
+function scenarioSecurityHardening() {
+  // 1) reset --yes must never delete a plain project folder that merely has config.json
+  const plain = pj(tmp, 'plain-project');
+  fs.mkdirSync(plain, { recursive: true });
+  fs.writeFileSync(pj(plain, 'config.json'), '{"x":1}', 'utf8');
+  fs.writeFileSync(pj(plain, 'keep.txt'), 'keep', 'utf8');
+  cli(['reset', plain, '--yes'], true);
+  assert(fs.existsSync(pj(plain, 'keep.txt')) && fs.existsSync(pj(plain, 'config.json')), 'reset must not delete config-only project folders');
+
+  // 2) PNG dimension bomb -> unsupported without allocating
+  const good = makePng(8, 8, 1, 2, 3);
+  const bomb = Buffer.from(good);
+  bomb.writeUInt32BE(0xffffffff, 16); // IHDR width field
+  const d = diffPngBuffers(good, bomb);
+  assert(d.status === 'unsupported' && /dimensions too large/i.test(d.reason || ''), 'PNG dimension bomb must be rejected as unsupported: ' + JSON.stringify(d));
+
+  // 3) visual diff rejects manifest paths escaping the evidence dir
+  const vbase = pj(tmp, 'vd-base'), vcand = pj(tmp, 'vd-cand');
+  fs.mkdirSync(vbase, { recursive: true }); fs.mkdirSync(vcand, { recursive: true });
+  const badMan = JSON.stringify({ items: [{ id: 'x', files: ['../escape.png'] }] });
+  fs.writeFileSync(pj(vbase, 'manifest.json'), badMan);
+  fs.writeFileSync(pj(vcand, 'manifest.json'), badMan);
+  let threw = false;
+  try { buildVisualDiff({ baseDir: vbase, candDir: vcand, round: '01', baseRound: '00' }); } catch { threw = true; }
+  assert(threw, 'visual diff must reject manifest paths escaping the evidence dir');
+
+  // 4) lock: fresh empty lock is busy (creation grace); stale lock is claimed; release is owner-only
+  const ldir = pj(tmp, 'lockdir'); fs.mkdirSync(ldir, { recursive: true });
+  fs.writeFileSync(pj(ldir, '.council.lock'), '', 'utf8');
+  let locked = false;
+  try { acquireCouncilLock(ldir, {}, { staleMs: 1000, waitMs: 0 }); } catch (e) { locked = e && e.code === 'ELOCKED'; }
+  assert(locked, 'fresh empty/corrupt lock must be treated as busy (grace for concurrent creator)');
+  const old = new Date(Date.now() - 10000);
+  fs.utimesSync(pj(ldir, '.council.lock'), old, old);
+  const lock = acquireCouncilLock(ldir, { cmd: 'test' }, { staleMs: 1000, waitMs: 0 });
+  assert(fs.existsSync(pj(ldir, '.council.lock')), 'stale lock must be replaced by a fresh lock');
+  lock.release();
+  assert(!fs.existsSync(pj(ldir, '.council.lock')), 'owner release must remove its lock');
+
+  // 5) prepare rejects evidence manifests with traversal paths and symlinks
+  const sproj = makeProject('sec-shop');
+  const scfg = pj(tmp, 'configs', 'sec.json');
+  write(scfg, quickConfig(sproj, { slug: 'sec', quickVariant: 'super' }));
+  const sdir = pj(tmp, 'councils', 'sec');
+  cli(['init', sdir, '--config', scfg]);
+  const outsideDir = pj(tmp, 'outside-ev'); fs.mkdirSync(outsideDir, { recursive: true });
+  fs.writeFileSync(pj(outsideDir, 'a.png'), makePng(64, 64, 1, 2, 3));
+  const evilEv = pj(tmp, 'evil-ev'); fs.mkdirSync(evilEv, { recursive: true });
+  write(pj(evilEv, 'manifest.json'), { schema: 'oumara-ui-rating/manifest@1', items: [{ id: 'x', kind: 'screen', surface: 'home', viewport: 'mobile', theme: 'light', state: 'default', files: ['../outside-ev/a.png'] }] });
+  const badPrep = cli(['prepare', sdir, '00', '--evidence', evilEv], true);
+  assert(/اسم ملف بسيط|خارج مجلد الأدلة|غير صالح/.test(badPrep.err), 'prepare must reject ../ path traversal in evidence manifest: ' + badPrep.err);
+  const linkEv = pj(tmp, 'link-ev'); fs.mkdirSync(linkEv, { recursive: true });
+  let canSymlink = true;
+  try { fs.symlinkSync(pj(outsideDir, 'a.png'), pj(linkEv, 'a.png')); } catch { canSymlink = false; }
+  if (canSymlink) {
+    write(pj(linkEv, 'manifest.json'), { schema: 'oumara-ui-rating/manifest@1', items: [{ id: 'x', kind: 'screen', surface: 'home', viewport: 'mobile', theme: 'light', state: 'default', files: ['a.png'] }] });
+    const linkPrep = cli(['prepare', sdir, '00', '--evidence', linkEv], true);
+    assert(/symlink/.test(linkPrep.err), 'prepare must reject symlinked evidence files: ' + linkPrep.err);
+  }
+
+  ok('security hardening: reset safety, PNG bounds, visual-diff containment, lock ownership/grace, evidence traversal/symlink');
+}
+
 // ---------- driver ----------
 try {
   tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'oumara-rating-selftest-'));
@@ -1717,6 +1790,8 @@ try {
   fs.writeFileSync(pj(fakeImp, 'SKILL.md'), '---\nname: impeccable\nmetadata:\n  version: 4.13.16\n---\n# fake impeccable for selftest\n', 'utf8');
   fs.writeFileSync(pj(fakeImp, 'scripts', 'VERSION'), '0.1.51\n', 'utf8');
   process.env.OUMARA_IMPECCABLE_ROOT = fakeImp;
+  scenarioSkillLint();
+  scenarioSecurityHardening();
   scenarioDualClimb();
   scenarioReviewAndEdge();
   scenarioResumeAndExisting();

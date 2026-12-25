@@ -54,7 +54,7 @@ const BENCH_SKILLS = [
   'design-taste-frontend', 'minimalist-ui', 'design-system', 'page-craft', 'dashboard-pro', 'asset-check',
   'unslop', 'taste-copywriting', 'diagram-design', 'awesome-design-md',
   'playwright', 'playwright-cli', 'playwright-best-practices', 'webapp-testing',
-  'android-emulator', 'ios-simulator', 'agent-device', 'eas-simulator', 'verify-build',
+  'android-emulator', 'ios-simulator', 'agent-device', 'eas-simulator',
 ];
 // Workflow skills (obra/superpowers v7.1.0) — for the orchestrator and fix workers, not judge seats.
 const WORKFLOW_SKILLS = [
@@ -1604,9 +1604,7 @@ function cmdInit(pos, flags) {
     fs.rmSync(dir, { recursive: true, force: true });
     reset = { dir, files: stats.files, bytes: stats.bytes, human: fmtBytes(stats.bytes) };
   } else if (hasConfigOnly && flags.force) {
-    const stats = dirStats(dir);
-    fs.rmSync(dir, { recursive: true, force: true });
-    reset = { dir, files: stats.files, bytes: stats.bytes, human: fmtBytes(stats.bytes) };
+    fail('المجلد فيه config.json من غير state.json (مش مجلس مكتمل التهيئة) — مش هيتحذف بالـ --force. اختار مجلد تاني أو امسح الملفات بنفسك بعد المراجعة.');
   } else if (hasConfigOnly) {
     fail('المجلد فيه config.json من غير state.json (تهيئة ناقصة). استخدم --force لإعادة التهيئة من الأول أو --new-copy لنسخة جديدة، أو اختار مجلد تاني.');
   } else if (pathExists && entries.length > 0) {
@@ -1681,12 +1679,17 @@ function validateEvidenceDir(evidenceDir) {
     if ((it.kind || 'screen') === 'behavior' && it.files.length < 2) fail(`${where}: behavior strip لازم إطارين على الأقل (قبل → أثناء → بعد).`);
     for (const f of it.files) {
       if (typeof f !== 'string' || !f.trim()) fail(`${where}: اسم ملف غير صالح.`);
-      const fp = pj(evidenceDir, f);
+      if (f === '.' || f === '..' || f !== path.basename(f) || /[\\/\0]/.test(f)) fail(`${where}: اسم الملف لازم يكون اسم ملف بسيط جوه مجلد الأدلة "${f}".`);
+      const evRoot = path.resolve(evidenceDir);
+      const fp = path.resolve(evRoot, f);
+      if (path.dirname(fp) !== evRoot) fail(`${where}: المسار خارج مجلد الأدلة "${f}".`);
       if (!exists(fp)) fail(`${where}: الملف مش موجود "${f}".`);
       if (usedFiles.has(f)) fail(`${where}: الملف "${f}" مستخدم في أكثر من عنصر.`);
       usedFiles.add(f);
       const ext = path.extname(f).toLowerCase();
       if (!ALLOWED_EXT.has(ext)) fail(`${where}: صيغة غير مدعومة "${f}" (png/jpg/webp بس).`);
+      const lst = fs.lstatSync(fp);
+      if (lst.isSymbolicLink()) fail(`${where}: symlink غير مسموح "${f}" — حط الملف نفسه جوه مجلد الأدلة.`);
       const st = fs.statSync(fp);
       if (!st.isFile() || st.size < 100) fail(`${where}: الملف "${f}" فاضي أو صغير جداً.`);
     }
@@ -1921,10 +1924,10 @@ function renderSuperImageTask(seat, ctx) {
     : '';
   const compareSection = compare
     ? `## المقارنة العمياء A/B (ضمن نفس الطلب — بعد ما تخلّص الدرجات)
-1. **الأول:** قيّم لقطات النسخة الحالية في \`${pj(seatDir, 'shots')}\` واكتب \`scores\` لكل المؤشرات العشرة.
+1. **الأول:** قيّم لقطات النسخة الحالية في \`${pj(seatDir, 'shots')}\` واكتب \`scores\` لكل مؤشراتك التسعة.
 2. **بعدين:** افتح الإصدار **A** في \`${pj(cmpDir, 'A', 'shots')}\` (والـ manifest \`${pj(cmpDir, 'A', 'shots', 'manifest.json')}\`) والإصدار **B** في \`${pj(cmpDir, 'B', 'shots')}\` (والـ manifest \`${pj(cmpDir, 'B', 'shots', 'manifest.json')}\`)، واقرأ الـ compare brief في \`${pj(cmpDir, 'compare-brief.md')}\`.
 3. الترتيب **عشوائي ومقصود** — متحاولش تعرف مين الأقدم ومين الأحدث، ومتقراش أي حاجة برّه \`${seatDir}\`.
-4. شوف كل الصور في A و B بنفسك وقارن العنصر بنفسه. اختار الأفضل **لتجربة المستخدم** وفق المؤشرات العشرة: \`"A"\` أو \`"B"\` أو \`"tie"\`، مع \`reason\` قصير و\`confidence\` و\`perCriterion\` (اختياري).
+4. شوف كل الصور في A و B بنفسك وقارن العنصر بنفسه. اختار الأفضل **لتجربة المستخدم** وفق المؤشرات التسعة: \`"A"\` أو \`"B"\` أو \`"tie"\`، مع \`reason\` قصير و\`confidence\` و\`perCriterion\` (اختياري).
 5. اكتب المقارنة في نفس ملف الـ JSON تحت مفتاح \`compare\` مع \`scores\` — **الملف واحد فيه الاتنين**. لو \`compare\` ناقص أو مش صالح الـ ingest هيرفض الطلب ده.`
     : `## المقارنة العمياء
 مش مطلوبة في الطلب ده (جولة أساس أو بدون نسخة محفوظة للمقارنة). **متضيفش** حقل \`compare\` في الـ JSON.`;
@@ -1937,8 +1940,8 @@ function renderSuperImageTask(seat, ctx) {
     BRIEF_PATH: pj(seatDir, 'brief.md'),
     RUBRIC_PATH: pj(seatDir, 'rubric.md'),
     OUTPUT_PATH: pj(seatDir, 'out', 'result.json'),
-    OWNS_LIST: ownList(ctx.config, CRITERIA_KEYS),
-    OWNS_KEYS: CRITERIA_KEYS.map((k) => `"${k}"`).join(', '),
+    OWNS_LIST: ownList(ctx.config, seat.owns),
+    OWNS_KEYS: seat.owns.map((k) => `"${k}"`).join(', '),
     SEAT_NOTES: seat.notes || '',
     COMPARE_SECTION: compareSection,
     COMPARE_FIELD: compareField,
@@ -4093,6 +4096,7 @@ function cmdDismiss(pos, flags) {
   requireState(state);
   const round = flags.round || state.keptRound;
   if (!round) fail('حدد --round.');
+  if (!validRoundId(round)) fail(`--round غير صالح: "${round}" (الأشكال المسموحة: 00، 00b، 01، 02r…).`);
   if (flags.gate) {
     if (!flags.reason) fail('dismiss --gate محتاج --reason موثّق.');
     const gate = readGate(roundDir(dir, round));
@@ -4123,6 +4127,7 @@ function cmdTarget(pos, flags) {
   requireState(state);
   const round = flags.round || (config.runType === 'review' ? '00' : state.keptRound);
   if (!round) fail('مفيش جولة محفوظة. شغّل noise الأول أو حدد --round.');
+  if (!validRoundId(round)) fail(`--round غير صالح: "${round}" (الأشكال المسموحة: 00، 00b، 01، 02r…).`);
   if (config.runType === 'climb' && (state.noise === null || state.noise === undefined) && flags.round !== '00') {
     // allow checking any round only when noise exists (noise = baseline done)
     fail('مفيش ضوضاء محسوبة — شغّل noise الأول.');
@@ -4349,8 +4354,8 @@ function cmdReset(pos, flags) {
   const dir = path.resolve(pos[1] || '');
   if (!pos[1]) fail('استخدم: council.mjs reset <councilDir> --yes');
   if (!exists(dir)) fail(`المجلد مش موجود: ${dir}`);
-  const looksCouncil = exists(pj(dir, 'state.json')) || exists(pj(dir, 'config.json'));
-  if (!looksCouncil) fail('المجلد ده مش مجلس (مفيش state.json ولا config.json) — مش هيتحذف.');
+  const looksCouncil = exists(pj(dir, 'state.json'));
+  if (!looksCouncil) fail('المجلد ده مش مجلس (مفيش state.json) — مش هيتحذف.');
   const stats = dirStats(dir);
   if (flags.yes !== true) fail(`إعادة التهيئة من الأول بتمسح المجلس كله (${stats.files} ملف — ${fmtBytes(stats.bytes)}) في ${dir}: الإعدادات والجولات والحكام والتقرير والصور. محتاج موافقة صريحة من المستخدم: استخدم reset <dir> --yes. اعرض عليه الحجم والمكان والعدد قبل ما يسأل.`);
   fs.rmSync(dir, { recursive: true, force: true });
@@ -5014,7 +5019,7 @@ function patternDecisionsFor(dir, round) {
 }
 function cmdPatterns(pos, flags) {
   const dir = path.resolve(pos[1] || '');
-  if (!pos[1]) fail('استخدم: council.mjs patterns <councilDir> [round] [--approve PG1,PG2 | --reject PG3] [--note "..."] [--add-local <file>] [--import-review <review.json>]');
+  if (!pos[1]) fail('استخدم: council.mjs patterns <councilDir> [round] [--approve PG1,PG2] [--reject PG3] [--note "..."] [--add-local <file>] [--import-review <review.json>]');
   const { config, state } = loadCouncil(dir);
   requireState(state);
   if (flags['add-local']) {
@@ -5267,8 +5272,8 @@ function buildReport(dir) {
   requireState(state);
   const seatList = isStandardQuick(config) ? [...quickSeatMeta(config), ...overallSeats(config)] : activeSeats(config);
   const seats = seatList.map((s) => ({ id: s.id, kind: s.kind, label: s.label, labelEn: s.labelEn || undefined, model: s.model, maker: s.maker, connector: s.connector, skills: s.skills, owns: s.owns, compare: s.compare }));
-  const candidates = (state.rounds || []).filter((r) => r.role === 'candidate' && r.decided);
-  const lastRound = state.keptRound || '00';
+  const candidates = (state.rounds || []).filter((r) => r.role === 'candidate' && r.decided && validRoundId(r.round));
+  const lastRound = validRoundId(state.keptRound) ? state.keptRound : '00';
   const keptRounds = ['00', ...candidates.filter((r) => r.kept).map((r) => r.round)].filter((r, i, a) => a.indexOf(r) === i);
   if (!keptRounds.includes(lastRound)) keptRounds.push(lastRound);
   const reportRounds = ['00', ...candidates.map((r) => r.round)].filter((r, i, a) => a.indexOf(r) === i);
@@ -5319,7 +5324,12 @@ function buildReport(dir) {
     const safeRead = (p) => { if (!exists(p)) return null; try { return readJsonLoose(p); } catch { return null; } };
     const coverage = safeRead(pj(rd, 'coverage.json'));
     const visualDiff = safeRead(pj(rd, 'visual-diff.json'));
-    const verify = safeRead(pj(rd, 'verify.json'));
+    const verifyRaw = safeRead(pj(rd, 'verify.json'));
+    // Verify tails can contain secrets from command output; keep them in verify.json only,
+    // never in the shareable report data.
+    const verify = verifyRaw && Array.isArray(verifyRaw.commands)
+      ? { ...verifyRaw, commands: verifyRaw.commands.map(({ stdoutTail, stderrTail, ...rest }) => ({ ...rest, ...(stdoutTail || stderrTail ? { outputOmitted: true } : {}) })) }
+      : verifyRaw;
     let patternProposals = null;
     {
       const ps = loadPatternState(dir, r);
@@ -5377,8 +5387,11 @@ function buildReport(dir) {
       if (!slotSeries.has(item.id)) slotSeries.set(item.id, []);
       const files = [];
       for (const f of item.files || []) {
-        if (!exists(pj(evDir, f))) continue;
-        copyFile(pj(evDir, f), pj(assetsRoundsDir, r, f));
+        if (typeof f !== 'string' || !f || f === '.' || f === '..' || f !== path.basename(f) || /[\\/\0]/.test(f)) continue;
+        const srcFile = path.resolve(evDir, f);
+        if (path.dirname(srcFile) !== path.resolve(evDir) || !exists(srcFile)) continue;
+        try { if (fs.lstatSync(srcFile).isSymbolicLink()) continue; } catch { continue; }
+        copyFile(srcFile, pj(assetsRoundsDir, r, f));
         copiedFiles++;
         files.push(`assets/rounds/${r}/${f}`);
       }
@@ -6020,23 +6033,30 @@ function cmdVerify(pos, flags) {
   const { config, state } = loadCouncil(dir);
   requireState(state);
   let cmds = [];
+  let cmdSource = '';
   if (flags.file) {
     const f = path.resolve(String(flags.file));
     if (!exists(f)) fail(`ملف التحقق مش موجود: ${f}`);
     const doc = readJsonLoose(f);
+    cmdSource = 'file';
     if (Array.isArray(doc)) cmds = doc;
     else if (Array.isArray(doc.commands)) cmds = doc.commands;
     else if (typeof doc.command === 'string') cmds = [doc.command];
   } else if (flags.commands) {
     const raw = String(flags.commands);
+    cmdSource = 'flags';
     if (raw.trim().startsWith('[')) {
       try { cmds = JSON.parse(raw); } catch { cmds = [raw]; }
     } else cmds = [raw];
   } else if (config.verify && Array.isArray(config.verify.commands) && config.verify.commands.length) {
+    if (flags['allow-config-verify'] !== true) {
+      fail('أوامر verify جاية من config.verify — التشغيل التلقائي محتاج flag صريح: --allow-config-verify (أو استخدم --commands "…" / --file verify.json). راجع الأوامر قبل السماح.');
+    }
+    cmdSource = 'config';
     cmds = config.verify.commands.slice();
   }
   cmds = (Array.isArray(cmds) ? cmds : []).map((x) => (typeof x === 'string' ? x.trim() : (x && typeof x.command === 'string' ? x.command.trim() : ''))).filter(Boolean);
-  if (!cmds.length) fail('مفيش أوامر تحقق — استخدم --file verify.json أو --commands "…" أو حط verify.commands في config.');
+  if (!cmds.length) fail('مفيش أوامر تحقق — استخدم --file verify.json أو --commands "…" أو حط verify.commands في config وشغّل بـ --allow-config-verify.');
   const cwd = flags.cwd ? path.resolve(String(flags.cwd)) : (config.project.root && exists(config.project.root) ? config.project.root : path.dirname(dir));
   if (!exists(cwd)) fail(`cwd مش موجود: ${cwd}`);
   const timeout = Number(flags.timeout) > 0 ? Number(flags.timeout) : 300000;
@@ -6053,7 +6073,7 @@ function cmdVerify(pos, flags) {
     });
   }
   const status = results.every((r) => r.ok) ? 'pass' : 'fail';
-  const doc = { schema: 'oumara-ui-rating/verify@1', round, ranAt: nowIso(), cwd, timeoutMs: timeout, status, commands: results };
+  const doc = { schema: 'oumara-ui-rating/verify@1', round, ranAt: nowIso(), cwd, timeoutMs: timeout, status, source: cmdSource, commands: results };
   const file = pj(roundDir(dir, round), 'verify.json');
   writeJson(file, doc);
   console.log(JSON.stringify({
@@ -6095,6 +6115,10 @@ function cmdWorktrees(pos, flags) {
     if (exists(wtPath)) fail(`المسار موجود بالفعل: ${wtPath}`);
     const branch = `oumara/${config.slug}/${label}`;
     const base = flags.from ? String(flags.from) : 'HEAD';
+    if (/^-/.test(base)) fail('--from لازم يكون اسم branch/commit، مش option.');
+    if (flags.round && !validRoundId(flags.round)) fail(`--round غير صالح: "${flags.round}".`);
+    const rev = gitRun(ctx.root, ['rev-parse', '--verify', '--quiet', `${base}^{commit}`]);
+    if (rev.status !== 0) fail(`--from ref مش موجود: "${base}".`);
     const r = gitRun(ctx.root, ['worktree', 'add', '-b', branch, wtPath, base]);
     if (r.status !== 0) fail(`git worktree add فشل:\n${(r.stderr || r.stdout || '').trim()}`);
     const entry = { label, branch, path: wtPath, base, status: 'active', createdAt: nowIso(), ...(flags.round ? { round: String(flags.round) } : {}) };
@@ -6108,24 +6132,34 @@ function cmdWorktrees(pos, flags) {
   }
   if (flags.merge) {
     const label = String(flags.merge).trim().toLowerCase();
+    if (!/^[a-z0-9][a-z0-9-_]{1,40}$/.test(label)) fail('اسم worktree غير صالح.');
     const entry = doc.entries.find((e) => e.label === label);
     if (!entry) fail(`مفيش worktree بالاسم "${label}".`);
     if (entry.status !== 'active') fail(`الـ worktree "${label}" حالته ${entry.status} — مش active.`);
+    if (entry.branch !== `oumara/${config.slug}/${label}`) fail('بيانات worktrees.json مش متوافقة مع الاسم (branch غير متوقع) — ارفضت العملية.');
     const r = gitRun(ctx.root, ['merge', '--no-ff', '-m', `oumara: integrate ${label} (${config.slug})`, entry.branch]);
     if (r.status !== 0) fail(`git merge فشل — حل التعارضات بنفسك أو ادمج يدويًا:\n${(r.stderr || r.stdout || '').trim()}`);
     entry.status = 'merged';
     entry.mergedAt = nowIso();
     writeWorktrees(dir, doc);
-    const cleanup = flags.cleanup ? gitRun(ctx.root, ['worktree', 'remove', '--force', entry.path]) : null;
+    const wtRoot = path.resolve(dir, 'worktrees');
+    const cleanup = flags.cleanup && entry.path && path.dirname(path.resolve(entry.path)) === wtRoot && path.basename(path.resolve(entry.path)) === label
+      ? gitRun(ctx.root, ['worktree', 'remove', '--force', '--', entry.path]) : null;
     console.log(JSON.stringify({ ok: true, merged: entry, ...(cleanup ? { cleanupStatus: cleanup.status } : {}) }, null, 2));
     return;
   }
   if (flags.discard) {
     if (flags.yes !== true) fail('discard محتاج --yes (بيشيل worktree الـ worker وbranch اللي أنشأه الأمر ده).');
     const label = String(flags.discard).trim().toLowerCase();
+    if (!/^[a-z0-9][a-z0-9-_]{1,40}$/.test(label)) fail('اسم worktree غير صالح.');
     const entry = doc.entries.find((e) => e.label === label);
     if (!entry) fail(`مفيش worktree بالاسم "${label}".`);
-    gitRun(ctx.root, ['worktree', 'remove', '--force', entry.path]);
+    const wtRoot = path.resolve(dir, 'worktrees');
+    const entryPath = path.resolve(String(entry.path || ''));
+    if (entry.branch !== `oumara/${config.slug}/${label}` || path.dirname(entryPath) !== wtRoot || path.basename(entryPath) !== label) {
+      fail('بيانات worktrees.json مش متوافقة مع الاسم (path/branch غير متوقع) — ارفضت العملية.');
+    }
+    gitRun(ctx.root, ['worktree', 'remove', '--force', '--', entryPath]);
     gitRun(ctx.root, ['branch', '-D', entry.branch]);
     entry.status = 'discarded';
     entry.discardedAt = nowIso();
@@ -6393,9 +6427,10 @@ function main() {
   behavior <dir> <round> --file <checks.json>        تسجيل Behavior pass
   fixbrief <dir> [round] [--role worker|overall-lead] [--criteria a,b,c] [--worker label] [--out file] [--no-commits]
                                                     توليد worker prompt كامل من الجولة المحقونة (ملاحظات/اقتراحات/أدلة/rubric/بوابة/قياسات/سجل/مهارات/تحقق + إصلاحات مكتبة الأنماط المعتمدة) — ابعته كنص الـ prompt للـ worker/الـ Overall Lead
-  patterns <dir> [round] [--approve PG1,PG2 | --reject PG3] [--note "…"] [--add-local <file>] [--import-review <review.json>]
+  patterns <dir> [round] [--approve PG1,PG2] [--reject PG3] [--note "…"] [--add-local <file>] [--import-review <review.json>]
                                                     تجميع patternGaps من الحكام كمقترحات مكتبة أنماط، وعرضها على المستخدم بجولات Grilling وتسجيل قراراته (المعتمد يدخل fixbrief الجولة الجاية)، إضافة أنماط محلية/override، واستيراد قرارات تقرير المراجعة
   dismiss <dir> --round R --seat S --criterion C --title "…" --reason "…"
+  dismiss <dir> --round R --gate <findingId> --reason "…"   استبعاد finding P0/P1 من بوابة الجودة بسبب موثّق (بديل عن إصلاحها)
   target <dir> [--round R]                           فحص تحقق الهدف والأرضية والـ blockers
   status <dir>                                       حالة المجلس + stage/next للاستكمال من مكان التوقف بالظبط
   reset <dir> --yes                                  مسح المجلس بالكامل للبدء من الأول (بعد موافقة المستخدم الصريحة فقط)

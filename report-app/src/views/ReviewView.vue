@@ -35,7 +35,7 @@ interface IssueEdit {
 }
 interface DecisionEdit {
   round: string
-  decision: "approve" | "reject"
+  decision?: "approve" | "reject"
   note?: string
 }
 interface StoredState {
@@ -171,9 +171,9 @@ function setDecision(round: string, p: PatternProposal, decision: "approve" | "r
 function onDecisionNote(round: string, p: PatternProposal, ev: Event) {
   const key = decisionKey(round, p.id)
   const value = (ev.target as HTMLTextAreaElement).value
+  // Typing a note alone must not approve a pending proposal.
   local.value.patternDecisions[key] = {
     round,
-    decision: effectiveDecision(round, p) === "reject" ? "reject" : "approve",
     note: value,
   }
 }
