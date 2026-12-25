@@ -1,5 +1,11 @@
 # oumara-ui-ux-rating changelog
 
+## 4.0.4 — 2026-12-25
+- **ثيم التقرير ضد إعادة تلوين المتصفح (Samsung Internet «Dark sites»):** `[data-theme]` بقى `color-scheme: only dark/light` و`theme.ts` بيكتب `only <theme>`؛ أضيفت ميتا `supported-color-schemes`/`nightmode=disable`/`darkreader-lock`؛ سكريبت في `index.html` يكتشف إعادة طلاء Samsung على canvas (مفتاح `oumara_report_forced_dark`) ويحط `data-forced-dark` على `<html>`؛ كتلة CSS للثيم الداكن المضبوط (ألوان ما قبل الطلاء محسوبة بمعادلات القياس) + `img { filter: brightness(1.43) }` + فلتر SVG `#oumara-primary` (`restoreMatrix` في `src/lib/forced-dark.ts`) لأزرار البرتقالي.
+- **تغطية اختبارات أمان ناقصة:** `selftest` بقى **46 checks** (كان 44): `verify` يرفض `config.verify.commands` من غير `--allow-config-verify` (ومفيش `verify.json` يتكتب)، التسجيل بيحتفظ بالـ `source` و`stdoutTail`، و`report-data` بيمسح `stdoutTail`/`stderrTail` ويحط `outputOmitted: true`؛ تقرير بيسيب ملفات manifest traversal/symlinked من غير نسخ؛ `init --force` يرفض مجلد فيه `config.json` فقط؛ `dismiss`/`target` يرفضوا `--round` غير صالح؛ worktrees يرفض `--from=-…` وround غير صالح وبيانات branch/path متلاعب بها.
+- **توثيق:** `report-app/README` (قسم الثيم)، `references/systems-v4.md` (تنقيح verify + validation worktrees)، `README`/`GLOSSARY` v4.0.4 + 46 checks.
+- **بيئة تعمل:** `oumara-ui-ux-rating` (و`oumara-choose` و`oumara-apk-rea-extract`) اتوصلوا junction في `C:\Users\DELL\.gemini\config\skills` بعد ما كانوا ناقصين هناك.
+
 ## 4.0.3 — 2026-12-25
 - **صحة المهارة (writing-skills):** `description` اتقص من 5,816 لـ 443 حرف (≤1024)؛ `SKILL.md` بقى router مختصر 19KB (≤20KB) بدل 109KB، والنسخة المطولة محفوظة في `references/playbook-details.md`؛ أضيف `references/craft-floor.md` (المرجع اللي كان ناقص) و`scripts/lint-skill.mjs` + فحص جديد في `selftest` (44 checks).
 - **إصلاحات:**

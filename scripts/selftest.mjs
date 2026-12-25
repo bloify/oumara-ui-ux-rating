@@ -1693,6 +1693,10 @@ function scenarioSystemsV4() {
   const wtCfg = pj(tmp, 'configs', 'wt-skill.json');
   write(wtCfg, quickConfig(gitProj, { slug: 'wt-skill', quickVariant: 'super', superQuickJudges: 1, superQuickSkills: ['ui-polish'] }));
   cli(['init', wtDir, '--config', wtCfg]);
+  const wtBadFrom = cli(['worktrees', wtDir, '--create', 'worker-x', '--from=-HEAD'], true);
+  assert(/--from/.test(wtBadFrom.err), 'worktrees --from must reject option-like refs: ' + wtBadFrom.err);
+  const wtBadRound = cli(['worktrees', wtDir, '--create', 'worker-x', '--round', '../01'], true);
+  assert(/--round/.test(wtBadRound.err), 'worktrees must reject invalid --round ids: ' + wtBadRound.err);
   const wtc = cli(['worktrees', wtDir, '--create', 'worker-a', '--round', '01']);
   assert(wtc.created && fs.existsSync(wtc.created.path) && wtc.created.branch === 'oumara/wt-skill/worker-a' && wtc.created.status === 'active', 'worktrees create makes isolated worktree + branch');
   fs.writeFileSync(pj(wtc.created.path, 'worker-note.txt'), 'hello from worker\n', 'utf8');
@@ -1700,7 +1704,17 @@ function scenarioSystemsV4() {
   assert(git(wtc.created.path, ['commit', '-qm', 'worker fix']).status === 0, 'commit inside worktree failed');
   const wtm = cli(['worktrees', wtDir, '--merge', 'worker-a']);
   assert(wtm.merged && wtm.merged.status === 'merged' && fs.existsSync(pj(gitProj, 'worker-note.txt')), 'worktrees merge integrates worker commit into main tree');
-  cli(['worktrees', wtDir, '--create', 'worker-b']);
+  const wtb = cli(['worktrees', wtDir, '--create', 'worker-b']);
+  const wtFile = pj(wtDir, 'worktrees.json');
+  const wtDoc = read(wtFile);
+  const wb = wtDoc.entries.find((e) => e.label === 'worker-b');
+  wb.branch = 'evil/branch'; write(wtFile, wtDoc);
+  const wtBadMerge = cli(['worktrees', wtDir, '--merge', 'worker-b'], true);
+  assert(/worktrees\.json/.test(wtBadMerge.err), 'worktrees merge must refuse tampered branch data: ' + wtBadMerge.err);
+  wb.branch = wtb.created.branch; wb.path = pj(tmp, 'outside-wt'); write(wtFile, wtDoc);
+  const wtBadDiscard = cli(['worktrees', wtDir, '--discard', 'worker-b', '--yes'], true);
+  assert(/worktrees\.json/.test(wtBadDiscard.err), 'worktrees discard must refuse tampered path data: ' + wtBadDiscard.err);
+  wb.path = wtb.created.path; write(wtFile, wtDoc);
   const wtd = cli(['worktrees', wtDir, '--discard', 'worker-b', '--yes']);
   assert(wtd.discarded && wtd.discarded.status === 'discarded', 'worktrees discard removes worktree + branch after --yes');
   const wtl = cli(['worktrees', wtDir]);
@@ -1778,7 +1792,89 @@ function scenarioSecurityHardening() {
     assert(/symlink/.test(linkPrep.err), 'prepare must reject symlinked evidence files: ' + linkPrep.err);
   }
 
+  // 6) init --force refuses config-only folders too
+  const plain2 = pj(tmp, 'plain-project-2');
+  fs.mkdirSync(plain2, { recursive: true });
+  fs.writeFileSync(pj(plain2, 'config.json'), '{"x":1}', 'utf8');
+  fs.writeFileSync(pj(plain2, 'keep.txt'), 'keep', 'utf8');
+  const forcePlain = cli(['init', plain2, '--config', scfg, '--force'], true);
+  assert(/config\.json/.test(forcePlain.err) && fs.existsSync(pj(plain2, 'keep.txt')), 'init --force must refuse config-only folders: ' + forcePlain.err);
+
+  // 7) verify config gate, report tail redaction, report copy containment, round-id validation
+  const proj2 = makeProject('sec2-shop');
+  const ev = makeEvidence('sec2-r00', [[10, 20, 30], [40, 50, 60]]);
+  const cfg2 = pj(tmp, 'configs', 'sec2.json');
+  write(cfg2, quickConfig(proj2, {
+    slug: 'sec2', quickVariant: 'super', superQuickJudges: 1, superQuickSkills: ['ui-polish'],
+    verify: { commands: ["node -e \"console.log('top-secret-' + 'value-' + 123)\""] },
+  }));
+  const dir2 = pj(tmp, 'councils', 'sec2');
+  cli(['init', dir2, '--config', cfg2]);
+  const prep2 = cli(['prepare', dir2, '00', '--evidence', ev]);
+  write(prep2.scoreTasks[0].output, superSkillResult('sq-skill-1', 8.0));
+  fillOverall(dir2, '00', 8.0);
+  cli(['ingest', dir2, '00']);
+
+  const noFlag = cli(['verify', dir2, '00'], true);
+  assert(/--allow-config-verify/.test(noFlag.err), 'verify must refuse config commands without --allow-config-verify: ' + noFlag.err);
+  const verifyFile = pj(dir2, 'rounds', 'round-00', 'verify.json');
+  assert(!fs.existsSync(verifyFile), 'refused verify must not write verify.json');
+  const vOk = cli(['verify', dir2, '00', '--allow-config-verify']);
+  assert(vOk.status === 'pass' && vOk.passed === 1, 'verify --allow-config-verify runs config commands');
+  const vDoc = read(verifyFile);
+  assert(vDoc.source === 'config' && /top-secret-value-123/.test(vDoc.commands[0].stdoutTail || ''), 'verify.json keeps source=config and command output tail');
+
+  // Tamper with evidence after prepare: report must skip traversal paths and symlinks while still copying real files.
+  const evDir = pj(dir2, 'rounds', 'round-00', 'evidence');
+  const manPath = pj(evDir, 'manifest.json');
+  const man = read(manPath);
+  const outside = pj(tmp, 'sec2-outside.png');
+  fs.writeFileSync(outside, makePng(64, 64, 9, 8, 7));
+  const files = ['../escape.png'];
+  if (canSymlink) {
+    try { fs.symlinkSync(outside, pj(evDir, 'link.png')); files.push('link.png'); } catch { /* no symlink privilege */ }
+  }
+  man.items.push({ id: 'escape', kind: 'screen', surface: 'home', viewport: 'mobile', theme: 'light', state: 'default', files });
+  write(manPath, man);
+  const rep2 = cli(['report', dir2, '--no-auto-open']);
+  const rd2 = read(pj(dir2, 'report', 'report-data.json'));
+  const r00 = rd2.rounds.find((r) => r.round === '00');
+  assert(r00 && r00.verify && r00.verify.source === 'config', 'report keeps the sanitized verify summary');
+  const vc = r00.verify.commands[0];
+  assert(vc.outputOmitted === true && !('stdoutTail' in vc) && !('stderrTail' in vc), 'report verify command must omit stdout/stderr tails');
+  const repText = fs.readFileSync(pj(dir2, 'report', 'report-data.json'), 'utf8') + fs.readFileSync(pj(dir2, 'report', 'report-data.js'), 'utf8');
+  assert(!repText.includes('top-secret-value-123'), 'report data must not leak verify output');
+  const copied0 = pj(dir2, 'report', 'assets', 'rounds', '00');
+  assert(!fs.existsSync(pj(copied0, 'escape.png')) && !fs.existsSync(pj(copied0, 'link.png')) && rep2.copiedFiles === 5, 'report must skip traversal/symlinked evidence files (copied ' + rep2.copiedFiles + ')');
+
+  const badDismiss = cli(['dismiss', dir2, '--round', '../x', '--gate', 'A1', '--reason', 'x'], true);
+  assert(/--round/.test(badDismiss.err), 'dismiss must reject invalid round ids: ' + badDismiss.err);
+  const badTarget = cli(['target', dir2, '--round', '../x'], true);
+  assert(/--round/.test(badTarget.err), 'target must reject invalid round ids: ' + badTarget.err);
+
   ok('security hardening: reset safety, PNG bounds, visual-diff containment, lock ownership/grace, evidence traversal/symlink');
+  ok('security hardening 2: config-only force guard, verify config gate + report tail redaction, report copy containment, round-id validation');
+}
+
+function scenarioReportThemeGuard() {
+  const appDir = pj(HERE, '..', 'report-app');
+  const html = fs.readFileSync(pj(appDir, 'index.html'), 'utf8');
+  for (const meta of ['supported-color-schemes', 'nightmode', 'darkreader-lock']) {
+    assert(new RegExp(`name="${meta}"`).test(html), `report-app/index.html needs the ${meta} meta`);
+  }
+  assert(/SamsungBrowser/.test(html) && /data-forced-dark/.test(html), 'report-app/index.html needs the Samsung forced-dark detector');
+  const css = fs.readFileSync(pj(appDir, 'src', 'style.css'), 'utf8');
+  assert(/color-scheme:\s*only dark/.test(css) && /color-scheme:\s*only light/.test(css), 'report themes must declare color-scheme: only dark/light');
+  assert(/:root\[data-forced-dark\]/.test(css) && /brightness\(1\.43\)/.test(css) && /#oumara-primary/.test(css), 'report-app style.css needs the tuned forced-dark theme + primary filter');
+  const themeTs = fs.readFileSync(pj(appDir, 'src', 'lib', 'theme.ts'), 'utf8');
+  assert(/only \$\{value\}/.test(themeTs), 'theme.ts must set color-scheme only <theme>');
+  const fd = fs.readFileSync(pj(appDir, 'src', 'lib', 'forced-dark.ts'), 'utf8');
+  assert(/restoreMatrix/.test(fd) && /PRIMARY_FILTER_MATRIX/.test(fd), 'forced-dark helper must exist');
+  const distHtml = fs.readFileSync(pj(appDir, 'dist', 'index.html'), 'utf8');
+  assert(/SamsungBrowser/.test(distHtml) && /name="darkreader-lock"/.test(distHtml), 'built report-app/dist/index.html must keep the forced-dark meta + detector');
+  const distCss = fs.readdirSync(pj(appDir, 'dist', 'app')).filter((f) => /\.(css|js)$/.test(f)).map((f) => fs.readFileSync(pj(appDir, 'dist', 'app', f), 'utf8')).join('\n');
+  assert(/data-forced-dark/.test(distCss) && /color-scheme:\s*(?:only\s+dark|dark\s+only)/.test(distCss), 'built report-app CSS must keep the tuned forced-dark theme');
+  ok('report theme guard: only color-scheme, Dark Reader/nightmode metas, Samsung forced-dark detector + tuned dark block + primary filter in built report');
 }
 
 // ---------- driver ----------
@@ -1791,6 +1887,7 @@ try {
   fs.writeFileSync(pj(fakeImp, 'scripts', 'VERSION'), '0.1.51\n', 'utf8');
   process.env.OUMARA_IMPECCABLE_ROOT = fakeImp;
   scenarioSkillLint();
+  scenarioReportThemeGuard();
   scenarioSecurityHardening();
   scenarioDualClimb();
   scenarioReviewAndEdge();

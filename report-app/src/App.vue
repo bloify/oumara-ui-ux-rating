@@ -16,6 +16,7 @@ import {
 import AppSidebar from "@/components/AppSidebar.vue"
 import { useI18n } from "@/lib/i18n"
 import { theme, toggleTheme } from "@/lib/theme"
+import { PRIMARY_FILTER_MATRIX } from "@/lib/forced-dark"
 import { report, formatDateTime } from "@/lib/report"
 import { compact, toggleCompact } from "@/lib/viewMode"
 
@@ -56,6 +57,11 @@ function skipToMain() {
 </script>
 
 <template>
+  <svg aria-hidden="true" focusable="false" width="0" height="0" style="position: absolute">
+    <filter id="oumara-primary" color-interpolation-filters="sRGB" x="0" y="0" width="1" height="1">
+      <feColorMatrix :values="PRIMARY_FILTER_MATRIX" />
+    </filter>
+  </svg>
   <a href="#main" class="skip-link no-print" @click.prevent="skipToMain">{{ t("skipToContent") }}</a>
   <TooltipProvider :delay-duration="200">
     <div v-if="!report" class="grid min-h-screen place-items-center p-6" dir="rtl">

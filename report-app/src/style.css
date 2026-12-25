@@ -104,7 +104,7 @@
   --warn-soft: rgba(226, 194, 112, 0.1);
   --warn-border: rgba(226, 194, 112, 0.3);
   --shadow-card: none;
-  color-scheme: dark;
+  color-scheme: only dark;
 
   /* UI SDK tokens mapped to the report palette */
   --ui-background: var(--background);
@@ -172,7 +172,7 @@
   --warn-soft: #fbf3db;
   --warn-border: #ecdfb8;
   --shadow-card: none;
-  color-scheme: light;
+  color-scheme: only light;
 
   /* UI SDK tokens mapped to the report palette */
   --ui-background: var(--background);
@@ -190,6 +190,53 @@
   --ui-font-sans: "Cairo Variable", "Segoe UI", Tahoma, "Noto Sans Arabic", Arial, sans-serif;
   --ui-font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --ui-radius: var(--radius);
+}
+
+/* ---------------------------------------------------------------------------
+   Samsung Internet's «Dark sites» ignores color-scheme and repaints the page.
+   index.html sets data-forced-dark when it detects that repaint. The values below
+   are measured pre-repaint colours chosen so the repaint lands on the report's
+   true-black dark theme (fill light ÷ 0.1212, text light (255 − L) ÷ 0.706;
+   reference: C:\Users\DELL\.agents\references\samsung-forced-dark\README.md).
+   The signal-orange buttons cannot be reached with colours, so an SVG filter
+   (#oumara-primary in App.vue) restores their two tones exactly.
+--------------------------------------------------------------------------- */
+:root[data-forced-dark] {
+  color-scheme: dark;
+  --background: #000000; /* #000000 */
+  --foreground: #f0f0f0; /* #f0f0f0 — near-white stays */
+  --card: #535353; /* #0a0a0a */
+  --card-foreground: #f0f0f0;
+  --popover: #6b6b6b; /* #0d0d0d */
+  --popover-foreground: #f0f0f0;
+  --primary: #ff8a3d; /* .bg-primary restored by #oumara-primary; .text-primary overridden below */
+  --primary-foreground: #1a0c02; /* restored to dark ink by #oumara-primary */
+  --secondary: #b6b6b6; /* #161616 */
+  --secondary-foreground: #323232; /* #dcdcdc */
+  --muted: #959595; /* #121212 */
+  --muted-foreground: #828282; /* #a3a3a3 */
+  --accent: #d7d7d7; /* #1a1a1a */
+  --accent-foreground: #f0f0f0;
+  --destructive: #ad5c59; /* #f2a19e */
+  --sidebar: #292929; /* #050505 */
+  --sidebar-foreground: #f0f0f0;
+  --sidebar-accent: #cecece; /* #191919 */
+  --sidebar-accent-foreground: #f0f0f0;
+  --surface-2: #7c7c7c; /* #0f0f0f */
+  --good: #266a3a; /* #8fd3a3 */
+  --bad: #ad5c59; /* #f2a19e */
+  --warn: #745402; /* #e2c270 */
+}
+:root[data-forced-dark] img {
+  /* Pictures come out at seven tenths of their light. */
+  filter: brightness(1.43);
+}
+:root[data-forced-dark] .bg-primary,
+:root[data-forced-dark] .bg-sidebar-primary {
+  filter: url("#oumara-primary");
+}
+:root[data-forced-dark] .text-primary {
+  color: #ec772a; /* #ff8a3d */
 }
 
 @layer base {

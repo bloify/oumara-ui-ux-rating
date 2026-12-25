@@ -1,4 +1,4 @@
-# GLOSSARY — مصطلحات OUMARA UI & UX Rating (Rubric 3.0 · v4.0.3)
+# GLOSSARY — مصطلحات OUMARA UI & UX Rating (Rubric 3.0 · v4.0.4)
 
 مصطلحات المجلس والمؤشرات ومكتبة الأنماط المستخدمة في `SKILL.md` والـ CLI والتقارير. المصطلح العربي هو الأساس، والإنجليزي بين قوسين عشان يطابق الـ JSON.
 
@@ -77,3 +77,9 @@
 - **`lint-skill`:** `scripts/lint-skill.mjs` — يتحقق من frontmatter (name/description ≤1024)، حجم SKILL.md ≤20KB، تزامن الإصدار، وجود المراجع، وتوثيق أوامر CLI.
 - **`workflowSkills` / `referenceSkills`:** حقول `doctor` لمهارات سير العمل (Superpowers) ومهارات المراجع (awesome-design-md/diagram-design) المتاحة.
 - **الحزم المدمجة:** `unslop`، `design-taste-frontend` (Taste 2.6)، `taste-copywriting`، `diagram-design`، `awesome-design-md` (134 brand DESIGN.md)، Superpowers workflow، وClaude-BugHunter (حزمة أمان منفصلة) — التوزيع في `references/skill-bench.md`.
+
+## إضافات v4.0.4
+- **Samsung Internet «Dark sites» / `forced-dark`:** وضع إجباري في متصفح Samsung Internet بيعيد طلاء الصفحات بألوانه وبيتجاهل `color-scheme` والميتا. الاكتشاف عبر canvas (صورة SVG بيضاء 2×2: لو رجعت < 240 يبقى إعادة الطلاء شغالة) بيحط `data-forced-dark` على `<html>` ويحفظ في `oumara_report_forced_dark`؛ والـ CSS بيستخدم ألوان مضبوطة مسبقًا تطلع بعد إعادة الطلاء مطابقة للثيم الداكن بتاع التقرير، مع فلتر SVG `restoreMatrix` للأزرار البرتقالية.
+- **`color-scheme: only dark/light`:** القيمة بـ `only` هي اللي بتمنع Chrome وأغلب المتصفحات من إعادة التلوين القسري؛ من غيرها `light dark` مش كفاية. معاها ميتا `supported-color-schemes` و`nightmode=disable` و`darkreader-lock`.
+- **`restoreMatrix(fill, ink)`:** مصفوفة ألوان SVG لاسترجاع عنصر ثنائي اللون (زر برتقالي بنص غامق) بعد إعادة طلاء Samsung؛ للأزرار الثابتة فقط مش للصور.
+- **verify redaction:** `verify.json` في المجلس بيحتفظ بـ `stdoutTail`/`stderrTail`، لكن `buildReport()` بيستبدلهم بـ `outputOmitted: true` في `report-data.json`/`report-data.js` القابلين للمشاركة.

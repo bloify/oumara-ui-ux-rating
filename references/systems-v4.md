@@ -84,8 +84,8 @@ node scripts/council.mjs worktrees <dir> --merge worker-a      # git merge --no-
 node scripts/council.mjs worktrees <dir> --discard worker-b --yes
 ```
 
-- `verify`: يقبل `--file verify.json` (`{commands:[…]}` أو array)، `--commands "…"` أو `["…","…"]`، أو `config.verify.commands` (يتطلب `--allow-config-verify`) (يتطلب flag صريح `--allow-config-verify`). بينفذ في `project.root` (أو `--cwd`)، timeout افتراضي 5 دقايق، بيسجل `verify.json` بـ `{ status:"pass|fail", cwd, commands:[{command, exitCode, ok, durationMs, stdoutTail, stderrTail}] }`. لو الملف موجود و`status === "fail"` → `target` يفشل بسبب `verify`.
-- `worktrees` محتاج المجلس جوه git repo؛ بيسجل `worktrees.json`؛ `--merge` بيعمل merge للـ branch في الفرع الحالي (لو تعارض بيرجع خطأ)، و`--discard` بيشيل الـ worktree والـ branch بعد `--yes`.
+- `verify`: يقبل `--file verify.json` (`{commands:[…]}` أو array)، `--commands "…"` أو `["…","…"]`، أو `config.verify.commands` (يتطلب flag صريح `--allow-config-verify`). بينفذ في `project.root` (أو `--cwd`)، timeout افتراضي 5 دقايق، بيسجل `verify.json` بـ `{ status:"pass|fail", source:"file|flags|config", cwd, commands:[{command, exitCode, ok, durationMs, stdoutTail, stderrTail}] }`. ملاحظة: `stdoutTail`/`stderrTail` بيفضلوا في `verify.json` جوه المجلس بس — `report` بيستبدلهم بـ `outputOmitted: true` في `report-data.json`/`report-data.js` القابلين للمشاركة. لو الملف موجود و`status === "fail"` → `target` يفشل بسبب `verify`.
+- `worktrees` محتاج المجلس جوه git repo؛ بيسجل `worktrees.json`؛ `--from` لازم ref مش option (مش بيبدأ بـ `-`) و`--round` لازم validRoundId؛ `--merge` بيتحقق من branch/path المخزنين وبيعمل merge للـ branch في الفرع الحالي (لو تعارض بيرجع خطأ)، و`--discard` بيتحقق منهم وبعدها بيشيل الـ worktree والـ branch بعد `--yes`.
 - `fixbrief` بيضيف قائمة الـ worktrees النشطة وأوامر `config.verify.commands` (يتطلب `--allow-config-verify`) وقسم Issue IDs للبرومت.
 
 ## 7) الأنماط المحلية والمراجعة — `patterns --add-local` / `--import-review`

@@ -4,10 +4,54 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="color-scheme" content="dark light" />
+    <meta name="supported-color-schemes" content="light dark" />
+    <meta name="nightmode" content="disable" />
+    <meta name="darkreader-lock" content="true" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <title>OUMARA — UI &amp; UX Rating Report</title>
+    <script>
+      // Samsung Internet's «Dark sites» ignores color-scheme and repaints the page.
+      // Draw a white SVG on a canvas: when it comes back grey, repaint is on. Mark <html> so
+      // style.css can switch to pre-tuned dark-theme colours. Only in Samsung Internet.
+      (function () {
+        var d = document.documentElement,
+          k = "oumara_report_forced_dark",
+          a = "data-forced-dark"
+        if (!/SamsungBrowser/.test(navigator.userAgent)) return
+        function set(on) {
+          on ? d.setAttribute(a, "") : d.removeAttribute(a)
+        }
+        try {
+          localStorage.getItem(k) && set(true)
+        } catch (e) {}
+        function look() {
+          var i = new Image()
+          i.onload = function () {
+            try {
+              var c = document.createElement("canvas")
+              c.width = c.height = 2
+              var x = c.getContext("2d")
+              x.drawImage(i, 0, 0)
+              var on = x.getImageData(0, 0, 1, 1).data[0] < 240
+              set(on)
+              on ? localStorage.setItem(k, "1") : localStorage.removeItem(k)
+            } catch (e) {}
+          }
+          i.src =
+            "data:image/svg+xml," +
+            encodeURIComponent(
+              '<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2"><rect width="2" height="2" fill="#fff"/></svg>',
+            )
+        }
+        look()
+        addEventListener("pageshow", look)
+        setInterval(function () {
+          document.hidden || look()
+        }, 1500)
+      })()
+    </script>
     <script src="./report-data.js"></script>
-    <script defer src="./app/index-BV0vOJ5u.js"></script>
+    <script defer src="./app/index-Cudi3KA-.js"></script>
   </head>
   <body>
     <div id="app"></div>

@@ -53,3 +53,10 @@ window.__OUMARA_REPORT__ = { /* buildReport() data from scripts/council.mjs */ }
 - **كلام الحكام وملاحظاتهم بيفضل بلغته الأصلية** (`dir="auto"`)، مش بيُترجم.
 - `setLocale` بيحدّث `<html lang dir>` ويحفظ في `localStorage` (`oumara-report-lang`)؛ والثيم في `oumara-report-theme`.
 - الحركة شغالة دايمًا حسب تفضيل المالك (مفيش تعطيل لـ `prefers-reduced-motion`).
+
+## الثيم وإعادة التلوين (forced-dark)
+
+- كل ثيم بيعرّف `color-scheme: only dark` أو `only light` في `src/style.css` و`theme.ts` بيكتب القيمة على `<html>` — `only` بتمنع Chrome/WebView/forced dark من إعادة تلوين الثيم.
+- `index.html` فيه ميتا `color-scheme` و`supported-color-schemes` و`nightmode=disable` و`darkreader-lock`، وسكريبت صغير (قبل `report-data.js`) يشتغل في Samsung Internet بس: بيرسم SVG أبيض على canvas ويقرأ البكسل؛ لو رجع رمادي (< 240) يبقى «Dark sites» شغال فيحط `data-forced-dark` على `<html>` ويحفظ في `localStorage` (`oumara_report_forced_dark`) ويفحص كل 1.5 ثانية + `pageshow`.
+- كتلة `:root[data-forced-dark]` في `src/style.css` فيها ألوان مضبوطة مسبقًا محسوبة بمعادلات القياس (fill light ÷ 0.1212، text light (255 − L) ÷ 0.706) تطلع بعد إعادة الطلاء مطابقة للثيم الداكن الحقيقي، مع `img { filter: brightness(1.43) }` وفلتر SVG `#oumara-primary` (`restoreMatrix` في `src/lib/forced-dark.ts`) لاسترجاع أزرار البرتقالي.
+- المرجع الكامل والقياسات: `C:\Users\DELL\.agents\references\samsung-forced-dark\README.md`.

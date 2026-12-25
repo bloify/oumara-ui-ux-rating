@@ -20,7 +20,8 @@ watch(
       document.documentElement.dataset.theme = value
       document.documentElement.classList.toggle("dark", value === "dark")
       document.documentElement.classList.toggle("light", value === "light")
-      document.documentElement.style.colorScheme = value
+      // `only` stops Chrome/in-app forced dark from repainting our own theme.
+      document.documentElement.style.colorScheme = `only ${value}`
     }
     try {
       localStorage.setItem(STORAGE_KEY, value)

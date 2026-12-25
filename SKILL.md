@@ -8,7 +8,7 @@ description: >-
   an existing .oumara/ui-rating council or setting up blind screenshot/skill judging
   rounds with Rubric 3.0 and Impeccable.
 metadata:
-  version: 4.0.3
+  version: 4.0.4
 ---
 
 # OUMARA — UI & UX Rating
