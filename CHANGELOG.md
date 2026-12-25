@@ -1,5 +1,12 @@
 # oumara-ui-ux-rating changelog
 
+## 4.0.2 — 2026-12-25
+- **دمج حزم المهارات المثبتة في بنك الكراسي والتوجيه والمراجع:**
+  - `scripts/council.mjs`: إضافة `unslop`، `taste-copywriting`، `diagram-design`، `awesome-design-md` إلى `BENCH_SKILLS`؛ `WORKFLOW_SKILLS` (Superpowers 7.1.0) وطباعة `workflowSkills`/`workflowMissing` في `doctor` + `referenceSkills` تشمل `awesome-design-md`/`diagram-design`؛ تحديث `seatRecommended` (unslop لـ Craft، taste-copywriting لـ Arabic) و`FIX_SKILL_ROUTE` (unslop + awesome-design-md للمؤشرات البصرية، taste-copywriting + unslop لـ copy_rtl).
+  - `references/skill-bench.md`: كراسي افتراضية وإرفاق حسب السطح + بنك مهارات (unslop، taste-copywriting، diagram-design، awesome-design-md) + قسم Superpowers workflow للـ orchestrator/workers.
+  - `references/fix-routing.md`, `references/reference-sources.md`, `references/impeccable-gate.md`: مسارات الإصلاح والمراجع وواجبات الـ workers (unslop/Taste 2.6/taste-copywriting/diagram-design/awesome-design-md + systematic-debugging/verification-before-completion).
+  - `assets/config.example.json` و`SKILL.md`: تحديث قوائم المهارات وقسم «حزم المهارات المدمجة»؛ Claude-BugHunter موثّق كحزمة أمان منفصلة مش مؤشر تقييم.
+
 ## 4.0.1 — 2026-12-22
 - **مراجعة RTL في كل العناصر — إلزامية على مؤشر `copy_rtl`:**
   - مرجع جديد `references/rtl-audit.md`: قائمة فحص 12 مجموعة عناصر (الهيكل/السايدبار/الهيدر، التنقل والـ tabs، الأزرار والأيقونات الاتجاهية، الفورمز بكل أنواعها، الجداول والقوائم، الطبقات وتموضعها، الشارتات، العناصر التفاعلية والكيبورد، المحتوى المختلط bidi، الكود وlogical CSS، الحالات والمقاسات والثيمات، الوصولية المرتبطة بالاتجاه) + شكل الدليل المطلوب وخطوات الـ workers.

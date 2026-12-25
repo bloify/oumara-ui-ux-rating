@@ -52,8 +52,16 @@ const BENCH_SKILLS = [
   'mobile-native', 'web-design-guidelines', 'allyward', 'allyward-browser-audit', 'break-ui', 'dualkit-gulf-formats', 'dualkit-convert',
   'ui-ux-form', 'ui-ux-dialog', 'ui-ux-table', 'ui-ux-tabs', 'ui-ux-chart', 'ui-ux-date',
   'design-taste-frontend', 'minimalist-ui', 'design-system', 'page-craft', 'dashboard-pro', 'asset-check',
+  'unslop', 'taste-copywriting', 'diagram-design', 'awesome-design-md',
   'playwright', 'playwright-cli', 'playwright-best-practices', 'webapp-testing',
   'android-emulator', 'ios-simulator', 'agent-device', 'eas-simulator', 'verify-build',
+];
+// Workflow skills (obra/superpowers v7.1.0) — for the orchestrator and fix workers, not judge seats.
+const WORKFLOW_SKILLS = [
+  'using-superpowers', 'brainstorming', 'writing-plans', 'executing-plans', 'subagent-driven-development',
+  'dispatching-parallel-agents', 'using-git-worktrees', 'test-driven-development', 'systematic-debugging',
+  'requesting-code-review', 'receiving-code-review', 'verification-before-completion',
+  'finishing-a-development-branch', 'writing-skills', 'diagnosing-superpowers',
 ];
 
 const VIEWPORT_AR = { mobile: 'موبايل', tablet: 'تابلت', web: 'ويب', desktop: 'ديسكتوب' };
@@ -4374,9 +4382,9 @@ function cmdDoctor(pos, flags) {
     .filter((f) => !exists(pj(ASSETS_DIR, f)));
   const reportDistOk = exists(pj(SKILL_DIR, 'report-app', 'dist', 'index.html'));
   const seatRecommended = {
-    craft: ['ui-polish', 'design-tokens', 'ui-ux-pro-max', 'impeccable'],
+    craft: ['ui-polish', 'design-tokens', 'ui-ux-pro-max', 'unslop', 'impeccable'],
     behavior: ['ux-check', 'ui-ux-active', 'ui-ux-passive', 'motion', 'review-animations'],
-    arabic: ['arabic-ui', 'rtl-ui', 'dualkit-rtl-layout', 'dualkit-type-pairing', 'ux-writing', 'dualkit-bilingual-copy'],
+    arabic: ['arabic-ui', 'rtl-ui', 'dualkit-rtl-layout', 'dualkit-type-pairing', 'ux-writing', 'dualkit-bilingual-copy', 'taste-copywriting'],
     access: ['mobile-native', 'web-design-guidelines', 'allyward', 'break-ui', 'ui-ux-pro-max'],
   };
   const suggested = {}, suggestedMissing = {};
@@ -4384,7 +4392,9 @@ function cmdDoctor(pos, flags) {
     suggested[seat] = list.filter((s) => installed[s]);
     suggestedMissing[seat] = list.filter((s) => !installed[s]);
   }
-  const referenceSkills = ['oumara-visual-references', 'find-skills', 'icons8', 'ouch', 'asset-check'].filter((s) => installed[s]);
+  const referenceSkills = ['oumara-visual-references', 'awesome-design-md', 'diagram-design', 'find-skills', 'icons8', 'ouch', 'asset-check'].filter((s) => installed[s]);
+  const workflowAvailable = WORKFLOW_SKILLS.filter((s) => installed[s]);
+  const workflowMissing = WORKFLOW_SKILLS.filter((s) => !installed[s]);
   const imp = findImpeccable();
   const out = {
     node: process.version, nodeOk: Number(process.versions.node.split('.')[0]) >= 18,
@@ -4401,6 +4411,8 @@ function cmdDoctor(pos, flags) {
     suggestedSeats: suggested,
     suggestedSeatsMissing: suggestedMissing,
     referenceSkills,
+    workflowSkills: workflowAvailable,
+    workflowMissing,
     installHint: 'ممنوع تثبيت أي حاجة من غير موافقة صريحة. impeccable إجبارية لأي مجلس فيه لجنة مهارات (الحد الأدنى ' + IMPECCABLE_MIN_VERSION + '). لو المستخدم وافق: استخدم find-skills أو الأمر الرسمي npx impeccable install/update، وبعدها أعد doctor. لو رفض، كمّل بلجنة صور فقط أو استخدم مهارة متاحة بديلة.',
   };
   console.log(JSON.stringify(out, null, 2));
@@ -4414,13 +4426,13 @@ function cmdDoctor(pos, flags) {
 // ---------------------------------------------------------------------------
 const FIX_SKILL_ROUTE = {
   overall_look: ['impeccable'],
-  layout: ['ui-polish', 'design-tokens', 'ui-ux-pro-max', 'no-ui-slop', 'impeccable'],
-  typography: ['ui-polish', 'ui-ux-pro-max', 'dualkit-type-pairing', 'no-ui-slop', 'impeccable'],
-  color_theme: ['ui-polish', 'design-tokens', 'ui-ux-pro-max', 'no-ui-slop', 'impeccable'],
-  consistency: ['ui-polish', 'design-tokens', 'ui-ux-pro-max', 'no-ui-slop', 'impeccable'],
+  layout: ['ui-polish', 'design-tokens', 'ui-ux-pro-max', 'unslop', 'awesome-design-md', 'no-ui-slop', 'impeccable'],
+  typography: ['ui-polish', 'ui-ux-pro-max', 'dualkit-type-pairing', 'unslop', 'awesome-design-md', 'no-ui-slop', 'impeccable'],
+  color_theme: ['ui-polish', 'design-tokens', 'ui-ux-pro-max', 'unslop', 'awesome-design-md', 'no-ui-slop', 'impeccable'],
+  consistency: ['ui-polish', 'design-tokens', 'ui-ux-pro-max', 'unslop', 'awesome-design-md', 'no-ui-slop', 'impeccable'],
   behavior: ['ux-check', 'ui-ux-active', 'ui-ux-passive', 'motion', 'break-ui', 'impeccable'],
   affordance: ['ux-check', 'ui-ux-active', 'impeccable'],
-  copy_rtl: ['arabic-ui', 'rtl-ui', 'ux-writing', 'dualkit-rtl-layout', 'dualkit-bilingual-copy', 'dualkit-type-pairing', 'impeccable'],
+  copy_rtl: ['arabic-ui', 'rtl-ui', 'ux-writing', 'taste-copywriting', 'unslop', 'dualkit-rtl-layout', 'dualkit-bilingual-copy', 'dualkit-type-pairing', 'impeccable'],
   a11y: ['allyward', 'allyward-browser-audit', 'web-design-guidelines', 'mobile-native', 'impeccable'],
   responsive: ['mobile-native', 'break-ui', 'impeccable'],
 };

@@ -22,6 +22,7 @@
 | **Mobbin** (MCP: `search_screens` / `search_flows`) | مكتبة شاشات وفلوّات حقيقية من تطبيقات منشورة | ابحث بنوع الشاشة/الفلو بالإنجليزي، `output_destination: "doc"` وانت بتستكشف (و`code` لو النتيجة هتغذّي تنفيذ)، اذكر الـ `mobbin_url` لكل شاشة | اشتراك مدفوع؛ روابط الصور تنتهي بعد 30 يوم؛ ممنوع توزيع الصور نفسها |
 | **`oumara-visual-references`** (skill + scripts) | Lazyweb، App Store screenshots، لقطات مواقع حية، Wayback، Awwwards، Serper، معرض HTML مرقّم | `doctor.mjs` بتاعها الأول، ثم جمع 3–6 مراجع | نفس قواعدها: ممنوع تفعيل MCP/مفتاح من غير المستخدم |
 | **`design-inspiration` / `awwwards` MCP** | مواقع ومراجع تصميم | `search_sites` / استكشاف لقطات | Awwwards مناسب للمواقع التسويقية أكتر من تطبيقات الأدمن |
+| **`awesome-design-md`** (skill + local library) | **134 brand DESIGN.md** (Stitch format) + `preview.html`/`preview-dark.html` لكل براند | اقرأ فهرس `.agents/references/awesome-design-md/README.md`، اختار 1–3 براندات قريبة لنوع المنتج، اقرأ `DESIGN.md` كامل واستخرج التوكنز/القواعد/الـ responsive/الـ do & don't وسجّل الـ takeaways في `reference-brief.md` | MIT للمجموعة (التوكنز عامة من CSS)؛ **ممنوع نسخ اللوجو/الأصول/الهوية**؛ للـ worker/الإصلاح فقط — مش داخل حزم الحكام |
 | **`browse` / `browser`** (متصفح المستخدم) | Pinterest / Dribbble / Behance والمواقع اللي محتاجة تسجيل دخول | افتح تاب، ابحث، لقط اللي يلزم | المستخدم هو اللي يسجّل الدخول؛ ممنوع كتابة باسوردات أو حل CAPTCHA؛ اقفل التابات اللي فتحتها |
 | **`icons8` / `ouch` / `asset-check`** | أصول وأيقونات جاهزة | لتحسين الإصلاحات (مش مراجع أنماط) | حسب الخطط المتاحة |
 

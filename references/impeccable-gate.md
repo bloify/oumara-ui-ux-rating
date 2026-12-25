@@ -137,7 +137,8 @@ node "<skill-dir>/scripts/council.mjs" gate <dir> <round> --file gate.json --cri
 
 ## 5) مرحلة التنفيذ (workers) — إلزامي
 
-- قبل أي تعديل UI: حمّل/اقرأ `impeccable` و`references/craft-floor.md` (وباقي المرجع المناسب لنوع الإصلاح: `layout`, `typeset`, `colorize`, `clarify`, `harden`, `adapt`, `animate`, `polish`, `onboard`, `extract`, `document`…).
+- قبل أي تعديل UI: حمّل/اقرأ `impeccable` و`references/craft-floor.md` (وباقي المرجع المناسب لنوع الإصلاح: `layout`, `typeset`, `colorize`, `clarify`, `harden`, `adapt`, `animate`, `polish`, `onboard`, `extract`, `document`…). **حسب المؤشر/السطح** استخدم كمان: `unslop` (علامات الـ slop + `references/rtl.md` للعربي)، `taste-copywriting` (النصوص)، `awesome-design-md` (توكنز ومراجع براندات حقيقية للاستلهام)، `diagram-design` (الرسومات/المخططات كـ HTML+SVG مع helper scripts) — شوف `references/fix-routing.md`.
+- **مهارات تنظيم الشغل (Superpowers):** `systematic-debugging` قبل أي باتش لسبب مش معروف، `test-driven-development` لأي منطق، `verification-before-completion` قبل التسليم (شغّل build/tests/فوحصان حقيقية)، و`requesting-code-review`/`receiving-code-review` لمراجعة مستقلة قبل الدمج.
 - شغّل `detect` قبل التعديل، وبعد الإصلاح شغّله على الملفات المعدّلة وسجّل قبل/بعد + الـ commands المستخدمة + أي findings اتقفلت/اتبقّت في ملخص الـ worker.
 - التزم بـ `protected`/`overrides`؛ متكتبش `PRODUCT.md`/`DESIGN.md` ولا تثبّت hooks من غير موافقة المستخدم؛ ممنوع تخترع قياسات.
 - أي finding P0/P1 في البوابة لازم يكون ليها إصلاح في جولة المرشحة أو سبب موثّق للاستبعاد.

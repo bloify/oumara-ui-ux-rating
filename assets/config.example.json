@@ -79,7 +79,7 @@
       "kind": "skill",
       "label": "Craft & System",
       "connector": "subagent",
-      "skills": ["ui-polish", "design-tokens", "ui-ux-pro-max"],
+      "skills": ["ui-polish", "design-tokens", "ui-ux-pro-max", "unslop"],
       "owns": ["layout", "typography", "color_theme", "consistency"]
     },
     {
@@ -95,7 +95,7 @@
       "kind": "skill",
       "label": "Arabic, RTL & Copy",
       "connector": "subagent",
-      "skills": ["arabic-ui", "rtl-ui", "dualkit-rtl-layout", "dualkit-type-pairing", "ux-writing"],
+      "skills": ["arabic-ui", "rtl-ui", "dualkit-rtl-layout", "dualkit-type-pairing", "ux-writing", "taste-copywriting"],
       "owns": ["copy_rtl"],
       "notes": "راجع RTL في كل العناصر مش النصوص بس (هيكل/تنقل/فورمز/جداول/طبقات/شارتات/سلايدر/أيقونات اتجاهية/bidi) — references/rtl-audit.md"
     },

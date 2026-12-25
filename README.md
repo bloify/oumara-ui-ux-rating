@@ -2,11 +2,13 @@
 
 # OUMARA: UI & UX Rating
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-ff7a1a.svg)](LICENSE) [![Version 4.0.1](https://img.shields.io/badge/Version-4.0.1-ff7a1a.svg)](CHANGELOG.md) [![Node 18+](https://img.shields.io/badge/Node-18%2B-34d399.svg)](https://nodejs.org) [![Agent Skill](https://img.shields.io/badge/Agent-Skill-ff7a1a.svg)](#install) [![Arabic First](https://img.shields.io/badge/Arabic-RTL-0ea5e9.svg)](#arabic)
+[![License: MIT](https://img.shields.io/badge/License-MIT-ff7a1a.svg)](LICENSE) [![Version 4.0.2](https://img.shields.io/badge/Version-4.0.2-ff7a1a.svg)](CHANGELOG.md) [![Node 18+](https://img.shields.io/badge/Node-18%2B-34d399.svg)](https://nodejs.org) [![Agent Skill](https://img.shields.io/badge/Agent-Skill-ff7a1a.svg)](#install) [![Arabic First](https://img.shields.io/badge/Arabic-RTL-0ea5e9.svg)](#arabic)
 
 مهارة للـ AI coding agents (زي Claude Code وOpenCode وCodex وأي agent بيقرأ `SKILL.md`) بتقيّم واجهة منتجك وتحسّنها **بجولات عمياء موثوقة**: لجنة حكام جداد ومستقلين كل جولة بيقيّموا الصور والكود، والإيجنت بيصلّح اللي لقوه، والتغيير ما بيتقبلش غير لو الأغلبية فضّلته ومفيش حاجة رجعت لورا أكتر من هامش الضوضاء. في الآخر بتاخد **تقرير تفاعلي ثنائي اللغة (عربي RTL افتراضي + إنجليزي LTR)** بثيم داكن/فاتح، فيه قبل / في النص / بعد، والدرجات، وملاحظات كل حاكم.
 
-**الإصدار الحالي 4.0.1 (Rubric 3.0 + Council OS):**
+**الإصدار الحالي 4.0.2 (Rubric 3.0 + Council OS):**
+
+- **4.0.2 — حزم مهارات مدمجة (2026-12-25):** `unslop`، Taste Skill 2.6 (`design-taste-frontend` + `taste-copywriting`)، `diagram-design` 2.6.283، `awesome-design-md` (134 brand DESIGN.md)، Superpowers 7.1.0 workflow، وClaude-BugHunter 2.1.1 كحزمة أمان منفصلة (مش مؤشر تقييم) — موزّعة على `references/skill-bench.md` و`fix-routing.md` و`reference-sources.md` و`impeccable-gate.md`، و`doctor` بيبلّغ بالمتاح منها في `referenceSkills`/`workflowSkills`.
 
 - **4.0.1 — RTL في كل العناصر:** مؤشر `copy_rtl` بقى إلزامي عليه فحص اتجاه **كل عنصر** واجهة (الهيكل، التنقل، الفورمز، الجداول، الطبقات، الشارتات، السلايدر والكيبورد، الأيقونات الاتجاهية، bidi، logical CSS، الحالات والمقاسات) مش النصوص بس — القائمة الكاملة في [`references/rtl-audit.md`](references/rtl-audit.md) ومدمجة في [`references/rubric.md`](references/rubric.md) §8 وقوالب الحكام.
 
@@ -569,10 +571,10 @@ node scripts/council.mjs ingest .oumara/ui-rating/checkout 00
 
 | الكرسي | مهارات مقترحة | المؤشرات اللي يملكها |
 |---|---|---|
-| Craft & System | `ui-polish`, `design-tokens`, `ui-ux-pro-max`, `impeccable` | layout (مدموج hierarchy+layout)، typography, color_theme, consistency |
+| Craft & System | `ui-polish`, `design-tokens`, `ui-ux-pro-max`, `unslop`, `awesome-design-md`, `impeccable` | layout (مدموج hierarchy+layout)، typography, color_theme, consistency |
 | Overall Look (كرسي/حكام منفصل) | `impeccable` فقط | `overall_look` (وزن ×2) — بعد الحكام العاديين |
 | Behavior & States | `ux-check`, `ui-ux-active`, `ui-ux-passive`, `motion` | behavior, affordance |
-| Arabic, RTL & Copy | `arabic-ui`, `rtl-ui`, `dualkit-rtl-layout`, `ux-writing` | copy_rtl (وجزء من typography) — **RTL في كل العناصر مش النصوص بس** |
+| Arabic, RTL & Copy | `arabic-ui`, `rtl-ui`, `dualkit-rtl-layout`, `ux-writing`, `taste-copywriting` | copy_rtl (وجزء من typography) — **RTL في كل العناصر مش النصوص بس** |
 | Access, Responsive & Robustness | `mobile-native`, `web-design-guidelines`, `allyward`, `break-ui` | a11y, responsive (وجزء من behavior) |
 
 الـ `doctor` بيقول لك أنهي مهارات من دول متثبتة عندك، وتقدر تبدّل المرشحين أو تضيف كراسي حسب الأسطح (جدول، فورم، حوار، شارت…). التفاصيل في [`references/skill-bench.md`](references/skill-bench.md).
@@ -684,7 +686,7 @@ node scripts/selftest.mjs
 7. ابعت PR واشرح فيه إيه اللي اتغير وليه
 
 ```text
-SKILL.md                 الخطوات اللي الإيجنت بيمشي عليها (version 4.0.1)
+SKILL.md                 الخطوات اللي الإيجنت بيمشي عليها (version 4.0.2)
 CHANGELOG.md             سجل الإصدارات (3.0 Rubric، 3.1 migrate + UI SDK، 3.2 مكتبة 518 نمطًا، 4.0 Council OS)
 GLOSSARY.md              مصطلحات المجلس والـ Rubric 3.0 ومكتبة الأنماط وأنظمة v4.0
 references/              rubric (3.0)، ui-pattern-library.json/.md + ui-patterns-top.md (مكتبة 518 نمطًا في 31 تصنيفًا

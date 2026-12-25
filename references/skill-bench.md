@@ -17,16 +17,16 @@
    - **لجنة صور فقط.**
    - **ممنوع** تأليف أمر تثبيت لمهارة مش عارف مصدرها، أو تشغيل `npx skills add` من غير موافقة، أو تفعيل MCP/حساب/مفتاح بنفسك. التثبيت لازم يحصل **قبل `init`** (الكراسي والمهارات مجمّدة بعد كده؛ أي تغيير بعد البدء = baseline مزدوج جديد).
 
-> `doctor` بيجمع المهارات المثبتة من المسارات الخمسة دي (`~/.claude/skills`, `~/.agents/skills`, `~/.codex/skills`, `~/.opencode/skills`, `~/.config/opencode/skills`) ويطبع في الـ JSON: `benchAvailable` (الموجود من بنك الكراسي)، `benchMissing`، `suggestedSeats` (المتاح لكل كرسي)، `suggestedSeatsMissing` (الناقص لكل كرسي)، `referenceSkills` (مهارات المراجع المتاحة زي `oumara-visual-references`)، و`installHint`. استخدم الناتج زي ما هو قبل ما تعرض الكراسي على المستخدم — متخمّنش وجود مهارة مش في القائمة.
+> `doctor` بيجمع المهارات المثبتة من المسارات الخمسة دي (`~/.claude/skills`, `~/.agents/skills`, `~/.codex/skills`, `~/.opencode/skills`, `~/.config/opencode/skills`) ويطبع في الـ JSON: `benchAvailable` (الموجود من بنك الكراسي)، `benchMissing`، `suggestedSeats` (المتاح لكل كرسي)، `suggestedSeatsMissing` (الناقص لكل كرسي)، `referenceSkills` (مهارات المراجع المتاحة زي `oumara-visual-references` و`awesome-design-md` و`diagram-design`)، `workflowSkills`/`workflowMissing` (مهارات سوبر باورز المتاحة للـ orchestrator والـ workers مش للحكام)، و`installHint`. استخدم الناتج زي ما هو قبل ما تعرض الكراسي على المستخدم — متخمّنش وجود مهارة مش في القائمة.
 
 ## 2) الكراسي الافتراضية (4 كراسي)
 
 | الكرسي (id مقترح) | المهارات (المتاح منها) | المؤشرات اللي يملكها |
 |---|---|---|
-| **Craft & System** (`skill-craft`) | `ui-polish`, `design-tokens`, `ui-ux-pro-max`, `no-ui-slop` (+ `impeccable` الإلزامية لكل الكراسي) | `layout` (مدموج hierarchy+layout)، `typography`, `color_theme`, `consistency` |
+| **Craft & System** (`skill-craft`) | `ui-polish`, `design-tokens`, `ui-ux-pro-max`, `unslop`, `awesome-design-md`, `no-ui-slop` (+ `impeccable` الإلزامية لكل الكراسي) | `layout` (مدموج hierarchy+layout)، `typography`, `color_theme`, `consistency` |
 | **Overall Look** (`ov-1..N` — مش من `seats`) | `impeccable` فقط | `overall_look` (وزن ×2 — بعد الحكام العاديين) |
 | **Behavior & States** (`skill-behavior`) | `ux-check`, `ui-ux-active`, `ui-ux-passive`, `motion`, `review-animations` | `behavior`, `affordance` |
-| **Arabic, RTL & Copy** (`skill-arabic`) | `arabic-ui`, `rtl-ui`, `dualkit-rtl-layout`, `dualkit-type-pairing`, `dualkit-bilingual-copy`, `ux-writing` | `copy_rtl` + جزء الخطوط العربية (يتسجل ضمن `typography` مع كرسي Craft) |
+| **Arabic, RTL & Copy** (`skill-arabic`) | `arabic-ui`, `rtl-ui`, `dualkit-rtl-layout`, `dualkit-type-pairing`, `dualkit-bilingual-copy`, `ux-writing`, `taste-copywriting` | `copy_rtl` + جزء الخطوط العربية (يتسجل ضمن `typography` مع كرسي Craft) |
 | **Access, Responsive & Robustness** (`skill-access`) | `mobile-native`, `web-design-guidelines`, `allyward`, `break-ui` | `a11y`, `responsive` + جزء المتانة (ضمن `behavior`) |
 
 **توزيع المؤشرات لازم يغطي الـ 10 كلهم** (الـ CLI يرفض لو مؤشر مش مملوك). لو كرسي مشترك في مؤشر (زي `typography` أو `behavior`)، المؤشر ياخد متوسط درجات الكراسي اللي بتملكه — وده مفيد (تقاطع خبرة). لما توزّع، خلي الملكية واضحة في `config.seats[].owns` وما تكررهاش بلا داعي.
@@ -46,9 +46,9 @@
 | فورم / حقول إدخال (`form`) | `ui-ux-form` |
 | حوار / مودال (`dialog`, `modal`, `popup`) | `ui-ux-dialog` |
 | تابات (`tabs`) | `ui-ux-tabs` |
-| شارت / داشبورد (`chart`, `dashboard`) | `ui-ux-chart` + `dashboard-pro` |
+| شارت / داشبورد (`chart`, `dashboard`) | `ui-ux-chart` + `dashboard-pro` (+ `diagram-design` لو فيه رسومات بيانية/مخططات مخصصة) |
 | حقول تاريخ / وقت (`date`, `date-range`) | `ui-ux-date` |
-| لاندنج / صفحة تسويقية (`landing`, `marketing`) | `design-taste-frontend` + `minimalist-ui` — **واحد منهن في نفس الكرسي** (قاعدة التعارض في §5) أو افصلهما في كرسيين |
+| لاندنج / صفحة تسويقية (`landing`, `marketing`) | `design-taste-frontend` + `minimalist-ui` — **واحد منهن في نفس الكرسي** (قاعدة التعارض في §5) أو افصلهما في كرسيين (+ `taste-copywriting` لكرسي الكوبي) |
 | تطبيق موبايل / Expo (`mobile`, `expo`) | `mobile-native` + مهارة `expo-*` المناسبة (`expo-router`, `expo-ui`, `expo-animation`…) |
 | لوحة تحكم عربية (`dashboard`, `ar`) | `dashboard-pro` + `rtl-ui` |
 
@@ -61,10 +61,21 @@
 | المهارة / الأداة | متى تُرفق |
 |---|---|
 | `allyward-browser-audit` | تدقيق a11y بعد التنفيذ + فصل القياسات الحتمية عن الحكم البصري (كرسي Access) |
+| `unslop` | مراجعة علامات الـ slop (spacing/color/icons/copy/type/layout/details/motion) + `references/rtl.md` على أي صفحة عربية — يُرفق مع Craft أو مع worker الإصلاح (مش بديل عن `design-taste-frontend` في نفس الكرسي) |
+| `taste-copywriting` | كتابة/مراجعة نصوص الواجهة (landing, buttons, errors, empty states) — كرسي `copy_rtl` أو worker |
+| `diagram-design` | أي رسمة/مخطط (architecture, flow, ERD, timeline, Sankey, org chart…) كـ HTML+SVG بهوية المشروع مع helper scripts للتحقق/التصدير/الاستيراد — للـ worker أو حاكم Craft عند وجود رسومات |
+| `awesome-design-md` | مكتبة 134 brand DESIGN.md (Stitch format) لاستخراج توكنز/قواعد هوية حقيقية — **للـ worker/الإصلاح فقط** (مش داخل حزم الحكام — شوف `reference-sources.md`) |
 | `dualkit-gulf-formats` | عملة/تاريخ/أرقام الخليج (AED/SAR/…) في `copy_rtl` |
 | `dualkit-convert` | تحويل كبير ثنائي اللغة (عربي/إنجليزي) — للـ worker في مرحلة الإصلاح مش للتقييم |
 | `animate-expo` / `expo-animation` | حركة و Gestures في تطبيق Expo (كرسي Behavior/موبايل) |
 | `shadcn-ui-mcp-server` | مكوّنات ويب جاهزة (تركيب مكوّن جاهز) — MCP، يتستخدم بـ `connector:"mcp"` وبإذن فقط |
+
+### مهارات سير العمل (Superpowers v7.1.0) — للـ orchestrator والـ workers، مش كراسي حكام
+
+`using-superpowers`, `brainstorming`, `writing-plans`, `executing-plans`, `subagent-driven-development`, `dispatching-parallel-agents`, `using-git-worktrees`, `test-driven-development`, `systematic-debugging`, `requesting-code-review`, `receiving-code-review`, `verification-before-completion`, `finishing-a-development-branch`, `writing-skills`, `diagnosing-superpowers`.
+
+- **استخدمها في تشغيل المجلس نفسه:** `brainstorming` قبل ما تحسم شكل جولة إصلاح كبيرة، `writing-plans`/`executing-plans`/`subagent-driven-development` لتقسيم workers، `using-git-worktrees` للعزل (v4 worktrees موجودة كذلك)، `test-driven-development`/`systematic-debugging` للـ workers، `verification-before-completion` قبل `verify`/`decide`، `requesting-code-review`/`receiving-code-review` للمراجعة، `finishing-a-development-branch` قبل الدمج/الإغلاق.
+- `doctor` بيطبع المتاح منها في `workflowSkills` والناقص في `workflowMissing` — **مش شرط** لتشغيل المجلس، لكنها متاحة ومستحسنة للـ workers.
 
 ## 3) إزاي يشتغل كرسي المهارة (إلزامي في prompt)
 
